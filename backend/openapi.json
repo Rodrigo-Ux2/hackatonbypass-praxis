@@ -1,0 +1,1714 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Centinela API",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/simulacion": {
+      "get": {
+        "summary": "Estado Simulacion",
+        "operationId": "estado_simulacion_simulacion_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EstadoSimulacion"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/simulacion/avanzar": {
+      "post": {
+        "summary": "Avanzar",
+        "operationId": "avanzar_simulacion_avanzar_post",
+        "parameters": [
+          {
+            "name": "dias",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 31,
+              "minimum": 1,
+              "default": 1,
+              "title": "Dias"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultadoAvance"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/simulacion/reiniciar": {
+      "post": {
+        "summary": "Reiniciar",
+        "operationId": "reiniciar_simulacion_reiniciar_post",
+        "parameters": [
+          {
+            "name": "dia",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Dia"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EstadoSimulacion"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      }
+    },
+    "/alertas": {
+      "get": {
+        "summary": "Listar Alertas",
+        "operationId": "listar_alertas_alertas_get",
+        "parameters": [
+          {
+            "name": "estado",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/EstadoAlerta"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Estado"
+            }
+          },
+          {
+            "name": "bandeja",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Bandeja"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Bandeja"
+            }
+          },
+          {
+            "name": "tipo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/TipoAlerta"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Tipo"
+            }
+          },
+          {
+            "name": "severidad",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Severidad"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Severidad"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListaAlertas"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/alertas/{alert_id}": {
+      "get": {
+        "summary": "Detalle Alerta",
+        "operationId": "detalle_alerta_alertas__alert_id__get",
+        "parameters": [
+          {
+            "name": "alert_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Alert Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DetalleAlerta"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      }
+    },
+    "/alertas/{alert_id}/decision": {
+      "post": {
+        "summary": "Decidir",
+        "operationId": "decidir_alertas__alert_id__decision_post",
+        "parameters": [
+          {
+            "name": "alert_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Alert Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecisionHumana"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Alerta"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      }
+    },
+    "/bitacora": {
+      "get": {
+        "summary": "Bitacora",
+        "operationId": "bitacora_bitacora_get",
+        "parameters": [
+          {
+            "name": "alert_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Alert Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Bitacora"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/eventos": {
+      "get": {
+        "summary": "Eventos",
+        "operationId": "eventos_eventos_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "text/event-stream": {
+                "itemSchema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "string"
+                    },
+                    "event": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "retry": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Afirmacion": {
+        "properties": {
+          "texto": {
+            "type": "string",
+            "title": "Texto"
+          },
+          "valores": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Valores",
+            "description": "Cifras citadas en el texto, verificadas contra la consulta"
+          },
+          "query_id": {
+            "type": "string",
+            "title": "Query Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "texto",
+          "valores",
+          "query_id"
+        ],
+        "title": "Afirmacion"
+      },
+      "Alerta": {
+        "properties": {
+          "version_schema": {
+            "type": "string",
+            "title": "Version Schema",
+            "default": "1.0"
+          },
+          "alert_id": {
+            "type": "string",
+            "title": "Alert Id"
+          },
+          "tipo": {
+            "$ref": "#/components/schemas/TipoAlerta"
+          },
+          "entidad": {
+            "$ref": "#/components/schemas/Entidad"
+          },
+          "clave_causa": {
+            "type": "string",
+            "title": "Clave Causa",
+            "description": "Clave de deduplicación, p. ej. proveedor:PR08"
+          },
+          "alertas_agrupadas": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Alertas Agrupadas",
+            "default": 1
+          },
+          "titulo": {
+            "type": "string",
+            "title": "Titulo",
+            "description": "Frase armada con plantilla y cifras de consultas, no por el modelo"
+          },
+          "severidad": {
+            "$ref": "#/components/schemas/Severidad"
+          },
+          "bandeja": {
+            "$ref": "#/components/schemas/Bandeja"
+          },
+          "impacto": {
+            "$ref": "#/components/schemas/Impacto"
+          },
+          "confianza": {
+            "$ref": "#/components/schemas/Confianza"
+          },
+          "metricas": {
+            "items": {
+              "$ref": "#/components/schemas/Metrica"
+            },
+            "type": "array",
+            "title": "Metricas"
+          },
+          "evidence_refs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Evidence Refs"
+          },
+          "politica_refs": {
+            "items": {
+              "$ref": "#/components/schemas/PoliticaRef"
+            },
+            "type": "array",
+            "title": "Politica Refs",
+            "default": []
+          },
+          "detector": {
+            "$ref": "#/components/schemas/Detector"
+          },
+          "fecha_simulada": {
+            "type": "string",
+            "format": "date",
+            "title": "Fecha Simulada"
+          },
+          "estado": {
+            "$ref": "#/components/schemas/EstadoAlerta"
+          },
+          "historial_estados": {
+            "items": {
+              "$ref": "#/components/schemas/CambioEstado"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Historial Estados"
+          },
+          "creada_en": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Creada En"
+          }
+        },
+        "type": "object",
+        "required": [
+          "alert_id",
+          "tipo",
+          "entidad",
+          "clave_causa",
+          "titulo",
+          "severidad",
+          "bandeja",
+          "impacto",
+          "confianza",
+          "metricas",
+          "evidence_refs",
+          "detector",
+          "fecha_simulada",
+          "estado",
+          "historial_estados",
+          "creada_en"
+        ],
+        "title": "Alerta"
+      },
+      "Alternativa": {
+        "properties": {
+          "accion_id": {
+            "type": "string",
+            "title": "Accion Id"
+          },
+          "descripcion": {
+            "type": "string",
+            "title": "Descripcion"
+          },
+          "parametros": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Parametros",
+            "default": {}
+          },
+          "impacto_esperado": {
+            "$ref": "#/components/schemas/ImpactoEsperado"
+          },
+          "permitida_por": {
+            "type": "string",
+            "title": "Permitida Por",
+            "description": "Regla del catálogo que habilita la acción"
+          },
+          "responsable": {
+            "type": "string",
+            "title": "Responsable"
+          },
+          "riesgos": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Riesgos",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "accion_id",
+          "descripcion",
+          "impacto_esperado",
+          "permitida_por",
+          "responsable"
+        ],
+        "title": "Alternativa"
+      },
+      "Bandeja": {
+        "type": "string",
+        "enum": [
+          "bandeja",
+          "digest"
+        ],
+        "title": "Bandeja"
+      },
+      "Bitacora": {
+        "properties": {
+          "integra": {
+            "type": "boolean",
+            "title": "Integra"
+          },
+          "eventos": {
+            "items": {
+              "$ref": "#/components/schemas/EventoBitacora"
+            },
+            "type": "array",
+            "title": "Eventos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "integra",
+          "eventos"
+        ],
+        "title": "Bitacora"
+      },
+      "CambioEstado": {
+        "properties": {
+          "estado": {
+            "$ref": "#/components/schemas/EstadoAlerta"
+          },
+          "actor": {
+            "type": "string",
+            "title": "Actor"
+          },
+          "en": {
+            "type": "string",
+            "format": "date-time",
+            "title": "En"
+          }
+        },
+        "type": "object",
+        "required": [
+          "estado",
+          "actor",
+          "en"
+        ],
+        "title": "CambioEstado"
+      },
+      "Causa": {
+        "properties": {
+          "texto": {
+            "type": "string",
+            "title": "Texto"
+          },
+          "confianza": {
+            "$ref": "#/components/schemas/Confianza"
+          },
+          "query_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Query Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "texto",
+          "confianza",
+          "query_ids"
+        ],
+        "title": "Causa"
+      },
+      "Confianza": {
+        "properties": {
+          "valor": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Valor"
+          },
+          "nivel": {
+            "$ref": "#/components/schemas/NivelConfianza"
+          },
+          "motivo": {
+            "type": "string",
+            "title": "Motivo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "valor",
+          "nivel",
+          "motivo"
+        ],
+        "title": "Confianza"
+      },
+      "ConfianzaGlobal": {
+        "properties": {
+          "valor": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Valor"
+          },
+          "nivel": {
+            "$ref": "#/components/schemas/NivelConfianza"
+          }
+        },
+        "type": "object",
+        "required": [
+          "valor",
+          "nivel"
+        ],
+        "title": "ConfianzaGlobal"
+      },
+      "ConsultaRegistrada": {
+        "properties": {
+          "query_id": {
+            "type": "string",
+            "title": "Query Id"
+          },
+          "nombre": {
+            "type": "string",
+            "title": "Nombre",
+            "description": "Nombre de la consulta del catálogo, p. ej. tendencia_dias_pago"
+          },
+          "parametros": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Parametros"
+          },
+          "fecha_corte": {
+            "type": "string",
+            "format": "date",
+            "title": "Fecha Corte",
+            "description": "Día simulado con el que se ejecutó"
+          },
+          "columnas": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Columnas"
+          },
+          "filas": {
+            "items": {
+              "items": {},
+              "type": "array"
+            },
+            "type": "array",
+            "title": "Filas"
+          },
+          "recortado": {
+            "type": "boolean",
+            "title": "Recortado",
+            "default": false
+          },
+          "sql_hash": {
+            "type": "string",
+            "title": "Sql Hash"
+          },
+          "ejecutada_en": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Ejecutada En"
+          },
+          "duracion_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duracion Ms"
+          }
+        },
+        "type": "object",
+        "required": [
+          "query_id",
+          "nombre",
+          "parametros",
+          "fecha_corte",
+          "columnas",
+          "filas",
+          "sql_hash",
+          "ejecutada_en"
+        ],
+        "title": "ConsultaRegistrada"
+      },
+      "DecisionHumana": {
+        "properties": {
+          "decision": {
+            "$ref": "#/components/schemas/TipoDecision"
+          },
+          "accion_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accion Id"
+          },
+          "parametros": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parametros"
+          },
+          "motivo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motivo"
+          },
+          "usuario": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Usuario"
+          },
+          "rol": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Rol"
+          }
+        },
+        "type": "object",
+        "required": [
+          "decision",
+          "usuario",
+          "rol"
+        ],
+        "title": "DecisionHumana"
+      },
+      "DecisionPackage": {
+        "properties": {
+          "version_schema": {
+            "type": "string",
+            "title": "Version Schema",
+            "default": "1.0"
+          },
+          "alert_id": {
+            "type": "string",
+            "title": "Alert Id"
+          },
+          "version_paquete": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version Paquete",
+            "default": 1
+          },
+          "resumen": {
+            "type": "string",
+            "title": "Resumen",
+            "description": "Nivel 1: una frase en lenguaje de negocio"
+          },
+          "que_paso": {
+            "type": "string",
+            "title": "Que Paso"
+          },
+          "causa": {
+            "$ref": "#/components/schemas/Causa"
+          },
+          "afirmaciones": {
+            "items": {
+              "$ref": "#/components/schemas/Afirmacion"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Afirmaciones"
+          },
+          "politica_aplicable": {
+            "items": {
+              "$ref": "#/components/schemas/PoliticaAplicable"
+            },
+            "type": "array",
+            "title": "Politica Aplicable",
+            "default": []
+          },
+          "alternativas": {
+            "items": {
+              "$ref": "#/components/schemas/Alternativa"
+            },
+            "type": "array",
+            "maxItems": 3,
+            "minItems": 1,
+            "title": "Alternativas"
+          },
+          "recomendacion": {
+            "$ref": "#/components/schemas/Recomendacion"
+          },
+          "riesgos_y_supuestos": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Riesgos Y Supuestos"
+          },
+          "memoria_aplicada": {
+            "items": {
+              "$ref": "#/components/schemas/RechazoPrevio"
+            },
+            "type": "array",
+            "title": "Memoria Aplicada",
+            "default": []
+          },
+          "verificacion": {
+            "$ref": "#/components/schemas/Verificacion"
+          },
+          "trazas": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Trazas"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Vacío en datos de ejemplo sin modelo"
+          },
+          "creado_en": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Creado En"
+          }
+        },
+        "type": "object",
+        "required": [
+          "alert_id",
+          "resumen",
+          "que_paso",
+          "causa",
+          "afirmaciones",
+          "alternativas",
+          "recomendacion",
+          "riesgos_y_supuestos",
+          "verificacion",
+          "creado_en"
+        ],
+        "title": "DecisionPackage"
+      },
+      "Decisor": {
+        "properties": {
+          "proveedor": {
+            "$ref": "#/components/schemas/ProveedorDecisor"
+          },
+          "accion_id": {
+            "type": "string",
+            "title": "Accion Id"
+          },
+          "probabilidad": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Probabilidad"
+          },
+          "cumple_politica": {
+            "$ref": "#/components/schemas/Probabilidad"
+          },
+          "evidencia_suficiente": {
+            "$ref": "#/components/schemas/Probabilidad"
+          },
+          "urgencia": {
+            "$ref": "#/components/schemas/Urgencia"
+          }
+        },
+        "type": "object",
+        "required": [
+          "proveedor",
+          "accion_id",
+          "probabilidad",
+          "cumple_politica",
+          "evidencia_suficiente",
+          "urgencia"
+        ],
+        "title": "Decisor"
+      },
+      "DetalleAlerta": {
+        "properties": {
+          "alerta": {
+            "$ref": "#/components/schemas/Alerta"
+          },
+          "paquete": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DecisionPackage"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "consultas": {
+            "items": {
+              "$ref": "#/components/schemas/ConsultaRegistrada"
+            },
+            "type": "array",
+            "title": "Consultas"
+          }
+        },
+        "type": "object",
+        "required": [
+          "alerta",
+          "paquete",
+          "consultas"
+        ],
+        "title": "DetalleAlerta"
+      },
+      "Detector": {
+        "properties": {
+          "detector_id": {
+            "type": "string",
+            "title": "Detector Id"
+          },
+          "detector_version": {
+            "type": "string",
+            "title": "Detector Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "detector_id",
+          "detector_version"
+        ],
+        "title": "Detector"
+      },
+      "Entidad": {
+        "properties": {
+          "tipo_entidad": {
+            "$ref": "#/components/schemas/TipoEntidad"
+          },
+          "entidad_id": {
+            "type": "string",
+            "title": "Entidad Id"
+          },
+          "etiqueta": {
+            "type": "string",
+            "title": "Etiqueta",
+            "description": "Texto para mostrar; la interfaz puede desenmascarar nombres"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tipo_entidad",
+          "entidad_id",
+          "etiqueta"
+        ],
+        "title": "Entidad"
+      },
+      "Error": {
+        "properties": {
+          "codigo": {
+            "type": "string",
+            "title": "Codigo"
+          },
+          "mensaje": {
+            "type": "string",
+            "title": "Mensaje"
+          },
+          "detalle": {
+            "title": "Detalle"
+          }
+        },
+        "type": "object",
+        "required": [
+          "codigo",
+          "mensaje"
+        ],
+        "title": "Error"
+      },
+      "EstadoAlerta": {
+        "type": "string",
+        "enum": [
+          "nueva",
+          "en_analisis",
+          "propuesta",
+          "evidencia_insuficiente",
+          "aprobada",
+          "rechazada",
+          "ejecutada",
+          "resuelta",
+          "sin_resolver",
+          "error"
+        ],
+        "title": "EstadoAlerta"
+      },
+      "EstadoSimulacion": {
+        "properties": {
+          "fecha_simulada": {
+            "type": "string",
+            "format": "date",
+            "title": "Fecha Simulada"
+          },
+          "fecha_inicio": {
+            "type": "string",
+            "format": "date",
+            "title": "Fecha Inicio"
+          },
+          "fecha_fin": {
+            "type": "string",
+            "format": "date",
+            "title": "Fecha Fin"
+          }
+        },
+        "type": "object",
+        "required": [
+          "fecha_simulada",
+          "fecha_inicio",
+          "fecha_fin"
+        ],
+        "title": "EstadoSimulacion"
+      },
+      "EventoBitacora": {
+        "properties": {
+          "secuencia": {
+            "type": "integer",
+            "title": "Secuencia"
+          },
+          "tipo": {
+            "type": "string",
+            "title": "Tipo"
+          },
+          "alert_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alert Id"
+          },
+          "datos": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Datos"
+          },
+          "en": {
+            "type": "string",
+            "format": "date-time",
+            "title": "En"
+          },
+          "huella_anterior": {
+            "type": "string",
+            "title": "Huella Anterior"
+          },
+          "huella": {
+            "type": "string",
+            "title": "Huella"
+          }
+        },
+        "type": "object",
+        "required": [
+          "secuencia",
+          "tipo",
+          "alert_id",
+          "datos",
+          "en",
+          "huella_anterior",
+          "huella"
+        ],
+        "title": "EventoBitacora"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "Impacto": {
+        "properties": {
+          "monto_cop": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Monto Cop"
+          },
+          "tipo_impacto": {
+            "$ref": "#/components/schemas/TipoImpacto"
+          },
+          "formula_id": {
+            "type": "string",
+            "title": "Formula Id"
+          },
+          "query_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Query Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "monto_cop",
+          "tipo_impacto",
+          "formula_id",
+          "query_ids"
+        ],
+        "title": "Impacto"
+      },
+      "ImpactoEsperado": {
+        "properties": {
+          "monto_cop": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Monto Cop",
+            "description": "Lo calcula Python, nunca el modelo"
+          },
+          "formula_id": {
+            "type": "string",
+            "title": "Formula Id"
+          },
+          "supuestos": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Supuestos",
+            "default": []
+          },
+          "query_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Query Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "monto_cop",
+          "formula_id",
+          "query_ids"
+        ],
+        "title": "ImpactoEsperado"
+      },
+      "ListaAlertas": {
+        "properties": {
+          "total_en_riesgo_cop": {
+            "type": "integer",
+            "title": "Total En Riesgo Cop"
+          },
+          "alertas": {
+            "items": {
+              "$ref": "#/components/schemas/Alerta"
+            },
+            "type": "array",
+            "title": "Alertas"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total_en_riesgo_cop",
+          "alertas"
+        ],
+        "title": "ListaAlertas"
+      },
+      "Metrica": {
+        "properties": {
+          "nombre": {
+            "type": "string",
+            "title": "Nombre"
+          },
+          "valor": {
+            "type": "number",
+            "title": "Valor"
+          },
+          "linea_base": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Linea Base"
+          },
+          "unidad": {
+            "type": "string",
+            "title": "Unidad"
+          },
+          "umbral": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Umbral"
+          },
+          "query_id": {
+            "type": "string",
+            "title": "Query Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "nombre",
+          "valor",
+          "unidad",
+          "query_id"
+        ],
+        "title": "Metrica"
+      },
+      "NivelConfianza": {
+        "type": "string",
+        "enum": [
+          "alta",
+          "media",
+          "baja"
+        ],
+        "title": "NivelConfianza"
+      },
+      "PoliticaAplicable": {
+        "properties": {
+          "codigo": {
+            "type": "string",
+            "title": "Codigo"
+          },
+          "seccion": {
+            "type": "string",
+            "title": "Seccion"
+          },
+          "extracto": {
+            "type": "string",
+            "title": "Extracto"
+          },
+          "chunk_id": {
+            "type": "string",
+            "title": "Chunk Id"
+          },
+          "marcado_sospechoso": {
+            "type": "boolean",
+            "title": "Marcado Sospechoso",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "codigo",
+          "seccion",
+          "extracto",
+          "chunk_id"
+        ],
+        "title": "PoliticaAplicable"
+      },
+      "PoliticaRef": {
+        "properties": {
+          "codigo": {
+            "type": "string",
+            "title": "Codigo",
+            "description": "FIN-POL-004, COM-POL-002 u OPE-POL-007"
+          },
+          "seccion": {
+            "type": "string",
+            "title": "Seccion"
+          }
+        },
+        "type": "object",
+        "required": [
+          "codigo",
+          "seccion"
+        ],
+        "title": "PoliticaRef"
+      },
+      "Probabilidad": {
+        "properties": {
+          "valor": {
+            "type": "boolean",
+            "title": "Valor"
+          },
+          "probabilidad": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Probabilidad"
+          }
+        },
+        "type": "object",
+        "required": [
+          "valor",
+          "probabilidad"
+        ],
+        "title": "Probabilidad"
+      },
+      "ProveedorDecisor": {
+        "type": "string",
+        "enum": [
+          "jev",
+          "alternativa"
+        ],
+        "title": "ProveedorDecisor"
+      },
+      "RechazoPrevio": {
+        "properties": {
+          "alert_id": {
+            "type": "string",
+            "title": "Alert Id"
+          },
+          "motivo": {
+            "type": "string",
+            "title": "Motivo"
+          },
+          "decidido_en": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Decidido En"
+          }
+        },
+        "type": "object",
+        "required": [
+          "alert_id",
+          "motivo",
+          "decidido_en"
+        ],
+        "title": "RechazoPrevio"
+      },
+      "Recomendacion": {
+        "properties": {
+          "estratega_accion_id": {
+            "type": "string",
+            "title": "Estratega Accion Id"
+          },
+          "decisor": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Decisor"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Vacío mientras el decisor no haya respondido"
+          },
+          "discrepancia": {
+            "type": "boolean",
+            "title": "Discrepancia"
+          },
+          "confianza_global": {
+            "$ref": "#/components/schemas/ConfianzaGlobal"
+          }
+        },
+        "type": "object",
+        "required": [
+          "estratega_accion_id",
+          "discrepancia",
+          "confianza_global"
+        ],
+        "title": "Recomendacion"
+      },
+      "ResultadoAvance": {
+        "properties": {
+          "fecha_simulada": {
+            "type": "string",
+            "format": "date",
+            "title": "Fecha Simulada"
+          },
+          "alertas_creadas": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Alertas Creadas"
+          }
+        },
+        "type": "object",
+        "required": [
+          "fecha_simulada",
+          "alertas_creadas"
+        ],
+        "title": "ResultadoAvance"
+      },
+      "ResultadoVerificacion": {
+        "type": "string",
+        "enum": [
+          "ok",
+          "evidencia_insuficiente"
+        ],
+        "title": "ResultadoVerificacion"
+      },
+      "Severidad": {
+        "type": "string",
+        "enum": [
+          "critica",
+          "alta",
+          "media",
+          "baja"
+        ],
+        "title": "Severidad"
+      },
+      "TipoAlerta": {
+        "type": "string",
+        "enum": [
+          "margen_erosion",
+          "mora_creciente",
+          "quiebre_stock",
+          "descuento_fuera_politica",
+          "cliente_en_fuga",
+          "precio_fuera_lista",
+          "venta_bajo_costo",
+          "alza_costo_sin_ajuste",
+          "oc_retrasada",
+          "concentracion_cartera",
+          "cartera_vencida",
+          "anomalia_estadistica"
+        ],
+        "title": "TipoAlerta"
+      },
+      "TipoDecision": {
+        "type": "string",
+        "enum": [
+          "aprobar",
+          "editar",
+          "rechazar"
+        ],
+        "title": "TipoDecision"
+      },
+      "TipoEntidad": {
+        "type": "string",
+        "enum": [
+          "cliente",
+          "sku",
+          "sku_bodega",
+          "linea",
+          "vendedor",
+          "proveedor"
+        ],
+        "title": "TipoEntidad"
+      },
+      "TipoImpacto": {
+        "type": "string",
+        "enum": [
+          "en_riesgo",
+          "recuperable",
+          "capital_inmovilizado"
+        ],
+        "title": "TipoImpacto"
+      },
+      "Trazas": {
+        "properties": {
+          "trace_id": {
+            "type": "string",
+            "title": "Trace Id"
+          },
+          "modelos": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Modelos"
+          },
+          "prompt_version": {
+            "type": "string",
+            "title": "Prompt Version"
+          },
+          "tokens": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Tokens"
+          },
+          "costo_usd": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Costo Usd"
+          }
+        },
+        "type": "object",
+        "required": [
+          "trace_id",
+          "modelos",
+          "prompt_version",
+          "tokens",
+          "costo_usd"
+        ],
+        "title": "Trazas"
+      },
+      "Urgencia": {
+        "type": "string",
+        "enum": [
+          "alta",
+          "media",
+          "baja"
+        ],
+        "title": "Urgencia"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      },
+      "Verificacion": {
+        "properties": {
+          "cifras_verificadas": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Cifras Verificadas"
+          },
+          "cifras_no_verificadas": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Cifras No Verificadas",
+            "default": []
+          },
+          "resultado": {
+            "$ref": "#/components/schemas/ResultadoVerificacion"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cifras_verificadas",
+          "resultado"
+        ],
+        "title": "Verificacion"
+      }
+    }
+  }
+}

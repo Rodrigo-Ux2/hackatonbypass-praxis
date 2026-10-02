@@ -2,3 +2,9 @@
 Kit_Equipos-*/
 Kit_Equipos-*.zip
 .DS_Store
+
+# Local
+.env
+data/
+.impeccable/review/
+.impeccable/questions/

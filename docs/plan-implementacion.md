@@ -93,7 +93,8 @@ Análisis hecho el 2026-10-02 sobre `Kit_Equipos/datos/csv`, con corte al 2026-0
 1. **Fuga de datos futuros con el reloj simulado.** `v_ventas`, `v_margen_semanal_linea`, `v_dias_pago_mensual` y `v_descuentos_fuera_politica` no filtran por `fecha_corte()`. Al simular agosto mezclan datos de septiembre.
 2. **Estados que son foto del último día.** `pedidos.estado` ("Pendiente de despacho") y `ordenes_compra.estado` ("Retrasada") reflejan el 2026-09-30. Para un día simulado D hay que derivarlos: un pedido estaba pendiente en D si no tenía factura a esa fecha; una orden estaba retrasada en D si su fecha esperada ya pasó y no se había recibido.
 3. **Sesgo de supervivencia en días de pago.** Las facturas recientes de un cliente lento todavía no están pagadas, así que el promedio de días de pago de los meses recientes parece mejor justo cuando empeora. La detección de mora debe combinar la tendencia con la antigüedad de las facturas abiertas.
-4. **Reglas crudas que inundan de falsos positivos.**
+4. **`fecha_corte()` no funciona con el rol de solo lectura.** Lee `inventario_diario` sin calificar el schema y con permisos de quien la llama; `infra/db/01_cargar_kit.sh` la deja como `SECURITY DEFINER` con `search_path` fijo.
+5. **Reglas crudas que inundan de falsos positivos.**
 
 | Regla de `metricas.yaml` aplicada sin filtro | Entidades marcadas al 2026-09-30 |
 |---|---|
@@ -185,6 +186,7 @@ Lo produce el Vigía (equipo de Datos). Lo consumen el Orquestador, la API y el 
 | `alza_costo_sin_ajuste` | OPE-POL-007 sección 4 |
 | `oc_retrasada` | OPE-POL-007 sección 3 |
 | `concentracion_cartera` | FIN-POL-004 sección 5 |
+| `cartera_vencida` | FIN-POL-004 sección 4 (vencidos rutinarios que van al Digest) |
 | `anomalia_estadistica` | Barrido estadístico sin regla de negocio asociada |
 
 **Ciclo de vida**
@@ -405,7 +407,7 @@ Fuera del MVP. Solo se activa si alguien tiene capacidad libre al final del día
 - `backend/evaluacion`: arnés y casos de prueba.
 - `frontend`: aplicación Next.js.
 - `docs`: este plan y las decisiones.
-- `infra`: Docker Compose y variables de entorno de ejemplo.
+- `infra`: scripts de inicialización de la base. `docker-compose.yml` y `.env.example` viven en la raíz.
 
 **Convenciones**
 - Ramas por rol y tarea; PR pequeños; nadie fusiona su propio cambio a un contrato.

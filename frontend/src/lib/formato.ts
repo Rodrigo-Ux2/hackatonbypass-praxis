@@ -1,0 +1,61 @@
+const pesos = new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 });
+const numero = new Intl.NumberFormat("es-CO", { maximumFractionDigits: 1 });
+const fechaLarga = new Intl.DateTimeFormat("es-CO", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+const fechaCorta = new Intl.DateTimeFormat("es-CO", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+const fechaHora = new Intl.DateTimeFormat("es-CO", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Bogota" });
+
+export const formatoPesos = (valor: number) => pesos.format(valor);
+export const formatoNumero = (valor: number) => numero.format(valor);
+export const formatoFechaLarga = (iso: string) => fechaLarga.format(new Date(`${iso.slice(0, 10)}T00:00:00Z`));
+export const formatoFechaCorta = (iso: string) => fechaCorta.format(new Date(`${iso.slice(0, 10)}T00:00:00Z`));
+export const formatoFechaHora = (iso: string) => fechaHora.format(new Date(iso));
+
+export function formatoValor(valor: unknown): string {
+  if (typeof valor === "number") return formatoNumero(valor);
+  if (valor === null || valor === undefined) return "—";
+  return String(valor);
+}
+
+export const ETIQUETA_ESTADO: Record<string, string> = {
+  nueva: "Nueva",
+  en_analisis: "En análisis",
+  propuesta: "Propuesta lista",
+  evidencia_insuficiente: "Evidencia insuficiente",
+  aprobada: "Aprobada",
+  rechazada: "Rechazada",
+  ejecutada: "Ejecutada",
+  resuelta: "Resuelta",
+  sin_resolver: "Sin resolver",
+  error: "Error",
+};
+
+export const ETIQUETA_TIPO: Record<string, string> = {
+  margen_erosion: "Margen",
+  mora_creciente: "Cartera",
+  quiebre_stock: "Inventario",
+  descuento_fuera_politica: "Descuentos",
+  cliente_en_fuga: "Clientes",
+  precio_fuera_lista: "Precios",
+  venta_bajo_costo: "Precios",
+  alza_costo_sin_ajuste: "Costos",
+  oc_retrasada: "Compras",
+  concentracion_cartera: "Cartera",
+  cartera_vencida: "Cartera",
+  anomalia_estadistica: "Anomalía",
+};
+
+export const ETIQUETA_IMPACTO: Record<string, string> = {
+  en_riesgo: "en riesgo",
+  recuperable: "recuperables",
+  capital_inmovilizado: "inmovilizados",
+};
+
+const ESTADOS_DECIDIDOS = new Set(["aprobada", "rechazada", "ejecutada", "resuelta", "sin_resolver"]);
+
+/** Una alerta sigue por decidir mientras no tenga dictamen humano. */
+export const porDecidir = (estado: string) => !ESTADOS_DECIDIDOS.has(estado);
+
+/** A, B, C… para citar cada consulta registrada como anexo del expediente. */
+export function letrasAnexo(queryIds: string[]): Map<string, string> {
+  return new Map([...queryIds].sort().map((id, i) => [id, String.fromCharCode(65 + i)]));
+}

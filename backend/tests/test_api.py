@@ -1,0 +1,81 @@
+import pytest
+from fastapi.testclient import TestClient
+
+from contratos.alerta import EstadoAlerta, transicion_valida
+from plataforma.app import almacen, app
+
+cliente = TestClient(app)
+USUARIO = {"usuario": "gerente", "rol": "gerencia"}
+
+
+@pytest.fixture(autouse=True)
+def _estado_limpio():
+    almacen.reiniciar(None)
+
+
+def test_datos_de_ejemplo_cumplen_contratos_y_referencias():
+    assert almacen.alertas and almacen.paquetes
+    for alerta in almacen.alertas.values():
+        refs = set(alerta.evidence_refs) | set(alerta.impacto.query_ids) | {m.query_id for m in alerta.metricas}
+        assert refs <= almacen.consultas.keys(), alerta.alert_id
+
+
+def test_bandeja_ordenada_por_impacto_y_total():
+    cuerpo = cliente.get("/alertas", params={"bandeja": "bandeja"}).json()
+    montos = [a["impacto"]["monto_cop"] for a in cuerpo["alertas"]]
+    assert montos == sorted(montos, reverse=True)
+    assert cuerpo["total_en_riesgo_cop"] == sum(montos)
+    assert all(a["bandeja"] == "bandeja" for a in cuerpo["alertas"])
+
+
+def test_detalle_trae_paquete_y_consultas_citadas():
+    cuerpo = cliente.get("/alertas/A-0001").json()
+    citadas = {a["query_id"] for a in cuerpo["paquete"]["afirmaciones"]}
+    assert citadas <= {c["query_id"] for c in cuerpo["consultas"]}
+
+
+def test_alerta_inexistente_devuelve_error_uniforme():
+    r = cliente.get("/alertas/NO-EXISTE")
+    assert r.status_code == 404
+    assert r.json()["codigo"] == "no_encontrada"
+
+
+def test_aprobar_cambia_estado_y_queda_en_bitacora_integra():
+    r = cliente.post("/alertas/A-0001/decision", json={"decision": "aprobar", "accion_id": "pedidos_solo_contado", **USUARIO})
+    assert r.status_code == 200 and r.json()["estado"] == "aprobada"
+    bit = cliente.get("/bitacora", params={"alert_id": "A-0001"}).json()
+    assert bit["integra"] is True
+    assert {e["tipo"] for e in bit["eventos"]} == {"cambio_estado", "decision_humana"}
+
+
+def test_rechazar_sin_motivo_es_invalido():
+    r = cliente.post("/alertas/A-0001/decision", json={"decision": "rechazar", **USUARIO})
+    assert r.status_code == 422 and r.json()["codigo"] == "validacion"
+
+
+def test_decidir_fuera_de_propuesta_es_conflicto():
+    r = cliente.post("/alertas/A-0003/decision", json={"decision": "rechazar", "motivo": "No aplica en esta bodega", **USUARIO})
+    assert r.status_code == 409 and r.json()["codigo"] == "transicion_invalida"
+
+
+def test_accion_fuera_de_alternativas_es_conflicto():
+    r = cliente.post("/alertas/A-0001/decision", json={"decision": "aprobar", "accion_id": "bloquear_todo", **USUARIO})
+    assert r.status_code == 409 and r.json()["codigo"] == "accion_no_permitida"
+
+
+def test_bitacora_detecta_manipulacion():
+    cliente.post("/alertas/A-0001/decision", json={"decision": "aprobar", "accion_id": "pedidos_solo_contado", **USUARIO})
+    almacen.bitacora[0].datos["hacia"] = "rechazada"
+    assert cliente.get("/bitacora").json()["integra"] is False
+
+
+def test_reloj_no_pasa_del_ultimo_dia():
+    almacen.reiniciar(None)
+    assert cliente.post("/simulacion/avanzar", params={"dias": 5}).json()["fecha_simulada"] == "2026-09-30"
+    assert cliente.post("/simulacion/reiniciar", params={"dia": "2027-01-01"}).status_code == 422
+
+
+def test_ciclo_de_vida():
+    assert transicion_valida(EstadoAlerta.propuesta, EstadoAlerta.aprobada)
+    assert not transicion_valida(EstadoAlerta.nueva, EstadoAlerta.aprobada)
+    assert transicion_valida(EstadoAlerta.resuelta, EstadoAlerta.error)

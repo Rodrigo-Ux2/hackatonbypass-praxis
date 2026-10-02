@@ -1,0 +1,29 @@
+"use server";
+
+import { refresh } from "next/cache";
+
+import { api, FalloApi, type DecisionHumana } from "@/lib/api";
+
+export type ResultadoAccion = { ok: true } | { ok: false; mensaje: string };
+
+async function ejecutar(accion: () => Promise<unknown>): Promise<ResultadoAccion> {
+  try {
+    await accion();
+  } catch (error) {
+    const mensaje =
+      error instanceof FalloApi ? error.message : "No se pudo conectar con la API de Centinela. Intente de nuevo.";
+    return { ok: false, mensaje };
+  }
+  refresh();
+  return { ok: true };
+}
+
+export async function avanzarDia(): Promise<ResultadoAccion> {
+  return ejecutar(() => api("/simulacion/avanzar?dias=1", { method: "POST" }));
+}
+
+export async function decidir(alertId: string, decision: DecisionHumana): Promise<ResultadoAccion> {
+  return ejecutar(() =>
+    api(`/alertas/${encodeURIComponent(alertId)}/decision`, { method: "POST", body: JSON.stringify(decision) }),
+  );
+}

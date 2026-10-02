@@ -1,0 +1,189 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+
+import { Anexo } from "@/componentes/anexo";
+import { Dictamen } from "@/componentes/dictamen";
+import { Estado, MarcaAnexo, Severidad } from "@/componentes/etiquetas";
+import { Sello } from "@/componentes/sello";
+import { api, FalloApi, type DetalleAlerta } from "@/lib/api";
+import {
+  ETIQUETA_IMPACTO,
+  ETIQUETA_TIPO,
+  formatoFechaLarga,
+  formatoNumero,
+  formatoPesos,
+  letrasAnexo,
+} from "@/lib/formato";
+
+async function cargar(id: string): Promise<DetalleAlerta> {
+  try {
+    return await api<DetalleAlerta>(`/alertas/${encodeURIComponent(id)}`);
+  } catch (error) {
+    if (error instanceof FalloApi && error.status === 404) notFound();
+    throw error;
+  }
+}
+
+export default async function Expediente({ params }: PageProps<"/bandeja/[id]">) {
+  const { id } = await params;
+  const { alerta, paquete, consultas } = await cargar(id);
+  const letras = letrasAnexo(consultas.map((c) => c.query_id));
+  const letra = (queryId: string) => letras.get(queryId);
+  const decision = [...alerta.historial_estados].reverse().find((c) => c.estado === "aprobada" || c.estado === "rechazada");
+
+  return (
+    <article className="mx-auto max-w-[820px] rounded-doc bg-papel px-5 py-7 shadow-[0_1px_3px_rgba(26,26,26,0.08)] sm:px-10 sm:py-10">
+      <Link href="/bandeja" className="mb-5 inline-flex min-h-11 items-center gap-2 text-[15px] text-tinta-2 lg:hidden">
+        <svg aria-hidden width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
+          <path d="M10 3 5 8l5 5" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+        Bandeja
+      </Link>
+
+      <header>
+        <p className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <span className="rounded-doc bg-kraft px-2 py-0.5 font-mono text-[15px] font-bold text-kraft-tinta">
+            Expediente {alerta.alert_id}
+          </span>
+          <span className="text-[13px] font-semibold tracking-[0.06em] text-tinta-3 uppercase">
+            {ETIQUETA_TIPO[alerta.tipo] ?? alerta.tipo} · {alerta.entidad.etiqueta}
+          </span>
+        </p>
+        <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 font-mono text-[14px] text-tinta-2">
+          <dt>Fecha</dt>
+          <dd>{formatoFechaLarga(alerta.fecha_simulada)}</dd>
+          <dt>Estado</dt>
+          <dd>
+            <Estado estado={alerta.estado} />
+          </dd>
+          <dt>Severidad</dt>
+          <dd>
+            <Severidad nivel={alerta.severidad} />
+          </dd>
+        </dl>
+        <h1 className="mt-6 text-[28px] leading-tight font-semibold tracking-[-0.02em] text-balance">{alerta.titulo}</h1>
+        <p className="mt-3 text-[17px] text-tinta-2">
+          <span className="cifra font-semibold text-tinta">{formatoPesos(alerta.impacto.monto_cop)}</span>{" "}
+          {ETIQUETA_IMPACTO[alerta.impacto.tipo_impacto]}
+          {alerta.impacto.query_ids.map((q) => (
+            <MarcaAnexo key={q} letra={letra(q)} />
+          ))}
+          <span className="text-tinta-3"> · confianza {alerta.confianza.nivel}: {alerta.confianza.motivo}</span>
+        </p>
+      </header>
+
+      {decision && (
+        <div className="mt-8">
+          <Sello aprobado={decision.estado === "aprobada"} actor={decision.actor} en={decision.en} />
+        </div>
+      )}
+
+      {paquete ? (
+        <div className="mt-8 max-w-[68ch] space-y-8">
+          <p className="text-[20px] leading-snug font-medium text-pretty">{paquete.resumen}</p>
+          <section>
+            <h2 className="text-[15px] font-semibold tracking-[0.04em] text-tinta-3 uppercase">Qué pasó</h2>
+            <p className="mt-2 text-[16px]">{paquete.que_paso}</p>
+          </section>
+          <section>
+            <h2 className="text-[15px] font-semibold tracking-[0.04em] text-tinta-3 uppercase">Causa probable</h2>
+            <p className="mt-2 text-[16px]">
+              {paquete.causa.texto}
+              {paquete.causa.query_ids.map((q) => (
+                <MarcaAnexo key={q} letra={letra(q)} />
+              ))}
+            </p>
+          </section>
+          <section>
+            <h2 className="text-[15px] font-semibold tracking-[0.04em] text-tinta-3 uppercase">Hallazgos verificados</h2>
+            <ul className="mt-2 space-y-2">
+              {paquete.afirmaciones.map((a) => (
+                <li key={a.texto} className="text-[16px]">
+                  {a.texto}
+                  <MarcaAnexo letra={letra(a.query_id)} />
+                </li>
+              ))}
+            </ul>
+            <p className="mt-3 text-[14px] text-tinta-3">
+              {paquete.verificacion.cifras_verificadas} cifras verificadas contra sus consultas
+              {paquete.verificacion.cifras_no_verificadas.length > 0 &&
+                ` · sin verificar: ${paquete.verificacion.cifras_no_verificadas.join(", ")}`}
+            </p>
+          </section>
+          {paquete.politica_aplicable.length > 0 && (
+            <section>
+              <h2 className="text-[15px] font-semibold tracking-[0.04em] text-tinta-3 uppercase">Política aplicable</h2>
+              {paquete.politica_aplicable.map((p) => (
+                <blockquote key={p.chunk_id} className="mt-3 border-l border-linea pl-4 text-[15px] text-tinta-2">
+                  <p>{p.extracto}</p>
+                  <footer className="mt-1 font-mono text-[13px] text-tinta-3">
+                    {p.codigo} · sección {p.seccion}
+                    {p.marcado_sospechoso && " · marcado: contiene instrucciones, se trató como dato"}
+                  </footer>
+                </blockquote>
+              ))}
+            </section>
+          )}
+          {paquete.riesgos_y_supuestos.length > 0 && (
+            <section>
+              <h2 className="text-[15px] font-semibold tracking-[0.04em] text-tinta-3 uppercase">Riesgos y supuestos</h2>
+              <ul className="mt-2 list-disc space-y-1 pl-5 text-[15px] text-tinta-2">
+                {paquete.riesgos_y_supuestos.map((r) => (
+                  <li key={r}>{r}</li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </div>
+      ) : (
+        <section className="mt-8 max-w-[68ch]">
+          <h2 className="text-[15px] font-semibold tracking-[0.04em] text-tinta-3 uppercase">Métricas que dispararon la alerta</h2>
+          <ul className="mt-3 space-y-2 text-[16px]">
+            {alerta.metricas.map((m) => (
+              <li key={m.nombre}>
+                <span className="cifra font-semibold">
+                  {formatoNumero(m.valor)} {m.unidad}
+                </span>{" "}
+                {m.nombre.replaceAll("_", " ")}
+                {m.linea_base !== null && m.linea_base !== undefined && (
+                  <span className="text-tinta-3">
+                    {" "}
+                    · referencia {formatoNumero(m.linea_base)} {m.unidad}
+                  </span>
+                )}
+                {m.umbral && <span className="text-tinta-3"> · umbral: {m.umbral}</span>}
+                <MarcaAnexo letra={letra(m.query_id)} />
+              </li>
+            ))}
+          </ul>
+          <p className="mt-6 text-[15px] text-tinta-2">
+            Los agentes aún no han preparado el análisis y la propuesta de este expediente.
+          </p>
+        </section>
+      )}
+
+      {paquete && alerta.estado === "propuesta" && (
+        <Dictamen
+          alertId={alerta.alert_id}
+          alternativas={paquete.alternativas}
+          recomendada={paquete.recomendacion.estratega_accion_id}
+          letras={Object.fromEntries(letras)}
+        />
+      )}
+
+      <section aria-labelledby="anexos-titulo" className="mt-12">
+        <h2 id="anexos-titulo" className="text-[20px] font-semibold tracking-[-0.01em]">
+          Anexos: cómo llegué aquí
+        </h2>
+        <p className="mt-1 mb-6 max-w-[68ch] text-[15px] text-tinta-2">
+          Cada cifra del expediente viene de una de estas consultas, ejecutadas con la fecha de corte indicada.
+        </p>
+        <div className="space-y-8">
+          {consultas.map((c) => (
+            <Anexo key={c.query_id} letra={letras.get(c.query_id)!} consulta={c} />
+          ))}
+        </div>
+      </section>
+    </article>
+  );
+}

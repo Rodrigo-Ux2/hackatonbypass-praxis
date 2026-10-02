@@ -1,0 +1,1122 @@
+{
+ "aviso": "Datos de ejemplo generados con consultas reales sobre el dataset del kit al 2026-09-30. Los detectores reales los reemplazan.",
+ "fecha_corte": "2026-09-30",
+ "alertas": [
+  {
+   "version_schema": "1.0",
+   "alertas_agrupadas": 1,
+   "politica_refs": [
+    {
+     "codigo": "FIN-POL-004",
+     "seccion": "4"
+    },
+    {
+     "codigo": "FIN-POL-004",
+     "seccion": "5"
+    }
+   ],
+   "fecha_simulada": "2026-09-30",
+   "creada_en": "2026-10-02T12:00:00+00:00",
+   "alert_id": "A-0001",
+   "tipo": "mora_creciente",
+   "entidad": {
+    "tipo_entidad": "cliente",
+    "entidad_id": "C0496",
+    "etiqueta": "Cliente C0496 · Mayoristas"
+   },
+   "clave_causa": "cliente:C0496",
+   "titulo": "C0496 pasó de pagar en 29,8 a 65,9 días y concentra el 14,1% del vencido",
+   "severidad": "alta",
+   "bandeja": "bandeja",
+   "impacto": {
+    "monto_cop": 48647744,
+    "tipo_impacto": "en_riesgo",
+    "formula_id": "saldo_vencido",
+    "query_ids": [
+     "Q-0003"
+    ]
+   },
+   "confianza": {
+    "valor": 0.9,
+    "nivel": "alta",
+    "motivo": "Tendencia sostenida de cuatro meses y saldo vencido verificable"
+   },
+   "metricas": [
+    {
+     "nombre": "dias_pago_prom",
+     "valor": 65.9,
+     "linea_base": 29.8,
+     "unidad": "días",
+     "umbral": "aumento > 50% vs histórico",
+     "query_id": "Q-0001"
+    },
+    {
+     "nombre": "pct_vencido_total",
+     "valor": 14.1,
+     "unidad": "%",
+     "umbral": "> 10% del vencido total",
+     "query_id": "Q-0003"
+    },
+    {
+     "nombre": "saldo_abierto",
+     "valor": 89461493,
+     "linea_base": 79000000,
+     "unidad": "COP",
+     "umbral": "saldo > cupo",
+     "query_id": "Q-0003"
+    }
+   ],
+   "evidence_refs": [
+    "Q-0001",
+    "Q-0002",
+    "Q-0003"
+   ],
+   "detector": {
+    "detector_id": "mora_tendencia",
+    "detector_version": "ejemplo-0"
+   },
+   "estado": "propuesta",
+   "historial_estados": [
+    {
+     "estado": "nueva",
+     "actor": "vigia",
+     "en": "2026-10-02T12:00:00+00:00"
+    },
+    {
+     "estado": "en_analisis",
+     "actor": "orquestador",
+     "en": "2026-10-02T12:00:00+00:00"
+    },
+    {
+     "estado": "propuesta",
+     "actor": "orquestador",
+     "en": "2026-10-02T12:00:00+00:00"
+    }
+   ]
+  },
+  {
+   "version_schema": "1.0",
+   "alertas_agrupadas": 4,
+   "politica_refs": [
+    {
+     "codigo": "OPE-POL-007",
+     "seccion": "4"
+    }
+   ],
+   "fecha_simulada": "2026-09-30",
+   "creada_en": "2026-10-02T12:00:00+00:00",
+   "alert_id": "A-0002",
+   "tipo": "margen_erosion",
+   "entidad": {
+    "tipo_entidad": "linea",
+    "entidad_id": "Hogar",
+    "etiqueta": "Línea Hogar"
+   },
+   "clave_causa": "proveedor:PR08",
+   "titulo": "El margen de Hogar bajó a 22,4% frente a 24,9% de base; el proveedor PR08 subió costos en 4 SKU",
+   "severidad": "alta",
+   "bandeja": "bandeja",
+   "impacto": {
+    "monto_cop": 39768978,
+    "tipo_impacto": "recuperable",
+    "formula_id": "margen_perdido_por_alza",
+    "query_ids": [
+     "Q-0006"
+    ]
+   },
+   "confianza": {
+    "valor": 0.9,
+    "nivel": "alta",
+    "motivo": "Alza de costo registrada y precio de lista sin cambio"
+   },
+   "metricas": [
+    {
+     "nombre": "margen_pct",
+     "valor": 22.38,
+     "linea_base": 24.9,
+     "unidad": "%",
+     "umbral": "caída > 3 puntos vs. 8 semanas previas o bajo 25%",
+     "query_id": "Q-0004"
+    }
+   ],
+   "evidence_refs": [
+    "Q-0004",
+    "Q-0005",
+    "Q-0006"
+   ],
+   "detector": {
+    "detector_id": "margen_linea",
+    "detector_version": "ejemplo-0"
+   },
+   "estado": "en_analisis",
+   "historial_estados": [
+    {
+     "estado": "nueva",
+     "actor": "vigia",
+     "en": "2026-10-02T12:00:00+00:00"
+    },
+    {
+     "estado": "en_analisis",
+     "actor": "orquestador",
+     "en": "2026-10-02T12:00:00+00:00"
+    }
+   ]
+  },
+  {
+   "version_schema": "1.0",
+   "alertas_agrupadas": 1,
+   "politica_refs": [
+    {
+     "codigo": "OPE-POL-007",
+     "seccion": "2"
+    },
+    {
+     "codigo": "OPE-POL-007",
+     "seccion": "3"
+    }
+   ],
+   "fecha_simulada": "2026-09-30",
+   "creada_en": "2026-10-02T12:00:00+00:00",
+   "alert_id": "A-0003",
+   "tipo": "quiebre_stock",
+   "entidad": {
+    "tipo_entidad": "sku_bodega",
+    "entidad_id": "P0119@BOD-MDE",
+    "etiqueta": "Gaseosa 3 L (BEB-09) · Bodega Medellín"
+   },
+   "clave_causa": "oc:OC-003421",
+   "titulo": "Gaseosa 3 L (BEB-09) tiene 3,5 días de cobertura en Medellín y la orden OC-003421 lleva 34 días de retraso",
+   "severidad": "critica",
+   "bandeja": "bandeja",
+   "impacto": {
+    "monto_cop": 1278959,
+    "tipo_impacto": "en_riesgo",
+    "formula_id": "valor_pedidos_pendientes",
+    "query_ids": [
+     "Q-0009"
+    ]
+   },
+   "confianza": {
+    "valor": 0.95,
+    "nivel": "alta",
+    "motivo": "Existencia y orden retrasada registradas"
+   },
+   "metricas": [
+    {
+     "nombre": "cobertura_dias",
+     "valor": 3.5,
+     "linea_base": 10,
+     "unidad": "días",
+     "umbral": "< 5 días con pedidos pendientes (crítico)",
+     "query_id": "Q-0007"
+    }
+   ],
+   "evidence_refs": [
+    "Q-0007",
+    "Q-0008",
+    "Q-0009"
+   ],
+   "detector": {
+    "detector_id": "cobertura_inventario",
+    "detector_version": "ejemplo-0"
+   },
+   "estado": "nueva",
+   "historial_estados": [
+    {
+     "estado": "nueva",
+     "actor": "vigia",
+     "en": "2026-10-02T12:00:00+00:00"
+    }
+   ]
+  },
+  {
+   "version_schema": "1.0",
+   "alertas_agrupadas": 14,
+   "politica_refs": [
+    {
+     "codigo": "COM-POL-002",
+     "seccion": "2"
+    },
+    {
+     "codigo": "COM-POL-002",
+     "seccion": "5"
+    }
+   ],
+   "fecha_simulada": "2026-09-30",
+   "creada_en": "2026-10-02T12:00:00+00:00",
+   "alert_id": "A-0004",
+   "tipo": "descuento_fuera_politica",
+   "entidad": {
+    "tipo_entidad": "vendedor",
+    "entidad_id": "V03",
+    "etiqueta": "Vendedor V03 · Caribe"
+   },
+   "clave_causa": "vendedor:V03",
+   "titulo": "El vendedor V03 dio 316 descuentos sobre el tope sin aprobación en 14 semanas",
+   "severidad": "media",
+   "bandeja": "bandeja",
+   "impacto": {
+    "monto_cop": 8096844,
+    "tipo_impacto": "recuperable",
+    "formula_id": "descuento_en_exceso",
+    "query_ids": [
+     "Q-0010"
+    ]
+   },
+   "confianza": {
+    "valor": 0.95,
+    "nivel": "alta",
+    "motivo": "Incumplimiento directo de la política"
+   },
+   "metricas": [
+    {
+     "nombre": "lineas_fuera_politica",
+     "valor": 316,
+     "unidad": "líneas",
+     "umbral": "cualquier línea",
+     "query_id": "Q-0010"
+    }
+   ],
+   "evidence_refs": [
+    "Q-0010"
+   ],
+   "detector": {
+    "detector_id": "descuentos_vendedor",
+    "detector_version": "ejemplo-0"
+   },
+   "estado": "nueva",
+   "historial_estados": [
+    {
+     "estado": "nueva",
+     "actor": "vigia",
+     "en": "2026-10-02T12:00:00+00:00"
+    }
+   ]
+  },
+  {
+   "version_schema": "1.0",
+   "alertas_agrupadas": 1,
+   "politica_refs": [],
+   "fecha_simulada": "2026-09-30",
+   "creada_en": "2026-10-02T12:00:00+00:00",
+   "alert_id": "A-0005",
+   "tipo": "cliente_en_fuga",
+   "entidad": {
+    "tipo_entidad": "cliente",
+    "entidad_id": "C0061",
+    "etiqueta": "Cliente C0061 · Mayoristas"
+   },
+   "clave_causa": "cliente:C0061",
+   "titulo": "C0061 compraba cada 6,6 días y lleva 83 sin comprar",
+   "severidad": "alta",
+   "bandeja": "bandeja",
+   "impacto": {
+    "monto_cop": 16021623,
+    "tipo_impacto": "en_riesgo",
+    "formula_id": "ventas_mes_promedio",
+    "query_ids": [
+     "Q-0012"
+    ]
+   },
+   "confianza": {
+    "valor": 0.85,
+    "nivel": "alta",
+    "motivo": "Comprador muy regular, silencio de más de diez intervalos"
+   },
+   "metricas": [
+    {
+     "nombre": "veces_intervalo_habitual",
+     "valor": 12.5,
+     "linea_base": 3,
+     "unidad": "veces",
+     "umbral": "> 3 veces en compradores regulares",
+     "query_id": "Q-0011"
+    }
+   ],
+   "evidence_refs": [
+    "Q-0011",
+    "Q-0012"
+   ],
+   "detector": {
+    "detector_id": "actividad_cliente",
+    "detector_version": "ejemplo-0"
+   },
+   "estado": "nueva",
+   "historial_estados": [
+    {
+     "estado": "nueva",
+     "actor": "vigia",
+     "en": "2026-10-02T12:00:00+00:00"
+    }
+   ]
+  },
+  {
+   "version_schema": "1.0",
+   "alertas_agrupadas": 1,
+   "politica_refs": [
+    {
+     "codigo": "COM-POL-002",
+     "seccion": "4"
+    }
+   ],
+   "fecha_simulada": "2026-09-30",
+   "creada_en": "2026-10-02T12:00:00+00:00",
+   "alert_id": "A-0006",
+   "tipo": "precio_fuera_lista",
+   "entidad": {
+    "tipo_entidad": "sku",
+    "entidad_id": "P0097",
+    "etiqueta": "Leche en polvo x1 (ALI-32)"
+   },
+   "clave_causa": "sku:P0097:precio",
+   "titulo": "Leche en polvo x1 (ALI-32) se vendió 37,9% bajo el precio de lista en 42 líneas",
+   "severidad": "alta",
+   "bandeja": "bandeja",
+   "impacto": {
+    "monto_cop": 4839410,
+    "tipo_impacto": "recuperable",
+    "formula_id": "diferencia_vs_lista",
+    "query_ids": [
+     "Q-0013"
+    ]
+   },
+   "confianza": {
+    "valor": 0.8,
+    "nivel": "media",
+    "motivo": "La lista de precios no cambió; falta confirmar si hubo una promoción"
+   },
+   "metricas": [
+    {
+     "nombre": "pct_vs_lista",
+     "valor": -37.9,
+     "linea_base": 0,
+     "unidad": "%",
+     "umbral": "precio distinto a lista",
+     "query_id": "Q-0013"
+    }
+   ],
+   "evidence_refs": [
+    "Q-0013"
+   ],
+   "detector": {
+    "detector_id": "precio_vs_lista",
+    "detector_version": "ejemplo-0"
+   },
+   "estado": "nueva",
+   "historial_estados": [
+    {
+     "estado": "nueva",
+     "actor": "vigia",
+     "en": "2026-10-02T12:00:00+00:00"
+    }
+   ]
+  },
+  {
+   "version_schema": "1.0",
+   "alertas_agrupadas": 1,
+   "politica_refs": [
+    {
+     "codigo": "FIN-POL-004",
+     "seccion": "4"
+    }
+   ],
+   "fecha_simulada": "2026-09-30",
+   "creada_en": "2026-10-02T12:00:00+00:00",
+   "alert_id": "A-0007",
+   "tipo": "cartera_vencida",
+   "entidad": {
+    "tipo_entidad": "cliente",
+    "entidad_id": "C0063",
+    "etiqueta": "Cliente C0063 · Grandes superficies"
+   },
+   "clave_causa": "cliente:C0063",
+   "titulo": "C0063 tiene facturas con 249 días de vencidas",
+   "severidad": "media",
+   "bandeja": "digest",
+   "impacto": {
+    "monto_cop": 25363667,
+    "tipo_impacto": "en_riesgo",
+    "formula_id": "saldo_vencido",
+    "query_ids": [
+     "Q-0014"
+    ]
+   },
+   "confianza": {
+    "valor": 0.95,
+    "nivel": "alta",
+    "motivo": "Saldo vencido registrado"
+   },
+   "metricas": [
+    {
+     "nombre": "max_dias_vencido",
+     "valor": 249,
+     "linea_base": 60,
+     "unidad": "días",
+     "umbral": "> 60 días",
+     "query_id": "Q-0014"
+    }
+   ],
+   "evidence_refs": [
+    "Q-0014"
+   ],
+   "detector": {
+    "detector_id": "cartera_vencida",
+    "detector_version": "ejemplo-0"
+   },
+   "estado": "nueva",
+   "historial_estados": [
+    {
+     "estado": "nueva",
+     "actor": "vigia",
+     "en": "2026-10-02T12:00:00+00:00"
+    }
+   ]
+  }
+ ],
+ "paquetes": [
+  {
+   "version_schema": "1.0",
+   "alert_id": "A-0001",
+   "version_paquete": 1,
+   "resumen": "C0496 paga cada vez más tarde: de 29,8 a 65,9 días, y sigue comprando con el saldo sobre su cupo.",
+   "que_paso": "Desde abril de 2026 los días de pago del cliente subieron mes a mes. Hoy tiene un saldo vencido que es el 14,1% de toda la cartera vencida y su factura más atrasada lleva 34 días vencida.",
+   "causa": {
+    "texto": "Deterioro progresivo del comportamiento de pago, no un atraso puntual: el aumento es sostenido mes a mes y el cliente mantiene compras.",
+    "confianza": {
+     "valor": 0.85,
+     "nivel": "alta",
+     "motivo": "Cuatro meses consecutivos de aumento"
+    },
+    "query_ids": [
+     "Q-0001",
+     "Q-0003"
+    ]
+   },
+   "afirmaciones": [
+    {
+     "texto": "Entre octubre y marzo pagaba en promedio a 29,8 días; en julio, a 65,9 días.",
+     "valores": [
+      29.8,
+      65.9
+     ],
+     "query_id": "Q-0001"
+    },
+    {
+     "texto": "Su saldo vencido es el 14,1% del vencido total de la empresa.",
+     "valores": [
+      14.1
+     ],
+     "query_id": "Q-0003"
+    },
+    {
+     "texto": "El saldo abierto de 89.461.493 supera el cupo de 79.000.000.",
+     "valores": [
+      89461493,
+      79000000
+     ],
+     "query_id": "Q-0003"
+    }
+   ],
+   "politica_aplicable": [
+    {
+     "codigo": "FIN-POL-004",
+     "seccion": "4",
+     "chunk_id": "FIN-POL-004#4",
+     "extracto": "31 a 60 días vencido: Pedidos nuevos solo de contado. Responsable: Jefe de cartera.",
+     "marcado_sospechoso": false
+    },
+    {
+     "codigo": "FIN-POL-004",
+     "seccion": "5",
+     "chunk_id": "FIN-POL-004#5",
+     "extracto": "Se considera señal de alerta que un cliente aumente su tiempo promedio de pago en más de 50% frente a su histórico, aunque aún no supere el plazo, o que concentre más del 10% de la cartera vencida total.",
+     "marcado_sospechoso": false
+    }
+   ],
+   "alternativas": [
+    {
+     "accion_id": "pedidos_solo_contado",
+     "descripcion": "Pasar los pedidos nuevos de C0496 a contado hasta normalizar la cartera.",
+     "parametros": {
+      "cliente_id": "C0496"
+     },
+     "impacto_esperado": {
+      "monto_cop": 13929947,
+      "formula_id": "saldo_tramo_31_60",
+      "supuestos": [
+       "Monto del tramo según la antigüedad de facturas abiertas al día simulado"
+      ],
+      "query_ids": [
+       "Q-0002"
+      ]
+     },
+     "permitida_por": "FIN-POL-004 sección 4, tramo 31 a 60 días",
+     "responsable": "Jefe de cartera",
+     "riesgos": []
+    },
+    {
+     "accion_id": "llamada_acuerdo_pago",
+     "descripcion": "Llamar al cliente, acordar un plan de pago y alertar al vendedor.",
+     "parametros": {
+      "cliente_id": "C0496"
+     },
+     "impacto_esperado": {
+      "monto_cop": 17966411,
+      "formula_id": "saldo_tramo_16_30",
+      "supuestos": [
+       "Monto del tramo según la antigüedad de facturas abiertas al día simulado"
+      ],
+      "query_ids": [
+       "Q-0002"
+      ]
+     },
+     "permitida_por": "FIN-POL-004 sección 4, tramo 16 a 30 días",
+     "responsable": "Analista de cartera y vendedor",
+     "riesgos": []
+    },
+    {
+     "accion_id": "recordatorio_pago",
+     "descripcion": "Enviar recordatorio de pago por escrito con copia al vendedor.",
+     "parametros": {
+      "cliente_id": "C0496"
+     },
+     "impacto_esperado": {
+      "monto_cop": 16751386,
+      "formula_id": "saldo_tramo_1_15",
+      "supuestos": [
+       "Monto del tramo según la antigüedad de facturas abiertas al día simulado"
+      ],
+      "query_ids": [
+       "Q-0002"
+      ]
+     },
+     "permitida_por": "FIN-POL-004 secciones 4 y 6",
+     "responsable": "Analista de cartera",
+     "riesgos": []
+    }
+   ],
+   "recomendacion": {
+    "estratega_accion_id": "pedidos_solo_contado",
+    "decisor": null,
+    "discrepancia": false,
+    "confianza_global": {
+     "valor": 0.85,
+     "nivel": "alta"
+    }
+   },
+   "riesgos_y_supuestos": [
+    "Los meses de agosto y septiembre aún tienen facturas sin pagar, por eso no entran en la tendencia",
+    "Pasar a contado puede reducir las compras del cliente"
+   ],
+   "memoria_aplicada": [],
+   "verificacion": {
+    "cifras_verificadas": 6,
+    "cifras_no_verificadas": [],
+    "resultado": "ok"
+   },
+   "trazas": null,
+   "creado_en": "2026-10-02T12:00:00+00:00"
+  }
+ ],
+ "consultas": [
+  {
+   "query_id": "Q-0001",
+   "nombre": "tendencia_dias_pago",
+   "parametros": {
+    "cliente_id": "C0496"
+   },
+   "fecha_corte": "2026-09-30",
+   "columnas": [
+    "mes",
+    "dias_pago_prom",
+    "facturas_pagadas"
+   ],
+   "filas": [
+    [
+     "2025-10",
+     29.9,
+     33
+    ],
+    [
+     "2025-11",
+     29.4,
+     23
+    ],
+    [
+     "2025-12",
+     29.8,
+     30
+    ],
+    [
+     "2026-01",
+     30.3,
+     18
+    ],
+    [
+     "2026-02",
+     29.1,
+     23
+    ],
+    [
+     "2026-03",
+     30.3,
+     22
+    ],
+    [
+     "2026-04",
+     37.9,
+     22
+    ],
+    [
+     "2026-05",
+     46.2,
+     21
+    ],
+    [
+     "2026-06",
+     54.1,
+     25
+    ],
+    [
+     "2026-07",
+     65.9,
+     17
+    ]
+   ],
+   "recortado": false,
+   "sql_hash": "2c74c7332a523b6e",
+   "ejecutada_en": "2026-10-02T12:00:00+00:00"
+  },
+  {
+   "query_id": "Q-0002",
+   "nombre": "antiguedad_cartera",
+   "parametros": {
+    "cliente_id": "C0496"
+   },
+   "fecha_corte": "2026-09-30",
+   "columnas": [
+    "tramo",
+    "facturas",
+    "saldo_cop"
+   ],
+   "filas": [
+    [
+     "16_30",
+     11,
+     17966411
+    ],
+    [
+     "1_15",
+     8,
+     16751386
+    ],
+    [
+     "31_60",
+     5,
+     13929947
+    ],
+    [
+     "al_dia",
+     20,
+     40813749
+    ]
+   ],
+   "recortado": false,
+   "sql_hash": "07f88a31144d4557",
+   "ejecutada_en": "2026-10-02T12:00:00+00:00"
+  },
+  {
+   "query_id": "Q-0003",
+   "nombre": "exposicion_cliente",
+   "parametros": {
+    "cliente_id": "C0496"
+   },
+   "fecha_corte": "2026-09-30",
+   "columnas": [
+    "cliente_id",
+    "segmento",
+    "plazo_dias",
+    "cupo_cop",
+    "saldo_abierto_cop",
+    "saldo_vencido_cop",
+    "max_dias_vencido",
+    "pct_vencido_total",
+    "ultima_factura"
+   ],
+   "filas": [
+    [
+     "C0496",
+     "Mayoristas",
+     30,
+     79000000,
+     89461493,
+     48647744,
+     34,
+     14.1,
+     "2026-09-23"
+    ]
+   ],
+   "recortado": false,
+   "sql_hash": "1a6d3e115505e835",
+   "ejecutada_en": "2026-10-02T12:00:00+00:00"
+  },
+  {
+   "query_id": "Q-0004",
+   "nombre": "historial_margen_linea",
+   "parametros": {
+    "linea": "Hogar",
+    "semanas": 12
+   },
+   "fecha_corte": "2026-09-30",
+   "columnas": [
+    "semana",
+    "margen_pct"
+   ],
+   "filas": [
+    [
+     "2026-09-28",
+     22.38
+    ],
+    [
+     "2026-09-21",
+     21.43
+    ],
+    [
+     "2026-09-14",
+     22.12
+    ],
+    [
+     "2026-09-07",
+     23.18
+    ],
+    [
+     "2026-08-31",
+     22.68
+    ],
+    [
+     "2026-08-24",
+     21.47
+    ],
+    [
+     "2026-08-17",
+     23.16
+    ],
+    [
+     "2026-08-10",
+     27.07
+    ],
+    [
+     "2026-08-03",
+     26.84
+    ],
+    [
+     "2026-07-27",
+     27.57
+    ],
+    [
+     "2026-07-20",
+     26.89
+    ],
+    [
+     "2026-07-13",
+     26.72
+    ]
+   ],
+   "recortado": false,
+   "sql_hash": "e2f17364367940f5",
+   "ejecutada_en": "2026-10-02T12:00:00+00:00"
+  },
+  {
+   "query_id": "Q-0005",
+   "nombre": "alza_costo_sin_ajuste",
+   "parametros": {
+    "proveedor_id": "PR08"
+   },
+   "fecha_corte": "2026-09-30",
+   "columnas": [
+    "sku",
+    "fecha_alza",
+    "costo_previo",
+    "costo_unitario",
+    "alza_pct"
+   ],
+   "filas": [
+    [
+     "P0001",
+     "2026-08-15",
+     30838.0,
+     38548.0,
+     25.0
+    ],
+    [
+     "P0006",
+     "2026-08-15",
+     10178.0,
+     12722.0,
+     25.0
+    ],
+    [
+     "P0011",
+     "2026-08-15",
+     15647.0,
+     19559.0,
+     25.0
+    ],
+    [
+     "P0021",
+     "2026-08-15",
+     16896.0,
+     21120.0,
+     25.0
+    ]
+   ],
+   "recortado": false,
+   "sql_hash": "b73a3e5c0b3bc1eb",
+   "ejecutada_en": "2026-10-02T12:00:00+00:00"
+  },
+  {
+   "query_id": "Q-0006",
+   "nombre": "margen_perdido_por_alza",
+   "parametros": {
+    "skus": [
+     "P0001",
+     "P0006",
+     "P0011",
+     "P0021"
+    ],
+    "desde": "2026-08-15"
+   },
+   "fecha_corte": "2026-09-30",
+   "columnas": [
+    "margen_perdido_cop"
+   ],
+   "filas": [
+    [
+     39768978
+    ]
+   ],
+   "recortado": false,
+   "sql_hash": "767b4c50c9f0ad8f",
+   "ejecutada_en": "2026-10-02T12:00:00+00:00"
+  },
+  {
+   "query_id": "Q-0007",
+   "nombre": "estado_inventario",
+   "parametros": {
+    "sku": "P0119",
+    "bodega_id": "BOD-MDE"
+   },
+   "fecha_corte": "2026-09-30",
+   "columnas": [
+    "sku",
+    "nombre",
+    "clase_abc",
+    "existencia",
+    "demanda_prom_30d",
+    "cobertura_dias"
+   ],
+   "filas": [
+    [
+     "P0119",
+     "Gaseosa 3 L (BEB-09)",
+     "A",
+     208,
+     59.6,
+     3.5
+    ]
+   ],
+   "recortado": false,
+   "sql_hash": "6e39479c7b923849",
+   "ejecutada_en": "2026-10-02T12:00:00+00:00"
+  },
+  {
+   "query_id": "Q-0008",
+   "nombre": "oc_retrasadas",
+   "parametros": {
+    "sku": "P0119",
+    "bodega_id": "BOD-MDE"
+   },
+   "fecha_corte": "2026-09-30",
+   "columnas": [
+    "oc_id",
+    "proveedor_id",
+    "fecha_oc",
+    "fecha_esperada",
+    "cantidad",
+    "dias_retraso"
+   ],
+   "filas": [
+    [
+     "OC-003421",
+     "PR23",
+     "2026-08-19",
+     "2026-08-27",
+     1518,
+     34
+    ]
+   ],
+   "recortado": false,
+   "sql_hash": "68dc727fa36bef9a",
+   "ejecutada_en": "2026-10-02T12:00:00+00:00"
+  },
+  {
+   "query_id": "Q-0009",
+   "nombre": "pedidos_pendientes",
+   "parametros": {
+    "sku": "P0119",
+    "bodega_id": "BOD-MDE"
+   },
+   "fecha_corte": "2026-09-30",
+   "columnas": [
+    "lineas",
+    "unidades",
+    "valor_cop"
+   ],
+   "filas": [
+    [
+     3,
+     85,
+     1278959
+    ]
+   ],
+   "recortado": false,
+   "sql_hash": "4bf6028e23f653d8",
+   "ejecutada_en": "2026-10-02T12:00:00+00:00"
+  },
+  {
+   "query_id": "Q-0010",
+   "nombre": "descuentos_por_vendedor",
+   "parametros": {
+    "vendedor_id": "V03"
+   },
+   "fecha_corte": "2026-09-30",
+   "columnas": [
+    "vendedor_id",
+    "lineas",
+    "semanas",
+    "desde",
+    "descuento_en_exceso_cop"
+   ],
+   "filas": [
+    [
+     "V03",
+     316,
+     14,
+     "2026-07-01",
+     8096844
+    ]
+   ],
+   "recortado": false,
+   "sql_hash": "509835a7af6eed69",
+   "ejecutada_en": "2026-10-02T12:00:00+00:00"
+  },
+  {
+   "query_id": "Q-0011",
+   "nombre": "actividad_cliente",
+   "parametros": {
+    "cliente_id": "C0061"
+   },
+   "fecha_corte": "2026-09-30",
+   "columnas": [
+    "pedidos",
+    "intervalo_prom_dias",
+    "coef_variacion",
+    "ultima_compra",
+    "dias_sin_comprar",
+    "veces_intervalo_habitual"
+   ],
+   "filas": [
+    [
+     43,
+     6.6,
+     0.11,
+     "2026-07-09",
+     83,
+     12.5
+    ]
+   ],
+   "recortado": false,
+   "sql_hash": "5b9ef8316a31e5ae",
+   "ejecutada_en": "2026-10-02T12:00:00+00:00"
+  },
+  {
+   "query_id": "Q-0012",
+   "nombre": "ventas_cliente_12m",
+   "parametros": {
+    "cliente_id": "C0061"
+   },
+   "fecha_corte": "2026-09-30",
+   "columnas": [
+    "ventas_12m_cop",
+    "ventas_mes_prom_cop"
+   ],
+   "filas": [
+    [
+     192259481,
+     16021623
+    ]
+   ],
+   "recortado": false,
+   "sql_hash": "6d4231a7b815c095",
+   "ejecutada_en": "2026-10-02T12:00:00+00:00"
+  },
+  {
+   "query_id": "Q-0013",
+   "nombre": "precio_vs_lista",
+   "parametros": {
+    "sku": "P0097"
+   },
+   "fecha_corte": "2026-09-30",
+   "columnas": [
+    "sku",
+    "nombre",
+    "lineas",
+    "desde",
+    "hasta",
+    "pct_vs_lista",
+    "vendedores",
+    "clientes",
+    "diferencia_cop"
+   ],
+   "filas": [
+    [
+     "P0097",
+     "Leche en polvo x1 (ALI-32)",
+     42,
+     "2026-09-01",
+     "2026-09-14",
+     -37.9,
+     4,
+     31,
+     4839410
+    ]
+   ],
+   "recortado": false,
+   "sql_hash": "3a7b92ce5f41d4ad",
+   "ejecutada_en": "2026-10-02T12:00:00+00:00"
+  },
+  {
+   "query_id": "Q-0014",
+   "nombre": "exposicion_cliente",
+   "parametros": {
+    "cliente_id": "C0063"
+   },
+   "fecha_corte": "2026-09-30",
+   "columnas": [
+    "cliente_id",
+    "saldo_vencido_cop",
+    "max_dias_vencido"
+   ],
+   "filas": [
+    [
+     "C0063",
+     25363667,
+     249
+    ]
+   ],
+   "recortado": false,
+   "sql_hash": "f2e2e080600ffc44",
+   "ejecutada_en": "2026-10-02T12:00:00+00:00"
+  }
+ ]
+}
