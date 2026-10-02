@@ -1,0 +1,1634 @@
+{
+  "version": "31.7.0",
+  "pages": [
+    {
+      "id": "V12bZy8v0MWqEkshpL0o",
+      "name": "Page-1",
+      "cells": [
+        {
+          "id": "1",
+          "type": "layer"
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-3",
+          "type": "node",
+          "parent": "1",
+          "metadata": {
+            "mermaidData": "{\n  \"data\": \"flowchart LR\\n\\n%% =========================================================\\n%% 1. DATOS\\n%% =========================================================\\nsubgraph DATA[\\\"1. Datos\\\"]\\ndirection TB\\n\\nDB[(\\\"Fuentes<br/>ERP · CRM · Ventas · Cartera<br/>Inventario · Proveedores\\\")]\\n\\nING[\\\"Ingesta<br/>Batch · Eventos · CDC\\\"]\\n\\nCLEAN[\\\"Preparación<br/>SQL + Python<br/>limpieza · joins · validación\\\"]\\n\\nSTORE[(\\\"PostgreSQL / DW / Lakehouse\\\")]\\n\\nSEM[\\\"Semantic / Metrics Layer<br/>SQL Views<br/><br/>margen · saldo vencido<br/>días pago · cobertura<br/>descuento · actividad cliente\\\"]\\n\\nFEAT[\\\"Feature Pipeline / Store<br/>SQL + Python<br/><br/>rolling windows · tendencias<br/>lags · ratios · variaciones\\\"]\\n\\nDB --> ING --> CLEAN --> STORE --> SEM --> FEAT\\nend\\n\\n\\n%% =========================================================\\n%% 2. POLÍTICAS\\n%% =========================================================\\nsubgraph POLICY[\\\"2. Políticas y conocimiento\\\"]\\ndirection TB\\n\\nDOCS[(\\\"Políticas internas<br/>Crédito · Margen · Inventario<br/>Descuentos · Precios\\\")]\\n\\nPRULES[\\\"Reglas de política<br/>SQL / Python / Rule Engine\\\"]\\n\\nRAG[\\\"RAG de políticas<br/>Chunks · Embeddings · Vector Store\\\"]\\n\\nWEAK[\\\"Policy / Weak Labels<br/><br/>Ej.:<br/>1–15 vencido<br/>16–30 vencido<br/>31–60 vencido<br/>>60 vencido<br/><br/>No equivalen necesariamente<br/>a un outcome real\\\"]\\n\\nDOCS --> PRULES\\nDOCS --> RAG\\nPRULES --> WEAK\\nend\\n\\n\\n%% =========================================================\\n%% 3. VIGÍA / DETECCIÓN\\n%% =========================================================\\nsubgraph DETECT[\\\"3. Vigía — Triggers y detección\\\"]\\ndirection TB\\n\\nTRIGGER[\\\"Triggers<br/><br/>evento · batch · cambio KPI<br/>scheduler · cierre diario\\\"]\\n\\nRULES[\\\"Business Rules<br/>SQL / Python<br/><br/>margen < mínimo<br/>saldo > cupo<br/>descuento > política<br/>cobertura < mínimo\\\"]\\n\\nSTATS[\\\"Estadística<br/>Python<br/><br/>rolling mean · z-score<br/>EWMA · slope<br/>change detection\\\"]\\n\\nML[\\\"ML — cuando aporte valor<br/><br/>Inicio:<br/>Unsupervised / Semi-supervised<br/>Isolation Forest · clustering<br/>forecasting<br/><br/>Futuro:<br/>Supervised con labels reales\\\"]\\n\\nRISK[\\\"Risk / Anomaly Engine<br/><br/>Regla + anomalía + score ML<br/>+ impacto económico<br/>+ urgencia\\\"]\\n\\nALERT[\\\"Alerta estructurada<br/><br/>alert_id · entity · risk_type<br/>severity · metrics · baseline<br/>confidence · impact<br/>evidence_refs · detector_version\\\"]\\n\\nTRIGGER --> RULES\\nTRIGGER --> STATS\\nTRIGGER --> ML\\n\\nRULES --> RISK\\nSTATS --> RISK\\nML --> RISK\\n\\nRISK --> ALERT\\nend\\n\\n\\nSEM --> TRIGGER\\nSEM --> RULES\\nFEAT --> STATS\\nFEAT --> ML\\nPRULES --> RULES\\n\\n\\n%% =========================================================\\n%% 4. TOOLS + INTELIGENCIA\\n%% =========================================================\\nsubgraph INTEL[\\\"4. Análisis, razonamiento y estrategia\\\"]\\ndirection TB\\n\\nAPI[\\\"Domain API / Tool Layer<br/>FastAPI + Pydantic<br/><br/>schemas estrictos<br/>acceso READ ONLY cuando aplique\\\"]\\n\\nTOOLS[\\\"Query Tools<br/><br/>get_margin_history()<br/>get_customer_portfolio()<br/>get_inventory_status()<br/>get_supplier_costs()\\\"]\\n\\nSIM[\\\"Motor determinístico<br/>SQL / Python<br/><br/>cálculos económicos<br/>simulación what-if<br/>sensibilidad\\\"]\\n\\nPOLTOOL[\\\"Policy Tool<br/>search_policy()\\\"]\\n\\nORCH[\\\"Agent Orchestrator / Harness<br/><br/>estado · contexto · tools<br/>timeouts · retries<br/>approval gates · tracing\\\"]\\n\\nSYS1[\\\"System One / LLM principal<br/><br/>motor de razonamiento<br/>NO fuente de cifras<br/>NO ejecuta directamente\\\"]\\n\\nANALYST[\\\"Analista<br/><br/>formula hipótesis<br/>investiga causa raíz<br/>selecciona tools<br/>cruza evidencia\\\"]\\n\\nSTRAT[\\\"Estratega<br/><br/>genera alternativas<br/>evalúa trade-offs<br/>consulta políticas<br/>solicita simulaciones\\\"]\\n\\nOUTPUT[\\\"Decision Package para CFO<br/><br/>1. Qué ocurrió<br/>2. Impacto económico<br/>3. Causa probable<br/>4. Evidencia<br/>5. Política aplicable<br/>6. Alternativas<br/>7. Impacto esperado<br/>8. Riesgos / supuestos<br/>9. Confianza<br/>10. Acción propuesta\\\"]\\n\\nAPI --> TOOLS\\nAPI --> SIM\\nRAG --> POLTOOL\\n\\nALERT --> ORCH --> SYS1 --> ANALYST --> STRAT --> OUTPUT\\n\\nTOOLS -. datos .-> ANALYST\\nPOLTOOL -. políticas .-> ANALYST\\n\\nTOOLS -. contexto .-> STRAT\\nPOLTOOL -. restricciones .-> STRAT\\nSIM -. cifras y escenarios .-> STRAT\\nend\\n\\n\\nSEM --> API\\n\\n\\n%% =========================================================\\n%% 5. HUMANO + ACCIÓN\\n%% =========================================================\\nsubgraph ACTION[\\\"5. Decisión humana y ejecución\\\"]\\ndirection TB\\n\\nREVIEW{\\\"CFO / Responsable<br/><br/>¿Qué hacer?\\\"}\\n\\nAPP[\\\"Aprobar\\\"]\\n\\nEDIT[\\\"Editar<br/>acción / parámetros\\\"]\\n\\nREJ[\\\"Rechazar<br/>+ motivo\\\"]\\n\\nGUARD[\\\"Guardrails<br/><br/>policy compliance<br/>roles / permisos<br/>límites monetarios<br/>schema validation<br/>allow-list<br/>idempotencia\\\"]\\n\\nEXEC[\\\"Executor API<br/><br/>acciones cerradas<br/>y controladas\\\"]\\n\\nSYSTEMS[\\\"Sistemas externos<br/><br/>ERP · CRM · Email · Tasks<br/>Compras · Pricing\\\"]\\n\\nRESULT[\\\"Outcome Monitor<br/>7 / 30 / 60 días<br/><br/>¿Qué ocurrió realmente?\\\"]\\n\\nOUTPUT --> REVIEW\\n\\nREVIEW -->|Aprobar| APP\\nREVIEW -->|Editar| EDIT\\nREVIEW -->|Rechazar| REJ\\n\\nAPP --> GUARD\\nEDIT --> GUARD\\n\\nGUARD -->|Válido| EXEC\\nGUARD -->|No permitido| REVIEW\\n\\nEXEC --> SYSTEMS --> RESULT\\nend\\n\\n\\nPRULES --> GUARD\\n\\n\\n%% =========================================================\\n%% 6. FEEDBACK + APRENDIZAJE\\n%% =========================================================\\nsubgraph LEARN[\\\"6. Feedback y aprendizaje\\\"]\\ndirection TB\\n\\nFB[(\\\"Feedback Store<br/><br/>decisión · motivo<br/>acción final · outcome\\\")]\\n\\nDLABEL[\\\"Decision Labels<br/><br/>Aprobó · Editó · Rechazó<br/>+ justificación<br/><br/>Reflejan decisión humana\\\"]\\n\\nOLABEL[\\\"Outcome Labels<br/><br/>pagó / no pagó<br/>margen recuperado<br/>stockout ocurrió<br/>cliente volvió / churn<br/><br/>Reflejan resultado real\\\"]\\n\\nLABEL[\\\"Label Builder<br/><br/>Policy weak labels<br/>+ Decision labels<br/>+ Outcome labels\\\"]\\n\\nTRAIN[(\\\"Training / Evaluation Dataset<br/>versionado\\\")]\\n\\nRETRAIN[\\\"Retraining periódico<br/><br/>NO cambio inmediato<br/>de pesos en producción\\\"]\\n\\nEVAL[\\\"Evaluación / Backtesting<br/><br/>precision · recall<br/>false positives / negatives<br/>time-to-detect<br/>policy compliance<br/>economic correctness\\\"]\\n\\nREG[\\\"Model Registry<br/><br/>versiones<br/>Champion / Challenger<br/>rollback\\\"]\\n\\nAPP --> FB\\nEDIT --> FB\\nREJ --> FB\\nRESULT --> FB\\n\\nFB --> DLABEL\\nFB --> OLABEL\\n\\nWEAK --> LABEL\\nDLABEL --> LABEL\\nOLABEL --> LABEL\\n\\nLABEL --> TRAIN --> RETRAIN --> EVAL\\n\\nEVAL -->|Mejora validada| REG\\nEVAL -->|No mejora| RETRAIN\\n\\nREG -. nueva versión .-> ML\\nend\\n\\n\\n%% =========================================================\\n%% 7. GOBERNANZA TRANSVERSAL\\n%% =========================================================\\nsubgraph GOV[\\\"7. Gobernanza, seguridad y observabilidad\\\"]\\ndirection TB\\n\\nAUDIT[\\\"Trazabilidad / Audit Store<br/><br/>alert_id · inputs · queries<br/>evidence · tool calls<br/>agent trace · propuesta<br/>human decision · action<br/>result · timestamps\\\"]\\n\\nOBS[\\\"Observabilidad<br/><br/>latency · errors · retries<br/>tokens · cost · tool success<br/>data drift · model drift\\\"]\\n\\nVERS[\\\"Versionado<br/><br/>data version<br/>detector version<br/>model version<br/>prompt version<br/>policy version\\\"]\\n\\nSEC[\\\"Seguridad / Gobierno<br/><br/>RBAC · least privilege<br/>READ ONLY<br/>PII controls<br/>prompt-injection defense\\\"]\\n\\nAEVAL[\\\"Evaluación continua de agentes<br/><br/>tool selection<br/>groundedness<br/>unsupported claims<br/>policy compliance<br/>regression tests<br/>scenario replay\\\"]\\n\\nend\\n\\n\\nALERT -.-> AUDIT\\nORCH -.-> AUDIT\\nREVIEW -.-> AUDIT\\nEXEC -.-> AUDIT\\n\\nDETECT -. telemetry .-> OBS\\nORCH -. telemetry .-> OBS\\nEXEC -. telemetry .-> OBS\\n\\nVERS -. controla .-> DETECT\\nVERS -. controla .-> INTEL\\nVERS -. controla .-> LEARN\\n\\nSEC -. protege .-> API\\nSEC -. protege .-> ORCH\\nSEC -. protege .-> EXEC\\n\\nORCH -. evalúa .-> AEVAL\\nOUTPUT -. evalúa .-> AEVAL\\n\\n\\n%% =========================================================\\n%% 8. VARIACIONES POR ESCENARIO\\n%% =========================================================\\nsubgraph CASES[\\\"Variaciones según problemática\\\"]\\ndirection TB\\n\\nC1[\\\"Mora creciente<br/>Rules + tendencias + eventual ML<br/>Policy labels muy útiles\\\"]\\n\\nC2[\\\"Caída de margen<br/>Rules + estadística<br/>ML para anomalías / multivariable\\\"]\\n\\nC3[\\\"Quiebre de stock<br/>Rules + forecasting<br/>ML de demanda\\\"]\\n\\nC4[\\\"Descuentos fuera de política<br/>Principalmente reglas<br/>ML secundario\\\"]\\n\\nC5[\\\"Cliente que se va<br/>Estadística + anomalías + churn<br/>Supervisado cuando existan outcomes\\\"]\\n\\nend\\n\\nCASES -. define triggers .-> TRIGGER\\nCASES -. define features .-> FEAT\",\n  \"config\": null\n}"
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-4",
+          "type": "node",
+          "parent": "EUfO3fjeeov8FXRnV09E-3",
+          "label": "1. Datos",
+          "metadata": {
+            "mermaidId": "n:DATA",
+            "mermaidBaseStyle": "html=1;whiteSpace=wrap;strokeWidth=1;verticalAlign=top;fillColor=light-dark(#ffffde,#1f2020);strokeColor=light-dark(#aaaa33,#cccccc);fontColor=light-dark(#333333,#cccccc);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;",
+            "mermaidBaseValue": "1. Datos"
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-5",
+          "type": "node",
+          "parent": "EUfO3fjeeov8FXRnV09E-4",
+          "label": "Fuentes\nERP · CRM · Ventas · Cartera\nInventario · Proveedores",
+          "metadata": {
+            "mermaidId": "n:DB",
+            "mermaidBaseStyle": "html=1;shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=10;strokeWidth=1;whiteSpace=wrap;fillColor=light-dark(#ECECFF,#1f2020);strokeColor=light-dark(#9370DB,#cccccc);fontColor=light-dark(#333333,#cccccc);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;",
+            "mermaidBaseValue": "Fuentes\nERP · CRM · Ventas · Cartera\nInventario · Proveedores"
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-6",
+          "type": "node",
+          "parent": "EUfO3fjeeov8FXRnV09E-4",
+          "label": "Ingesta\nBatch · Eventos · CDC",
+          "metadata": {
+            "mermaidId": "n:ING",
+            "mermaidBaseStyle": "html=1;whiteSpace=wrap;strokeWidth=1;fillColor=light-dark(#ECECFF,#1f2020);strokeColor=light-dark(#9370DB,#cccccc);fontColor=light-dark(#333333,#cccccc);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;",
+            "mermaidBaseValue": "Ingesta\nBatch · Eventos · CDC"
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-7",
+          "type": "node",
+          "parent": "EUfO3fjeeov8FXRnV09E-4",
+          "label": "Preparación\nSQL + Python\nlimpieza · joins · validación",
+          "metadata": {
+            "mermaidId": "n:CLEAN",
+            "mermaidBaseStyle": "html=1;whiteSpace=wrap;strokeWidth=1;fillColor=light-dark(#ECECFF,#1f2020);strokeColor=light-dark(#9370DB,#cccccc);fontColor=light-dark(#333333,#cccccc);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;",
+            "mermaidBaseValue": "Preparación\nSQL + Python\nlimpieza · joins · validación"
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-8",
+          "type": "node",
+          "parent": "EUfO3fjeeov8FXRnV09E-4",
+          "label": "PostgreSQL / DW / Lakehouse",
+          "metadata": {
+            "mermaidId": "n:STORE",
+            "mermaidBaseStyle": "html=1;shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=10;strokeWidth=1;whiteSpace=wrap;fillColor=light-dark(#ECECFF,#1f2020);strokeColor=light-dark(#9370DB,#cccccc);fontColor=light-dark(#333333,#cccccc);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;",
+            "mermaidBaseValue": "PostgreSQL / DW / Lakehouse"
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-9",
+          "type": "node",
+          "parent": "EUfO3fjeeov8FXRnV09E-4",
+          "label": "Semantic / Metrics Layer\nSQL Views\n\nmargen · saldo vencido\ndías pago · cobertura\ndescuento · actividad cliente",
+          "metadata": {
+            "mermaidId": "n:SEM",
+            "mermaidBaseStyle": "html=1;whiteSpace=wrap;strokeWidth=1;fillColor=light-dark(#ECECFF,#1f2020);strokeColor=light-dark(#9370DB,#cccccc);fontColor=light-dark(#333333,#cccccc);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;",
+            "mermaidBaseValue": "Semantic / Metrics Layer\nSQL Views\n\nmargen · saldo vencido\ndías pago · cobertura\ndescuento · actividad cliente"
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-10",
+          "type": "node",
+          "parent": "EUfO3fjeeov8FXRnV09E-4",
+          "label": "Feature Pipeline / Store\nSQL + Python\n\nrolling windows · tendencias\nlags · ratios · variaciones",
+          "metadata": {
+            "mermaidId": "n:FEAT",
+            "mermaidBaseStyle": "html=1;whiteSpace=wrap;strokeWidth=1;fillColor=light-dark(#ECECFF,#1f2020);strokeColor=light-dark(#9370DB,#cccccc);fontColor=light-dark(#333333,#cccccc);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;",
+            "mermaidBaseValue": "Feature Pipeline / Store\nSQL + Python\n\nrolling windows · tendencias\nlags · ratios · variaciones"
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-11",
+          "type": "edge",
+          "parent": "EUfO3fjeeov8FXRnV09E-4",
+          "source": "EUfO3fjeeov8FXRnV09E-5",
+          "target": "EUfO3fjeeov8FXRnV09E-6",
+          "metadata": {
+            "mermaidId": "e:DB->ING#0",
+            "mermaidBaseStyle": "curved=1;startArrow=none;endArrow=block;endSize=7;strokeColor=light-dark(#333333,#cccccc);exitX=1;exitY=0.5;entryX=0;entryY=0.49;",
+            "mermaidBaseValue": ""
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-12",
+          "type": "edge",
+          "parent": "EUfO3fjeeov8FXRnV09E-4",
+          "source": "EUfO3fjeeov8FXRnV09E-6",
+          "target": "EUfO3fjeeov8FXRnV09E-7",
+          "metadata": {
+            "mermaidId": "e:ING->CLEAN#0",
+            "mermaidBaseStyle": "curved=1;startArrow=none;endArrow=block;endSize=7;strokeColor=light-dark(#333333,#cccccc);exitX=1;exitY=0.49;entryX=0;entryY=0.49;",
+            "mermaidBaseValue": ""
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-13",
+          "type": "edge",
+          "parent": "EUfO3fjeeov8FXRnV09E-4",
+          "source": "EUfO3fjeeov8FXRnV09E-7",
+          "target": "EUfO3fjeeov8FXRnV09E-8",
+          "metadata": {
+            "mermaidId": "e:CLEAN->STORE#0",
+            "mermaidBaseStyle": "curved=1;startArrow=none;endArrow=block;endSize=7;strokeColor=light-dark(#333333,#cccccc);exitX=1;exitY=0.49;entryX=0;entryY=0.49;",
+            "mermaidBaseValue": ""
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-14",
+          "type": "edge",
+          "parent": "EUfO3fjeeov8FXRnV09E-4",
+          "source": "EUfO3fjeeov8FXRnV09E-8",
+          "target": "EUfO3fjeeov8FXRnV09E-9",
+          "metadata": {
+            "mermaidId": "e:STORE->SEM#0",
+            "mermaidBaseStyle": "curved=1;startArrow=none;endArrow=block;endSize=7;strokeColor=light-dark(#333333,#cccccc);exitX=1;exitY=0.49;entryX=0;entryY=0.5;",
+            "mermaidBaseValue": ""
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-15",
+          "type": "edge",
+          "parent": "EUfO3fjeeov8FXRnV09E-4",
+          "source": "EUfO3fjeeov8FXRnV09E-9",
+          "target": "EUfO3fjeeov8FXRnV09E-10",
+          "metadata": {
+            "mermaidId": "e:SEM->FEAT#0",
+            "mermaidBaseStyle": "curved=1;startArrow=none;endArrow=block;endSize=7;strokeColor=light-dark(#333333,#cccccc);exitX=1;exitY=0.45;entryX=0;entryY=0.31;",
+            "mermaidBaseValue": ""
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-16",
+          "type": "node",
+          "parent": "EUfO3fjeeov8FXRnV09E-3",
+          "label": "2. Políticas y conocimiento",
+          "metadata": {
+            "mermaidId": "n:POLICY",
+            "mermaidBaseStyle": "html=1;whiteSpace=wrap;strokeWidth=1;verticalAlign=top;fillColor=light-dark(#ffffde,#1f2020);strokeColor=light-dark(#aaaa33,#cccccc);fontColor=light-dark(#333333,#cccccc);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;",
+            "mermaidBaseValue": "2. Políticas y conocimiento"
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-17",
+          "type": "node",
+          "parent": "EUfO3fjeeov8FXRnV09E-16",
+          "label": "Políticas internas\nCrédito · Margen · Inventario\nDescuentos · Precios",
+          "metadata": {
+            "mermaidId": "n:DOCS",
+            "mermaidBaseStyle": "html=1;shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=10;strokeWidth=1;whiteSpace=wrap;fillColor=light-dark(#ECECFF,#1f2020);strokeColor=light-dark(#9370DB,#cccccc);fontColor=light-dark(#333333,#cccccc);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;",
+            "mermaidBaseValue": "Políticas internas\nCrédito · Margen · Inventario\nDescuentos · Precios"
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-18",
+          "type": "node",
+          "parent": "EUfO3fjeeov8FXRnV09E-16",
+          "label": "Reglas de política\nSQL / Python / Rule Engine",
+          "metadata": {
+            "mermaidId": "n:PRULES",
+            "mermaidBaseStyle": "html=1;whiteSpace=wrap;strokeWidth=1;fillColor=light-dark(#ECECFF,#1f2020);strokeColor=light-dark(#9370DB,#cccccc);fontColor=light-dark(#333333,#cccccc);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;",
+            "mermaidBaseValue": "Reglas de política\nSQL / Python / Rule Engine"
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-19",
+          "type": "node",
+          "parent": "EUfO3fjeeov8FXRnV09E-16",
+          "label": "RAG de políticas\nChunks · Embeddings · Vector Store",
+          "metadata": {
+            "mermaidId": "n:RAG",
+            "mermaidBaseStyle": "html=1;whiteSpace=wrap;strokeWidth=1;fillColor=light-dark(#ECECFF,#1f2020);strokeColor=light-dark(#9370DB,#cccccc);fontColor=light-dark(#333333,#cccccc);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;",
+            "mermaidBaseValue": "RAG de políticas\nChunks · Embeddings · Vector Store"
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-20",
+          "type": "node",
+          "parent": "EUfO3fjeeov8FXRnV09E-16",
+          "label": "Policy / Weak Labels\n\nEj.:\n1–15 vencido\n16–30 vencido\n31–60 vencido\n>60 vencido\n\nNo equivalen necesariamente\na un outcome real",
+          "metadata": {
+            "mermaidId": "n:WEAK",
+            "mermaidBaseStyle": "html=1;whiteSpace=wrap;strokeWidth=1;fillColor=light-dark(#ECECFF,#1f2020);strokeColor=light-dark(#9370DB,#cccccc);fontColor=light-dark(#333333,#cccccc);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;",
+            "mermaidBaseValue": "Policy / Weak Labels\n\nEj.:\n1–15 vencido\n16–30 vencido\n31–60 vencido\n>60 vencido\n\nNo equivalen necesariamente\na un outcome real"
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-21",
+          "type": "edge",
+          "parent": "EUfO3fjeeov8FXRnV09E-16",
+          "source": "EUfO3fjeeov8FXRnV09E-17",
+          "target": "EUfO3fjeeov8FXRnV09E-18",
+          "metadata": {
+            "mermaidId": "e:DOCS->PRULES#0",
+            "mermaidBaseStyle": "curved=1;startArrow=none;endArrow=block;endSize=7;strokeColor=light-dark(#333333,#cccccc);exitX=1;exitY=0.73;entryX=0;entryY=0.51;",
+            "mermaidBaseValue": ""
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-22",
+          "type": "edge",
+          "parent": "EUfO3fjeeov8FXRnV09E-16",
+          "source": "EUfO3fjeeov8FXRnV09E-17",
+          "target": "EUfO3fjeeov8FXRnV09E-19",
+          "metadata": {
+            "mermaidId": "e:DOCS->RAG#0",
+            "mermaidBaseStyle": "curved=1;startArrow=none;endArrow=block;endSize=7;strokeColor=light-dark(#333333,#cccccc);exitX=1;exitY=0.41;entryX=0;entryY=0.51;",
+            "mermaidBaseValue": ""
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-23",
+          "type": "edge",
+          "parent": "EUfO3fjeeov8FXRnV09E-16",
+          "source": "EUfO3fjeeov8FXRnV09E-18",
+          "target": "EUfO3fjeeov8FXRnV09E-20",
+          "metadata": {
+            "mermaidId": "e:PRULES->WEAK#0",
+            "mermaidBaseStyle": "curved=1;startArrow=none;endArrow=block;endSize=7;strokeColor=light-dark(#333333,#cccccc);exitX=0.64;exitY=1;entryX=0;entryY=0.5;",
+            "mermaidBaseValue": ""
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-24",
+          "type": "node",
+          "parent": "EUfO3fjeeov8FXRnV09E-3",
+          "label": "3. Vigía — Triggers y detección",
+          "metadata": {
+            "mermaidId": "n:DETECT",
+            "mermaidBaseStyle": "html=1;whiteSpace=wrap;strokeWidth=1;verticalAlign=top;fillColor=light-dark(#ffffde,#1f2020);strokeColor=light-dark(#aaaa33,#cccccc);fontColor=light-dark(#333333,#cccccc);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;",
+            "mermaidBaseValue": "3. Vigía — Triggers y detección"
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-25",
+          "type": "node",
+          "parent": "EUfO3fjeeov8FXRnV09E-24",
+          "label": "Triggers\n\nevento · batch · cambio KPI\nscheduler · cierre diario",
+          "metadata": {
+            "mermaidId": "n:TRIGGER",
+            "mermaidBaseStyle": "html=1;whiteSpace=wrap;strokeWidth=1;fillColor=light-dark(#ECECFF,#1f2020);strokeColor=light-dark(#9370DB,#cccccc);fontColor=light-dark(#333333,#cccccc);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;",
+            "mermaidBaseValue": "Triggers\n\nevento · batch · cambio KPI\nscheduler · cierre diario"
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-26",
+          "type": "node",
+          "parent": "EUfO3fjeeov8FXRnV09E-24",
+          "label": "Business Rules\nSQL / Python\n\nmargen < mínimo\nsaldo > cupo\ndescuento > política\ncobertura < mínimo",
+          "metadata": {
+            "mermaidId": "n:RULES",
+            "mermaidBaseStyle": "html=1;whiteSpace=wrap;strokeWidth=1;fillColor=light-dark(#ECECFF,#1f2020);strokeColor=light-dark(#9370DB,#cccccc);fontColor=light-dark(#333333,#cccccc);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;",
+            "mermaidBaseValue": "Business Rules\nSQL / Python\n\nmargen < mínimo\nsaldo > cupo\ndescuento > política\ncobertura < mínimo"
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-27",
+          "type": "node",
+          "parent": "EUfO3fjeeov8FXRnV09E-24",
+          "label": "Estadística\nPython\n\nrolling mean · z-score\nEWMA · slope\nchange detection",
+          "metadata": {
+            "mermaidId": "n:STATS",
+            "mermaidBaseStyle": "html=1;whiteSpace=wrap;strokeWidth=1;fillColor=light-dark(#ECECFF,#1f2020);strokeColor=light-dark(#9370DB,#cccccc);fontColor=light-dark(#333333,#cccccc);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;",
+            "mermaidBaseValue": "Estadística\nPython\n\nrolling mean · z-score\nEWMA · slope\nchange detection"
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-28",
+          "type": "node",
+          "parent": "EUfO3fjeeov8FXRnV09E-24",
+          "label": "ML — cuando aporte valor\n\nInicio:\nUnsupervised / Semi-supervised\nIsolation Forest · clustering\nforecasting\n\nFuturo:\nSupervised con labels reales",
+          "metadata": {
+            "mermaidId": "n:ML",
+            "mermaidBaseStyle": "html=1;whiteSpace=wrap;strokeWidth=1;fillColor=light-dark(#ECECFF,#1f2020);strokeColor=light-dark(#9370DB,#cccccc);fontColor=light-dark(#333333,#cccccc);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;",
+            "mermaidBaseValue": "ML — cuando aporte valor\n\nInicio:\nUnsupervised / Semi-supervised\nIsolation Forest · clustering\nforecasting\n\nFuturo:\nSupervised con labels reales"
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-29",
+          "type": "node",
+          "parent": "EUfO3fjeeov8FXRnV09E-24",
+          "label": "Risk / Anomaly Engine\n\nRegla + anomalía + score ML\n+ impacto económico\n+ urgencia",
+          "metadata": {
+            "mermaidId": "n:RISK",
+            "mermaidBaseStyle": "html=1;whiteSpace=wrap;strokeWidth=1;fillColor=light-dark(#ECECFF,#1f2020);strokeColor=light-dark(#9370DB,#cccccc);fontColor=light-dark(#333333,#cccccc);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;",
+            "mermaidBaseValue": "Risk / Anomaly Engine\n\nRegla + anomalía + score ML\n+ impacto económico\n+ urgencia"
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-30",
+          "type": "node",
+          "parent": "EUfO3fjeeov8FXRnV09E-24",
+          "label": "Alerta estructurada\n\nalert_id · entity · risk_type\nseverity · metrics · baseline\nconfidence · impact\nevidence_refs · detector_version",
+          "metadata": {
+            "mermaidId": "n:ALERT",
+            "mermaidBaseStyle": "html=1;whiteSpace=wrap;strokeWidth=1;fillColor=light-dark(#ECECFF,#1f2020);strokeColor=light-dark(#9370DB,#cccccc);fontColor=light-dark(#333333,#cccccc);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;",
+            "mermaidBaseValue": "Alerta estructurada\n\nalert_id · entity · risk_type\nseverity · metrics · baseline\nconfidence · impact\nevidence_refs · detector_version"
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-31",
+          "type": "edge",
+          "parent": "EUfO3fjeeov8FXRnV09E-24",
+          "source": "EUfO3fjeeov8FXRnV09E-25",
+          "target": "EUfO3fjeeov8FXRnV09E-26",
+          "metadata": {
+            "mermaidId": "e:TRIGGER->RULES#0",
+            "mermaidBaseStyle": "curved=1;startArrow=none;endArrow=block;endSize=7;strokeColor=light-dark(#333333,#cccccc);exitX=0.72;exitY=1;entryX=0;entryY=0.15;",
+            "mermaidBaseValue": ""
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-32",
+          "type": "edge",
+          "parent": "EUfO3fjeeov8FXRnV09E-24",
+          "source": "EUfO3fjeeov8FXRnV09E-25",
+          "target": "EUfO3fjeeov8FXRnV09E-27",
+          "metadata": {
+            "mermaidId": "e:TRIGGER->STATS#0",
+            "mermaidBaseStyle": "curved=1;startArrow=none;endArrow=block;endSize=7;strokeColor=light-dark(#333333,#cccccc);exitX=1;exitY=0.55;entryX=0;entryY=0.33;",
+            "mermaidBaseValue": ""
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-33",
+          "type": "edge",
+          "parent": "EUfO3fjeeov8FXRnV09E-24",
+          "source": "EUfO3fjeeov8FXRnV09E-25",
+          "target": "EUfO3fjeeov8FXRnV09E-28",
+          "metadata": {
+            "mermaidId": "e:TRIGGER->ML#0",
+            "mermaidBaseStyle": "curved=1;startArrow=none;endArrow=block;endSize=7;strokeColor=light-dark(#333333,#cccccc);exitX=0.73;exitY=0;entryX=0;entryY=0.34;",
+            "mermaidBaseValue": ""
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-34",
+          "type": "edge",
+          "parent": "EUfO3fjeeov8FXRnV09E-24",
+          "source": "EUfO3fjeeov8FXRnV09E-26",
+          "target": "EUfO3fjeeov8FXRnV09E-29",
+          "metadata": {
+            "mermaidId": "e:RULES->RISK#0",
+            "mermaidBaseStyle": "curved=1;startArrow=none;endArrow=block;endSize=7;strokeColor=light-dark(#333333,#cccccc);exitX=1;exitY=0.5;entryX=0.24;entryY=1;",
+            "mermaidBaseValue": ""
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-35",
+          "type": "edge",
+          "parent": "EUfO3fjeeov8FXRnV09E-24",
+          "source": "EUfO3fjeeov8FXRnV09E-27",
+          "target": "EUfO3fjeeov8FXRnV09E-29",
+          "metadata": {
+            "mermaidId": "e:STATS->RISK#0",
+            "mermaidBaseStyle": "curved=1;startArrow=none;endArrow=block;endSize=7;strokeColor=light-dark(#333333,#cccccc);exitX=1;exitY=0.5;entryX=0;entryY=0.33;",
+            "mermaidBaseValue": ""
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-36",
+          "type": "edge",
+          "parent": "EUfO3fjeeov8FXRnV09E-24",
+          "source": "EUfO3fjeeov8FXRnV09E-28",
+          "target": "EUfO3fjeeov8FXRnV09E-29",
+          "metadata": {
+            "mermaidId": "e:ML->RISK#0",
+            "mermaidBaseStyle": "curved=1;startArrow=none;endArrow=block;endSize=7;strokeColor=light-dark(#333333,#cccccc);exitX=0;exitY=0.28;entryX=0.65;entryY=0;",
+            "mermaidBaseValue": ""
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-37",
+          "type": "edge",
+          "parent": "EUfO3fjeeov8FXRnV09E-24",
+          "source": "EUfO3fjeeov8FXRnV09E-29",
+          "target": "EUfO3fjeeov8FXRnV09E-30",
+          "metadata": {
+            "mermaidId": "e:RISK->ALERT#0",
+            "mermaidBaseStyle": "curved=1;startArrow=none;endArrow=block;endSize=7;strokeColor=light-dark(#333333,#cccccc);exitX=0.6;exitY=1;entryX=0;entryY=0.5;",
+            "mermaidBaseValue": ""
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-38",
+          "type": "node",
+          "parent": "EUfO3fjeeov8FXRnV09E-3",
+          "label": "4. Análisis, razonamiento y estrategia",
+          "metadata": {
+            "mermaidId": "n:INTEL",
+            "mermaidBaseStyle": "html=1;whiteSpace=wrap;strokeWidth=1;verticalAlign=top;fillColor=light-dark(#ffffde,#1f2020);strokeColor=light-dark(#aaaa33,#cccccc);fontColor=light-dark(#333333,#cccccc);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;",
+            "mermaidBaseValue": "4. Análisis, razonamiento y estrategia"
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-39",
+          "type": "node",
+          "parent": "EUfO3fjeeov8FXRnV09E-38",
+          "label": "Domain API / Tool Layer\nFastAPI + Pydantic\n\nschemas estrictos\nacceso READ ONLY cuando aplique",
+          "metadata": {
+            "mermaidId": "n:API",
+            "mermaidBaseStyle": "html=1;whiteSpace=wrap;strokeWidth=1;fillColor=light-dark(#ECECFF,#1f2020);strokeColor=light-dark(#9370DB,#cccccc);fontColor=light-dark(#333333,#cccccc);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;",
+            "mermaidBaseValue": "Domain API / Tool Layer\nFastAPI + Pydantic\n\nschemas estrictos\nacceso READ ONLY cuando aplique"
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-40",
+          "type": "node",
+          "parent": "EUfO3fjeeov8FXRnV09E-38",
+          "label": "Query Tools\n\nget_margin_history()\nget_customer_portfolio()\nget_inventory_status()\nget_supplier_costs()",
+          "metadata": {
+            "mermaidId": "n:TOOLS",
+            "mermaidBaseStyle": "html=1;whiteSpace=wrap;strokeWidth=1;fillColor=light-dark(#ECECFF,#1f2020);strokeColor=light-dark(#9370DB,#cccccc);fontColor=light-dark(#333333,#cccccc);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;",
+            "mermaidBaseValue": "Query Tools\n\nget_margin_history()\nget_customer_portfolio()\nget_inventory_status()\nget_supplier_costs()"
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-41",
+          "type": "node",
+          "parent": "EUfO3fjeeov8FXRnV09E-38",
+          "label": "Motor determinístico\nSQL / Python\n\ncálculos económicos\nsimulación what-if\nsensibilidad",
+          "metadata": {
+            "mermaidId": "n:SIM",
+            "mermaidBaseStyle": "html=1;whiteSpace=wrap;strokeWidth=1;fillColor=light-dark(#ECECFF,#1f2020);strokeColor=light-dark(#9370DB,#cccccc);fontColor=light-dark(#333333,#cccccc);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;",
+            "mermaidBaseValue": "Motor determinístico\nSQL / Python\n\ncálculos económicos\nsimulación what-if\nsensibilidad"
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-42",
+          "type": "node",
+          "parent": "EUfO3fjeeov8FXRnV09E-38",
+          "label": "Policy Tool\nsearch_policy()",
+          "metadata": {
+            "mermaidId": "n:POLTOOL",
+            "mermaidBaseStyle": "html=1;whiteSpace=wrap;strokeWidth=1;fillColor=light-dark(#ECECFF,#1f2020);strokeColor=light-dark(#9370DB,#cccccc);fontColor=light-dark(#333333,#cccccc);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;",
+            "mermaidBaseValue": "Policy Tool\nsearch_policy()"
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-43",
+          "type": "node",
+          "parent": "EUfO3fjeeov8FXRnV09E-38",
+          "label": "Agent Orchestrator / Harness\n\nestado · contexto · tools\ntimeouts · retries\napproval gates · tracing",
+          "metadata": {
+            "mermaidId": "n:ORCH",
+            "mermaidBaseStyle": "html=1;whiteSpace=wrap;strokeWidth=1;fillColor=light-dark(#ECECFF,#1f2020);strokeColor=light-dark(#9370DB,#cccccc);fontColor=light-dark(#333333,#cccccc);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;",
+            "mermaidBaseValue": "Agent Orchestrator / Harness\n\nestado · contexto · tools\ntimeouts · retries\napproval gates · tracing"
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-44",
+          "type": "node",
+          "parent": "EUfO3fjeeov8FXRnV09E-38",
+          "label": "System One / LLM principal\n\nmotor de razonamiento\nNO fuente de cifras\nNO ejecuta directamente",
+          "metadata": {
+            "mermaidId": "n:SYS1",
+            "mermaidBaseStyle": "html=1;whiteSpace=wrap;strokeWidth=1;fillColor=light-dark(#ECECFF,#1f2020);strokeColor=light-dark(#9370DB,#cccccc);fontColor=light-dark(#333333,#cccccc);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;",
+            "mermaidBaseValue": "System One / LLM principal\n\nmotor de razonamiento\nNO fuente de cifras\nNO ejecuta directamente"
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-45",
+          "type": "node",
+          "parent": "EUfO3fjeeov8FXRnV09E-38",
+          "label": "Analista\n\nformula hipótesis\ninvestiga causa raíz\nselecciona tools\ncruza evidencia",
+          "metadata": {
+            "mermaidId": "n:ANALYST",
+            "mermaidBaseStyle": "html=1;whiteSpace=wrap;strokeWidth=1;fillColor=light-dark(#ECECFF,#1f2020);strokeColor=light-dark(#9370DB,#cccccc);fontColor=light-dark(#333333,#cccccc);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;",
+            "mermaidBaseValue": "Analista\n\nformula hipótesis\ninvestiga causa raíz\nselecciona tools\ncruza evidencia"
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-46",
+          "type": "node",
+          "parent": "EUfO3fjeeov8FXRnV09E-38",
+          "label": "Estratega\n\ngenera alternativas\nevalúa trade-offs\nconsulta políticas\nsolicita simulaciones",
+          "metadata": {
+            "mermaidId": "n:STRAT",
+            "mermaidBaseStyle": "html=1;whiteSpace=wrap;strokeWidth=1;fillColor=light-dark(#ECECFF,#1f2020);strokeColor=light-dark(#9370DB,#cccccc);fontColor=light-dark(#333333,#cccccc);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;",
+            "mermaidBaseValue": "Estratega\n\ngenera alternativas\nevalúa trade-offs\nconsulta políticas\nsolicita simulaciones"
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-47",
+          "type": "node",
+          "parent": "EUfO3fjeeov8FXRnV09E-38",
+          "label": "Decision Package para CFO\n\n1. Qué ocurrió\n2. Impacto económico\n3. Causa probable\n4. Evidencia\n5. Política aplicable\n6. Alternativas\n7. Impacto esperado\n8. Riesgos / supuestos\n9. Confianza\n10. Acción propuesta",
+          "metadata": {
+            "mermaidId": "n:OUTPUT",
+            "mermaidBaseStyle": "html=1;whiteSpace=wrap;strokeWidth=1;fillColor=light-dark(#ECECFF,#1f2020);strokeColor=light-dark(#9370DB,#cccccc);fontColor=light-dark(#333333,#cccccc);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;",
+            "mermaidBaseValue": "Decision Package para CFO\n\n1. Qué ocurrió\n2. Impacto económico\n3. Causa probable\n4. Evidencia\n5. Política aplicable\n6. Alternativas\n7. Impacto esperado\n8. Riesgos / supuestos\n9. Confianza\n10. Acción propuesta"
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-48",
+          "type": "edge",
+          "parent": "EUfO3fjeeov8FXRnV09E-38",
+          "source": "EUfO3fjeeov8FXRnV09E-39",
+          "target": "EUfO3fjeeov8FXRnV09E-40",
+          "metadata": {
+            "mermaidId": "e:API->TOOLS#0",
+            "mermaidBaseStyle": "curved=1;startArrow=none;endArrow=block;endSize=7;strokeColor=light-dark(#333333,#cccccc);exitX=1;exitY=0.5;entryX=0;entryY=0.5;",
+            "mermaidBaseValue": ""
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-49",
+          "type": "edge",
+          "parent": "EUfO3fjeeov8FXRnV09E-38",
+          "source": "EUfO3fjeeov8FXRnV09E-39",
+          "target": "EUfO3fjeeov8FXRnV09E-41",
+          "metadata": {
+            "mermaidId": "e:API->SIM#0",
+            "mermaidBaseStyle": "curved=1;startArrow=none;endArrow=block;endSize=7;strokeColor=light-dark(#333333,#cccccc);exitX=0.62;exitY=0;entryX=0;entryY=0.5;",
+            "mermaidBaseValue": ""
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-50",
+          "type": "edge",
+          "parent": "EUfO3fjeeov8FXRnV09E-38",
+          "source": "EUfO3fjeeov8FXRnV09E-43",
+          "target": "EUfO3fjeeov8FXRnV09E-44",
+          "metadata": {
+            "mermaidId": "e:ORCH->SYS1#0",
+            "mermaidBaseStyle": "curved=1;startArrow=none;endArrow=block;endSize=7;strokeColor=light-dark(#333333,#cccccc);exitX=0.56;exitY=1;entryX=0;entryY=0.5;",
+            "mermaidBaseValue": ""
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-51",
+          "type": "edge",
+          "parent": "EUfO3fjeeov8FXRnV09E-38",
+          "source": "EUfO3fjeeov8FXRnV09E-44",
+          "target": "EUfO3fjeeov8FXRnV09E-45",
+          "metadata": {
+            "mermaidId": "e:SYS1->ANALYST#0",
+            "mermaidBaseStyle": "curved=1;startArrow=none;endArrow=block;endSize=7;strokeColor=light-dark(#333333,#cccccc);exitX=1;exitY=0.5;entryX=0;entryY=0.96;",
+            "mermaidBaseValue": ""
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-52",
+          "type": "edge",
+          "parent": "EUfO3fjeeov8FXRnV09E-38",
+          "source": "EUfO3fjeeov8FXRnV09E-45",
+          "target": "EUfO3fjeeov8FXRnV09E-46",
+          "metadata": {
+            "mermaidId": "e:ANALYST->STRAT#0",
+            "mermaidBaseStyle": "curved=1;startArrow=none;endArrow=block;endSize=7;strokeColor=light-dark(#333333,#cccccc);exitX=1;exitY=0.5;entryX=0.25;entryY=1;",
+            "mermaidBaseValue": ""
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-53",
+          "type": "edge",
+          "parent": "EUfO3fjeeov8FXRnV09E-38",
+          "source": "EUfO3fjeeov8FXRnV09E-46",
+          "target": "EUfO3fjeeov8FXRnV09E-47",
+          "metadata": {
+            "mermaidId": "e:STRAT->OUTPUT#0",
+            "mermaidBaseStyle": "curved=1;startArrow=none;endArrow=block;endSize=7;strokeColor=light-dark(#333333,#cccccc);exitX=1;exitY=0.5;entryX=0;entryY=0.5;",
+            "mermaidBaseValue": ""
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-54",
+          "type": "edge",
+          "parent": "EUfO3fjeeov8FXRnV09E-38",
+          "source": "EUfO3fjeeov8FXRnV09E-40",
+          "target": "EUfO3fjeeov8FXRnV09E-45",
+          "label": "datos",
+          "metadata": {
+            "mermaidId": "e:TOOLS->ANALYST#0",
+            "mermaidBaseStyle": "curved=1;dashed=1;dashPattern=2 3;fixDash=1;startArrow=none;endArrow=block;endSize=7;strokeColor=light-dark(#333333,#cccccc);html=1;fontSize=16;labelBackgroundColor=light-dark(#E8E8E88D,#2a2a2a8D);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontColor=light-dark(#333333,#cccccc);exitX=1;exitY=0.85;entryX=0;entryY=0.5;",
+            "mermaidBaseValue": "datos"
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-55",
+          "type": "edge",
+          "parent": "EUfO3fjeeov8FXRnV09E-38",
+          "source": "EUfO3fjeeov8FXRnV09E-42",
+          "target": "EUfO3fjeeov8FXRnV09E-45",
+          "label": "políticas",
+          "metadata": {
+            "mermaidId": "e:POLTOOL->ANALYST#0",
+            "mermaidBaseStyle": "curved=1;dashed=1;dashPattern=2 3;fixDash=1;startArrow=none;endArrow=block;endSize=7;strokeColor=light-dark(#333333,#cccccc);html=1;fontSize=16;labelBackgroundColor=light-dark(#E8E8E88D,#2a2a2a8D);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontColor=light-dark(#333333,#cccccc);exitX=0.78;exitY=1;entryX=0;entryY=0.09;",
+            "mermaidBaseValue": "políticas"
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-56",
+          "type": "edge",
+          "parent": "EUfO3fjeeov8FXRnV09E-38",
+          "source": "EUfO3fjeeov8FXRnV09E-40",
+          "target": "EUfO3fjeeov8FXRnV09E-46",
+          "label": "contexto",
+          "metadata": {
+            "mermaidId": "e:TOOLS->STRAT#0",
+            "mermaidBaseStyle": "curved=1;dashed=1;dashPattern=2 3;fixDash=1;startArrow=none;endArrow=block;endSize=7;strokeColor=light-dark(#333333,#cccccc);html=1;fontSize=16;labelBackgroundColor=light-dark(#E8E8E88D,#2a2a2a8D);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontColor=light-dark(#333333,#cccccc);exitX=1;exitY=0.08;entryX=0;entryY=0.88;",
+            "mermaidBaseValue": "contexto"
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-57",
+          "type": "edge",
+          "parent": "EUfO3fjeeov8FXRnV09E-38",
+          "source": "EUfO3fjeeov8FXRnV09E-42",
+          "target": "EUfO3fjeeov8FXRnV09E-46",
+          "label": "restricciones",
+          "metadata": {
+            "mermaidId": "e:POLTOOL->STRAT#0",
+            "mermaidBaseStyle": "curved=1;dashed=1;dashPattern=2 3;fixDash=1;startArrow=none;endArrow=block;endSize=7;strokeColor=light-dark(#333333,#cccccc);html=1;fontSize=16;labelBackgroundColor=light-dark(#E8E8E88D,#2a2a2a8D);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontColor=light-dark(#333333,#cccccc);exitX=1;exitY=0.29;entryX=0;entryY=0.52;",
+            "mermaidBaseValue": "restricciones"
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-58",
+          "type": "edge",
+          "parent": "EUfO3fjeeov8FXRnV09E-38",
+          "source": "EUfO3fjeeov8FXRnV09E-41",
+          "target": "EUfO3fjeeov8FXRnV09E-46",
+          "label": "cifras y escenarios",
+          "metadata": {
+            "mermaidId": "e:SIM->STRAT#0",
+            "mermaidBaseStyle": "curved=1;dashed=1;dashPattern=2 3;fixDash=1;startArrow=none;endArrow=block;endSize=7;strokeColor=light-dark(#333333,#cccccc);html=1;fontSize=16;labelBackgroundColor=light-dark(#E8E8E88D,#2a2a2a8D);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontColor=light-dark(#333333,#cccccc);exitX=1;exitY=0.5;entryX=0;entryY=0.09;",
+            "mermaidBaseValue": "cifras y escenarios"
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-59",
+          "type": "node",
+          "parent": "EUfO3fjeeov8FXRnV09E-3",
+          "label": "5. Decisión humana y ejecución",
+          "metadata": {
+            "mermaidId": "n:ACTION",
+            "mermaidBaseStyle": "html=1;whiteSpace=wrap;strokeWidth=1;verticalAlign=top;fillColor=light-dark(#ffffde,#1f2020);strokeColor=light-dark(#aaaa33,#cccccc);fontColor=light-dark(#333333,#cccccc);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;",
+            "mermaidBaseValue": "5. Decisión humana y ejecución"
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-60",
+          "type": "node",
+          "parent": "EUfO3fjeeov8FXRnV09E-59",
+          "label": "CFO / Responsable\n\n¿Qué hacer?",
+          "metadata": {
+            "mermaidId": "n:REVIEW",
+            "mermaidBaseStyle": "rhombus;html=1;strokeWidth=1;whiteSpace=wrap;fillColor=light-dark(#ECECFF,#1f2020);strokeColor=light-dark(#9370DB,#cccccc);fontColor=light-dark(#333333,#cccccc);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;",
+            "mermaidBaseValue": "CFO / Responsable\n\n¿Qué hacer?"
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-61",
+          "type": "node",
+          "parent": "EUfO3fjeeov8FXRnV09E-59",
+          "label": "Aprobar",
+          "metadata": {
+            "mermaidId": "n:APP",
+            "mermaidBaseStyle": "html=1;whiteSpace=wrap;strokeWidth=1;fillColor=light-dark(#ECECFF,#1f2020);strokeColor=light-dark(#9370DB,#cccccc);fontColor=light-dark(#333333,#cccccc);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;",
+            "mermaidBaseValue": "Aprobar"
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-62",
+          "type": "node",
+          "parent": "EUfO3fjeeov8FXRnV09E-59",
+          "label": "Editar\nacción / parámetros",
+          "metadata": {
+            "mermaidId": "n:EDIT",
+            "mermaidBaseStyle": "html=1;whiteSpace=wrap;strokeWidth=1;fillColor=light-dark(#ECECFF,#1f2020);strokeColor=light-dark(#9370DB,#cccccc);fontColor=light-dark(#333333,#cccccc);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;",
+            "mermaidBaseValue": "Editar\nacción / parámetros"
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-63",
+          "type": "node",
+          "parent": "EUfO3fjeeov8FXRnV09E-59",
+          "label": "Rechazar\n+ motivo",
+          "metadata": {
+            "mermaidId": "n:REJ",
+            "mermaidBaseStyle": "html=1;whiteSpace=wrap;strokeWidth=1;fillColor=light-dark(#ECECFF,#1f2020);strokeColor=light-dark(#9370DB,#cccccc);fontColor=light-dark(#333333,#cccccc);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;",
+            "mermaidBaseValue": "Rechazar\n+ motivo"
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-64",
+          "type": "node",
+          "parent": "EUfO3fjeeov8FXRnV09E-59",
+          "label": "Guardrails\n\npolicy compliance\nroles / permisos\nlímites monetarios\nschema validation\nallow-list\nidempotencia",
+          "metadata": {
+            "mermaidId": "n:GUARD",
+            "mermaidBaseStyle": "html=1;whiteSpace=wrap;strokeWidth=1;fillColor=light-dark(#ECECFF,#1f2020);strokeColor=light-dark(#9370DB,#cccccc);fontColor=light-dark(#333333,#cccccc);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;",
+            "mermaidBaseValue": "Guardrails\n\npolicy compliance\nroles / permisos\nlímites monetarios\nschema validation\nallow-list\nidempotencia"
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-65",
+          "type": "node",
+          "parent": "EUfO3fjeeov8FXRnV09E-59",
+          "label": "Executor API\n\nacciones cerradas\ny controladas",
+          "metadata": {
+            "mermaidId": "n:EXEC",
+            "mermaidBaseStyle": "html=1;whiteSpace=wrap;strokeWidth=1;fillColor=light-dark(#ECECFF,#1f2020);strokeColor=light-dark(#9370DB,#cccccc);fontColor=light-dark(#333333,#cccccc);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;",
+            "mermaidBaseValue": "Executor API\n\nacciones cerradas\ny controladas"
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-66",
+          "type": "node",
+          "parent": "EUfO3fjeeov8FXRnV09E-59",
+          "label": "Sistemas externos\n\nERP · CRM · Email · Tasks\nCompras · Pricing",
+          "metadata": {
+            "mermaidId": "n:SYSTEMS",
+            "mermaidBaseStyle": "html=1;whiteSpace=wrap;strokeWidth=1;fillColor=light-dark(#ECECFF,#1f2020);strokeColor=light-dark(#9370DB,#cccccc);fontColor=light-dark(#333333,#cccccc);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;",
+            "mermaidBaseValue": "Sistemas externos\n\nERP · CRM · Email · Tasks\nCompras · Pricing"
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-67",
+          "type": "node",
+          "parent": "EUfO3fjeeov8FXRnV09E-59",
+          "label": "Outcome Monitor\n7 / 30 / 60 días\n\n¿Qué ocurrió realmente?",
+          "metadata": {
+            "mermaidId": "n:RESULT",
+            "mermaidBaseStyle": "html=1;whiteSpace=wrap;strokeWidth=1;fillColor=light-dark(#ECECFF,#1f2020);strokeColor=light-dark(#9370DB,#cccccc);fontColor=light-dark(#333333,#cccccc);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;",
+            "mermaidBaseValue": "Outcome Monitor\n7 / 30 / 60 días\n\n¿Qué ocurrió realmente?"
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-68",
+          "type": "edge",
+          "parent": "EUfO3fjeeov8FXRnV09E-59",
+          "source": "EUfO3fjeeov8FXRnV09E-60",
+          "target": "EUfO3fjeeov8FXRnV09E-61",
+          "label": "Aprobar",
+          "metadata": {
+            "mermaidId": "e:REVIEW->APP#0",
+            "mermaidBaseStyle": "curved=1;startArrow=none;endArrow=block;endSize=7;strokeColor=light-dark(#333333,#cccccc);html=1;fontSize=16;labelBackgroundColor=light-dark(#E8E8E88D,#2a2a2a8D);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontColor=light-dark(#333333,#cccccc);exitX=1;exitY=0.59;entryX=0;entryY=0.5;",
+            "mermaidBaseValue": "Aprobar"
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-69",
+          "type": "edge",
+          "parent": "EUfO3fjeeov8FXRnV09E-59",
+          "source": "EUfO3fjeeov8FXRnV09E-60",
+          "target": "EUfO3fjeeov8FXRnV09E-62",
+          "label": "Editar",
+          "metadata": {
+            "mermaidId": "e:REVIEW->EDIT#0",
+            "mermaidBaseStyle": "curved=1;startArrow=none;endArrow=block;endSize=7;strokeColor=light-dark(#333333,#cccccc);html=1;fontSize=16;labelBackgroundColor=light-dark(#E8E8E88D,#2a2a2a8D);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontColor=light-dark(#333333,#cccccc);exitX=1;exitY=0.19;entryX=0;entryY=0.51;",
+            "mermaidBaseValue": "Editar"
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-70",
+          "type": "edge",
+          "parent": "EUfO3fjeeov8FXRnV09E-59",
+          "source": "EUfO3fjeeov8FXRnV09E-60",
+          "target": "EUfO3fjeeov8FXRnV09E-63",
+          "label": "Rechazar",
+          "metadata": {
+            "mermaidId": "e:REVIEW->REJ#0",
+            "mermaidBaseStyle": "curved=1;startArrow=none;endArrow=block;endSize=7;strokeColor=light-dark(#333333,#cccccc);html=1;fontSize=16;labelBackgroundColor=light-dark(#E8E8E88D,#2a2a2a8D);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontColor=light-dark(#333333,#cccccc);exitX=1;exitY=0.8;entryX=0;entryY=0.49;",
+            "mermaidBaseValue": "Rechazar"
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-71",
+          "type": "edge",
+          "parent": "EUfO3fjeeov8FXRnV09E-59",
+          "source": "EUfO3fjeeov8FXRnV09E-61",
+          "target": "EUfO3fjeeov8FXRnV09E-64",
+          "metadata": {
+            "mermaidId": "e:APP->GUARD#0",
+            "mermaidBaseStyle": "curved=1;startArrow=none;endArrow=block;endSize=7;strokeColor=light-dark(#333333,#cccccc);exitX=0.61;exitY=0;entryX=0;entryY=0.46;",
+            "mermaidBaseValue": ""
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-72",
+          "type": "edge",
+          "parent": "EUfO3fjeeov8FXRnV09E-59",
+          "source": "EUfO3fjeeov8FXRnV09E-62",
+          "target": "EUfO3fjeeov8FXRnV09E-64",
+          "metadata": {
+            "mermaidId": "e:EDIT->GUARD#0",
+            "mermaidBaseStyle": "curved=1;startArrow=none;endArrow=block;endSize=7;strokeColor=light-dark(#333333,#cccccc);exitX=0.67;exitY=0;entryX=0;entryY=0.38;",
+            "mermaidBaseValue": ""
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-73",
+          "type": "edge",
+          "parent": "EUfO3fjeeov8FXRnV09E-59",
+          "source": "EUfO3fjeeov8FXRnV09E-64",
+          "target": "EUfO3fjeeov8FXRnV09E-65",
+          "label": "Válido",
+          "metadata": {
+            "mermaidId": "e:GUARD->EXEC#0",
+            "mermaidBaseStyle": "curved=1;startArrow=none;endArrow=block;endSize=7;strokeColor=light-dark(#333333,#cccccc);html=1;fontSize=16;labelBackgroundColor=light-dark(#E8E8E88D,#2a2a2a8D);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontColor=light-dark(#333333,#cccccc);exitX=1;exitY=0.5;entryX=0;entryY=0.5;",
+            "mermaidBaseValue": "Válido"
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-74",
+          "type": "edge",
+          "parent": "EUfO3fjeeov8FXRnV09E-59",
+          "source": "EUfO3fjeeov8FXRnV09E-64",
+          "target": "EUfO3fjeeov8FXRnV09E-60",
+          "label": "No permitido",
+          "metadata": {
+            "mermaidId": "e:GUARD->REVIEW#0",
+            "mermaidBaseStyle": "curved=1;startArrow=none;endArrow=block;endSize=7;strokeColor=light-dark(#333333,#cccccc);html=1;fontSize=16;labelBackgroundColor=light-dark(#E8E8E88D,#2a2a2a8D);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontColor=light-dark(#333333,#cccccc);exitX=0;exitY=0.29;entryX=0.86;entryY=0;",
+            "mermaidBaseValue": "No permitido"
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-75",
+          "type": "edge",
+          "parent": "EUfO3fjeeov8FXRnV09E-59",
+          "source": "EUfO3fjeeov8FXRnV09E-65",
+          "target": "EUfO3fjeeov8FXRnV09E-66",
+          "metadata": {
+            "mermaidId": "e:EXEC->SYSTEMS#0",
+            "mermaidBaseStyle": "curved=1;startArrow=none;endArrow=block;endSize=7;strokeColor=light-dark(#333333,#cccccc);exitX=0.73;exitY=1;entryX=0;entryY=0.5;",
+            "mermaidBaseValue": ""
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-76",
+          "type": "edge",
+          "parent": "EUfO3fjeeov8FXRnV09E-59",
+          "source": "EUfO3fjeeov8FXRnV09E-66",
+          "target": "EUfO3fjeeov8FXRnV09E-67",
+          "metadata": {
+            "mermaidId": "e:SYSTEMS->RESULT#0",
+            "mermaidBaseStyle": "curved=1;startArrow=none;endArrow=block;endSize=7;strokeColor=light-dark(#333333,#cccccc);exitX=1;exitY=0.5;entryX=0;entryY=0.5;",
+            "mermaidBaseValue": ""
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-77",
+          "type": "node",
+          "parent": "EUfO3fjeeov8FXRnV09E-3",
+          "label": "6. Feedback y aprendizaje",
+          "metadata": {
+            "mermaidId": "n:LEARN",
+            "mermaidBaseStyle": "html=1;whiteSpace=wrap;strokeWidth=1;verticalAlign=top;fillColor=light-dark(#ffffde,#1f2020);strokeColor=light-dark(#aaaa33,#cccccc);fontColor=light-dark(#333333,#cccccc);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;",
+            "mermaidBaseValue": "6. Feedback y aprendizaje"
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-78",
+          "type": "node",
+          "parent": "EUfO3fjeeov8FXRnV09E-77",
+          "label": "Feedback Store\n\ndecisión · motivo\nacción final · outcome",
+          "metadata": {
+            "mermaidId": "n:FB",
+            "mermaidBaseStyle": "html=1;shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=10;strokeWidth=1;whiteSpace=wrap;fillColor=light-dark(#ECECFF,#1f2020);strokeColor=light-dark(#9370DB,#cccccc);fontColor=light-dark(#333333,#cccccc);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;",
+            "mermaidBaseValue": "Feedback Store\n\ndecisión · motivo\nacción final · outcome"
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-79",
+          "type": "node",
+          "parent": "EUfO3fjeeov8FXRnV09E-77",
+          "label": "Decision Labels\n\nAprobó · Editó · Rechazó\n+ justificación\n\nReflejan decisión humana",
+          "metadata": {
+            "mermaidId": "n:DLABEL",
+            "mermaidBaseStyle": "html=1;whiteSpace=wrap;strokeWidth=1;fillColor=light-dark(#ECECFF,#1f2020);strokeColor=light-dark(#9370DB,#cccccc);fontColor=light-dark(#333333,#cccccc);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;",
+            "mermaidBaseValue": "Decision Labels\n\nAprobó · Editó · Rechazó\n+ justificación\n\nReflejan decisión humana"
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-80",
+          "type": "node",
+          "parent": "EUfO3fjeeov8FXRnV09E-77",
+          "label": "Outcome Labels\n\npagó / no pagó\nmargen recuperado\nstockout ocurrió\ncliente volvió / churn\n\nReflejan resultado real",
+          "metadata": {
+            "mermaidId": "n:OLABEL",
+            "mermaidBaseStyle": "html=1;whiteSpace=wrap;strokeWidth=1;fillColor=light-dark(#ECECFF,#1f2020);strokeColor=light-dark(#9370DB,#cccccc);fontColor=light-dark(#333333,#cccccc);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;",
+            "mermaidBaseValue": "Outcome Labels\n\npagó / no pagó\nmargen recuperado\nstockout ocurrió\ncliente volvió / churn\n\nReflejan resultado real"
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-81",
+          "type": "node",
+          "parent": "EUfO3fjeeov8FXRnV09E-77",
+          "label": "Label Builder\n\nPolicy weak labels\n+ Decision labels\n+ Outcome labels",
+          "metadata": {
+            "mermaidId": "n:LABEL",
+            "mermaidBaseStyle": "html=1;whiteSpace=wrap;strokeWidth=1;fillColor=light-dark(#ECECFF,#1f2020);strokeColor=light-dark(#9370DB,#cccccc);fontColor=light-dark(#333333,#cccccc);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;",
+            "mermaidBaseValue": "Label Builder\n\nPolicy weak labels\n+ Decision labels\n+ Outcome labels"
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-82",
+          "type": "node",
+          "parent": "EUfO3fjeeov8FXRnV09E-77",
+          "label": "Training / Evaluation Dataset\nversionado",
+          "metadata": {
+            "mermaidId": "n:TRAIN",
+            "mermaidBaseStyle": "html=1;shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=10;strokeWidth=1;whiteSpace=wrap;fillColor=light-dark(#ECECFF,#1f2020);strokeColor=light-dark(#9370DB,#cccccc);fontColor=light-dark(#333333,#cccccc);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;",
+            "mermaidBaseValue": "Training / Evaluation Dataset\nversionado"
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-83",
+          "type": "node",
+          "parent": "EUfO3fjeeov8FXRnV09E-77",
+          "label": "Retraining periódico\n\nNO cambio inmediato\nde pesos en producción",
+          "metadata": {
+            "mermaidId": "n:RETRAIN",
+            "mermaidBaseStyle": "html=1;whiteSpace=wrap;strokeWidth=1;fillColor=light-dark(#ECECFF,#1f2020);strokeColor=light-dark(#9370DB,#cccccc);fontColor=light-dark(#333333,#cccccc);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;",
+            "mermaidBaseValue": "Retraining periódico\n\nNO cambio inmediato\nde pesos en producción"
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-84",
+          "type": "node",
+          "parent": "EUfO3fjeeov8FXRnV09E-77",
+          "label": "Evaluación / Backtesting\n\nprecision · recall\nfalse positives / negatives\ntime-to-detect\npolicy compliance\neconomic correctness",
+          "metadata": {
+            "mermaidId": "n:EVAL",
+            "mermaidBaseStyle": "html=1;whiteSpace=wrap;strokeWidth=1;fillColor=light-dark(#ECECFF,#1f2020);strokeColor=light-dark(#9370DB,#cccccc);fontColor=light-dark(#333333,#cccccc);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;",
+            "mermaidBaseValue": "Evaluación / Backtesting\n\nprecision · recall\nfalse positives / negatives\ntime-to-detect\npolicy compliance\neconomic correctness"
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-85",
+          "type": "node",
+          "parent": "EUfO3fjeeov8FXRnV09E-77",
+          "label": "Model Registry\n\nversiones\nChampion / Challenger\nrollback",
+          "metadata": {
+            "mermaidId": "n:REG",
+            "mermaidBaseStyle": "html=1;whiteSpace=wrap;strokeWidth=1;fillColor=light-dark(#ECECFF,#1f2020);strokeColor=light-dark(#9370DB,#cccccc);fontColor=light-dark(#333333,#cccccc);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;",
+            "mermaidBaseValue": "Model Registry\n\nversiones\nChampion / Challenger\nrollback"
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-86",
+          "type": "edge",
+          "parent": "EUfO3fjeeov8FXRnV09E-77",
+          "source": "EUfO3fjeeov8FXRnV09E-78",
+          "target": "EUfO3fjeeov8FXRnV09E-79",
+          "metadata": {
+            "mermaidId": "e:FB->DLABEL#0",
+            "mermaidBaseStyle": "curved=1;startArrow=none;endArrow=block;endSize=7;strokeColor=light-dark(#333333,#cccccc);exitX=0.64;exitY=1;entryX=0;entryY=0.5;",
+            "mermaidBaseValue": ""
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-87",
+          "type": "edge",
+          "parent": "EUfO3fjeeov8FXRnV09E-77",
+          "source": "EUfO3fjeeov8FXRnV09E-78",
+          "target": "EUfO3fjeeov8FXRnV09E-80",
+          "metadata": {
+            "mermaidId": "e:FB->OLABEL#0",
+            "mermaidBaseStyle": "curved=1;startArrow=none;endArrow=block;endSize=7;strokeColor=light-dark(#333333,#cccccc);exitX=0.53;exitY=0;entryX=0;entryY=0.5;",
+            "mermaidBaseValue": ""
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-88",
+          "type": "edge",
+          "parent": "EUfO3fjeeov8FXRnV09E-77",
+          "source": "EUfO3fjeeov8FXRnV09E-79",
+          "target": "EUfO3fjeeov8FXRnV09E-81",
+          "metadata": {
+            "mermaidId": "e:DLABEL->LABEL#0",
+            "mermaidBaseStyle": "curved=1;startArrow=none;endArrow=block;endSize=7;strokeColor=light-dark(#333333,#cccccc);exitX=1;exitY=0.5;entryX=0.31;entryY=1;",
+            "mermaidBaseValue": ""
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-89",
+          "type": "edge",
+          "parent": "EUfO3fjeeov8FXRnV09E-77",
+          "source": "EUfO3fjeeov8FXRnV09E-80",
+          "target": "EUfO3fjeeov8FXRnV09E-81",
+          "metadata": {
+            "mermaidId": "e:OLABEL->LABEL#0",
+            "mermaidBaseStyle": "curved=1;startArrow=none;endArrow=block;endSize=7;strokeColor=light-dark(#333333,#cccccc);exitX=1;exitY=0.5;entryX=0.47;entryY=0;",
+            "mermaidBaseValue": ""
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-90",
+          "type": "edge",
+          "parent": "EUfO3fjeeov8FXRnV09E-77",
+          "source": "EUfO3fjeeov8FXRnV09E-81",
+          "target": "EUfO3fjeeov8FXRnV09E-82",
+          "metadata": {
+            "mermaidId": "e:LABEL->TRAIN#0",
+            "mermaidBaseStyle": "curved=1;startArrow=none;endArrow=block;endSize=7;strokeColor=light-dark(#333333,#cccccc);exitX=1;exitY=0.5;entryX=0;entryY=0.51;",
+            "mermaidBaseValue": ""
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-91",
+          "type": "edge",
+          "parent": "EUfO3fjeeov8FXRnV09E-77",
+          "source": "EUfO3fjeeov8FXRnV09E-82",
+          "target": "EUfO3fjeeov8FXRnV09E-83",
+          "metadata": {
+            "mermaidId": "e:TRAIN->RETRAIN#0",
+            "mermaidBaseStyle": "curved=1;startArrow=none;endArrow=block;endSize=7;strokeColor=light-dark(#333333,#cccccc);exitX=1;exitY=0.51;entryX=0;entryY=0.5;",
+            "mermaidBaseValue": ""
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-92",
+          "type": "edge",
+          "parent": "EUfO3fjeeov8FXRnV09E-77",
+          "source": "EUfO3fjeeov8FXRnV09E-83",
+          "target": "EUfO3fjeeov8FXRnV09E-84",
+          "metadata": {
+            "mermaidId": "e:RETRAIN->EVAL#0",
+            "mermaidBaseStyle": "curved=1;startArrow=none;endArrow=block;endSize=7;strokeColor=light-dark(#333333,#cccccc);exitX=1;exitY=0.5535714285714286;entryX=0;entryY=0.5355029585798816;curved=1;exitX=1;exitY=1;entryX=1;entryY=1;",
+            "mermaidBaseValue": ""
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-93",
+          "type": "edge",
+          "parent": "EUfO3fjeeov8FXRnV09E-77",
+          "source": "EUfO3fjeeov8FXRnV09E-84",
+          "target": "EUfO3fjeeov8FXRnV09E-85",
+          "label": "Mejora validada",
+          "metadata": {
+            "mermaidId": "e:EVAL->REG#0",
+            "mermaidBaseStyle": "curved=1;startArrow=none;endArrow=block;endSize=7;strokeColor=light-dark(#333333,#cccccc);html=1;fontSize=16;labelBackgroundColor=light-dark(#E8E8E88D,#2a2a2a8D);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontColor=light-dark(#333333,#cccccc);exitX=1;exitY=0.5;entryX=0;entryY=0.5;",
+            "mermaidBaseValue": "Mejora validada"
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-94",
+          "type": "edge",
+          "parent": "EUfO3fjeeov8FXRnV09E-77",
+          "source": "EUfO3fjeeov8FXRnV09E-84",
+          "target": "EUfO3fjeeov8FXRnV09E-83",
+          "label": "No mejora",
+          "metadata": {
+            "mermaidId": "e:EVAL->RETRAIN#0",
+            "mermaidBaseStyle": "curved=1;startArrow=none;endArrow=block;endSize=7;strokeColor=light-dark(#333333,#cccccc);html=1;fontSize=16;labelBackgroundColor=light-dark(#E8E8E88D,#2a2a2a8D);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontColor=light-dark(#333333,#cccccc);exitX=0;exitY=0.4230769230769231;entryX=1;entryY=0.3839285714285714;curved=1;exitX=1;exitY=1;entryX=1;entryY=1;",
+            "mermaidBaseValue": "No mejora"
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-140",
+          "type": "node",
+          "parent": "EUfO3fjeeov8FXRnV09E-94",
+          "label": "Text"
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-142",
+          "type": "node",
+          "parent": "EUfO3fjeeov8FXRnV09E-94",
+          "label": "Text"
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-95",
+          "type": "node",
+          "parent": "EUfO3fjeeov8FXRnV09E-3",
+          "label": "7. Gobernanza, seguridad y observabilidad",
+          "metadata": {
+            "mermaidId": "n:GOV",
+            "mermaidBaseStyle": "html=1;whiteSpace=wrap;strokeWidth=1;verticalAlign=top;fillColor=light-dark(#ffffde,#1f2020);strokeColor=light-dark(#aaaa33,#cccccc);fontColor=light-dark(#333333,#cccccc);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;",
+            "mermaidBaseValue": "7. Gobernanza, seguridad y observabilidad"
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-96",
+          "type": "node",
+          "parent": "EUfO3fjeeov8FXRnV09E-95",
+          "label": "Trazabilidad / Audit Store\n\nalert_id · inputs · queries\nevidence · tool calls\nagent trace · propuesta\nhuman decision · action\nresult · timestamps",
+          "metadata": {
+            "mermaidId": "n:AUDIT",
+            "mermaidBaseStyle": "html=1;whiteSpace=wrap;strokeWidth=1;fillColor=light-dark(#ECECFF,#1f2020);strokeColor=light-dark(#9370DB,#cccccc);fontColor=light-dark(#333333,#cccccc);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;",
+            "mermaidBaseValue": "Trazabilidad / Audit Store\n\nalert_id · inputs · queries\nevidence · tool calls\nagent trace · propuesta\nhuman decision · action\nresult · timestamps"
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-97",
+          "type": "node",
+          "parent": "EUfO3fjeeov8FXRnV09E-95",
+          "label": "Observabilidad\n\nlatency · errors · retries\ntokens · cost · tool success\ndata drift · model drift",
+          "metadata": {
+            "mermaidId": "n:OBS",
+            "mermaidBaseStyle": "html=1;whiteSpace=wrap;strokeWidth=1;fillColor=light-dark(#ECECFF,#1f2020);strokeColor=light-dark(#9370DB,#cccccc);fontColor=light-dark(#333333,#cccccc);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;",
+            "mermaidBaseValue": "Observabilidad\n\nlatency · errors · retries\ntokens · cost · tool success\ndata drift · model drift"
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-98",
+          "type": "node",
+          "parent": "EUfO3fjeeov8FXRnV09E-95",
+          "label": "Versionado\n\ndata version\ndetector version\nmodel version\nprompt version\npolicy version",
+          "metadata": {
+            "mermaidId": "n:VERS",
+            "mermaidBaseStyle": "html=1;whiteSpace=wrap;strokeWidth=1;fillColor=light-dark(#ECECFF,#1f2020);strokeColor=light-dark(#9370DB,#cccccc);fontColor=light-dark(#333333,#cccccc);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;",
+            "mermaidBaseValue": "Versionado\n\ndata version\ndetector version\nmodel version\nprompt version\npolicy version"
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-99",
+          "type": "node",
+          "parent": "EUfO3fjeeov8FXRnV09E-95",
+          "label": "Seguridad / Gobierno\n\nRBAC · least privilege\nREAD ONLY\nPII controls\nprompt-injection defense",
+          "metadata": {
+            "mermaidId": "n:SEC",
+            "mermaidBaseStyle": "html=1;whiteSpace=wrap;strokeWidth=1;fillColor=light-dark(#ECECFF,#1f2020);strokeColor=light-dark(#9370DB,#cccccc);fontColor=light-dark(#333333,#cccccc);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;",
+            "mermaidBaseValue": "Seguridad / Gobierno\n\nRBAC · least privilege\nREAD ONLY\nPII controls\nprompt-injection defense"
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-100",
+          "type": "node",
+          "parent": "EUfO3fjeeov8FXRnV09E-95",
+          "label": "Evaluación continua de agentes\n\ntool selection\ngroundedness\nunsupported claims\npolicy compliance\nregression tests\nscenario replay",
+          "metadata": {
+            "mermaidId": "n:AEVAL",
+            "mermaidBaseStyle": "html=1;whiteSpace=wrap;strokeWidth=1;fillColor=light-dark(#ECECFF,#1f2020);strokeColor=light-dark(#9370DB,#cccccc);fontColor=light-dark(#333333,#cccccc);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;",
+            "mermaidBaseValue": "Evaluación continua de agentes\n\ntool selection\ngroundedness\nunsupported claims\npolicy compliance\nregression tests\nscenario replay"
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-101",
+          "type": "node",
+          "parent": "EUfO3fjeeov8FXRnV09E-3",
+          "label": "Variaciones según problemática",
+          "metadata": {
+            "mermaidId": "n:CASES",
+            "mermaidBaseStyle": "html=1;whiteSpace=wrap;strokeWidth=1;verticalAlign=top;fillColor=light-dark(#ffffde,#1f2020);strokeColor=light-dark(#aaaa33,#cccccc);fontColor=light-dark(#333333,#cccccc);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;",
+            "mermaidBaseValue": "Variaciones según problemática"
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-102",
+          "type": "node",
+          "parent": "EUfO3fjeeov8FXRnV09E-101",
+          "label": "Mora creciente\nRules + tendencias + eventual ML\nPolicy labels muy útiles",
+          "metadata": {
+            "mermaidId": "n:C1",
+            "mermaidBaseStyle": "html=1;whiteSpace=wrap;strokeWidth=1;fillColor=light-dark(#ECECFF,#1f2020);strokeColor=light-dark(#9370DB,#cccccc);fontColor=light-dark(#333333,#cccccc);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;",
+            "mermaidBaseValue": "Mora creciente\nRules + tendencias + eventual ML\nPolicy labels muy útiles"
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-103",
+          "type": "node",
+          "parent": "EUfO3fjeeov8FXRnV09E-101",
+          "label": "Caída de margen\nRules + estadística\nML para anomalías / multivariable",
+          "metadata": {
+            "mermaidId": "n:C2",
+            "mermaidBaseStyle": "html=1;whiteSpace=wrap;strokeWidth=1;fillColor=light-dark(#ECECFF,#1f2020);strokeColor=light-dark(#9370DB,#cccccc);fontColor=light-dark(#333333,#cccccc);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;",
+            "mermaidBaseValue": "Caída de margen\nRules + estadística\nML para anomalías / multivariable"
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-104",
+          "type": "node",
+          "parent": "EUfO3fjeeov8FXRnV09E-101",
+          "label": "Quiebre de stock\nRules + forecasting\nML de demanda",
+          "metadata": {
+            "mermaidId": "n:C3",
+            "mermaidBaseStyle": "html=1;whiteSpace=wrap;strokeWidth=1;fillColor=light-dark(#ECECFF,#1f2020);strokeColor=light-dark(#9370DB,#cccccc);fontColor=light-dark(#333333,#cccccc);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;",
+            "mermaidBaseValue": "Quiebre de stock\nRules + forecasting\nML de demanda"
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-105",
+          "type": "node",
+          "parent": "EUfO3fjeeov8FXRnV09E-101",
+          "label": "Descuentos fuera de política\nPrincipalmente reglas\nML secundario",
+          "metadata": {
+            "mermaidId": "n:C4",
+            "mermaidBaseStyle": "html=1;whiteSpace=wrap;strokeWidth=1;fillColor=light-dark(#ECECFF,#1f2020);strokeColor=light-dark(#9370DB,#cccccc);fontColor=light-dark(#333333,#cccccc);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;",
+            "mermaidBaseValue": "Descuentos fuera de política\nPrincipalmente reglas\nML secundario"
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-106",
+          "type": "node",
+          "parent": "EUfO3fjeeov8FXRnV09E-101",
+          "label": "Cliente que se va\nEstadística + anomalías + churn\nSupervisado cuando existan outcomes",
+          "metadata": {
+            "mermaidId": "n:C5",
+            "mermaidBaseStyle": "html=1;whiteSpace=wrap;strokeWidth=1;fillColor=light-dark(#ECECFF,#1f2020);strokeColor=light-dark(#9370DB,#cccccc);fontColor=light-dark(#333333,#cccccc);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;",
+            "mermaidBaseValue": "Cliente que se va\nEstadística + anomalías + churn\nSupervisado cuando existan outcomes"
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-107",
+          "type": "edge",
+          "parent": "EUfO3fjeeov8FXRnV09E-3",
+          "source": "EUfO3fjeeov8FXRnV09E-9",
+          "target": "EUfO3fjeeov8FXRnV09E-25",
+          "metadata": {
+            "mermaidId": "e:SEM->TRIGGER#0",
+            "mermaidBaseStyle": "curved=1;startArrow=none;endArrow=block;endSize=7;strokeColor=light-dark(#333333,#cccccc);exitX=1;exitY=0.43;entryX=0.45;entryY=1;",
+            "mermaidBaseValue": ""
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-108",
+          "type": "edge",
+          "parent": "EUfO3fjeeov8FXRnV09E-3",
+          "source": "EUfO3fjeeov8FXRnV09E-9",
+          "target": "EUfO3fjeeov8FXRnV09E-26",
+          "metadata": {
+            "mermaidId": "e:SEM->RULES#0",
+            "mermaidBaseStyle": "curved=1;startArrow=none;endArrow=block;endSize=7;strokeColor=light-dark(#333333,#cccccc);exitX=1;exitY=0.57;entryX=0;entryY=0.5;",
+            "mermaidBaseValue": ""
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-109",
+          "type": "edge",
+          "parent": "EUfO3fjeeov8FXRnV09E-3",
+          "source": "EUfO3fjeeov8FXRnV09E-10",
+          "target": "EUfO3fjeeov8FXRnV09E-27",
+          "metadata": {
+            "mermaidId": "e:FEAT->STATS#0",
+            "mermaidBaseStyle": "curved=1;startArrow=none;endArrow=block;endSize=7;strokeColor=light-dark(#333333,#cccccc);exitX=1;exitY=0.76;entryX=0;entryY=0.83;",
+            "mermaidBaseValue": ""
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-110",
+          "type": "edge",
+          "parent": "EUfO3fjeeov8FXRnV09E-3",
+          "source": "EUfO3fjeeov8FXRnV09E-10",
+          "target": "EUfO3fjeeov8FXRnV09E-28",
+          "metadata": {
+            "mermaidId": "e:FEAT->ML#0",
+            "mermaidBaseStyle": "curved=1;startArrow=none;endArrow=block;endSize=7;strokeColor=light-dark(#333333,#cccccc);exitX=1;exitY=0.24;entryX=0;entryY=0.64;",
+            "mermaidBaseValue": ""
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-111",
+          "type": "edge",
+          "parent": "EUfO3fjeeov8FXRnV09E-3",
+          "source": "EUfO3fjeeov8FXRnV09E-18",
+          "target": "EUfO3fjeeov8FXRnV09E-26",
+          "metadata": {
+            "mermaidId": "e:PRULES->RULES#0",
+            "mermaidBaseStyle": "curved=1;startArrow=none;endArrow=block;endSize=7;strokeColor=light-dark(#333333,#cccccc);exitX=0.57;exitY=0;entryX=0.46;entryY=1;",
+            "mermaidBaseValue": ""
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-112",
+          "type": "edge",
+          "parent": "EUfO3fjeeov8FXRnV09E-3",
+          "source": "EUfO3fjeeov8FXRnV09E-19",
+          "target": "EUfO3fjeeov8FXRnV09E-42",
+          "metadata": {
+            "mermaidId": "e:RAG->POLTOOL#0",
+            "mermaidBaseStyle": "curved=1;startArrow=none;endArrow=block;endSize=7;strokeColor=light-dark(#333333,#cccccc);exitX=1;exitY=0.51;entryX=0;entryY=0.49;",
+            "mermaidBaseValue": ""
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-113",
+          "type": "edge",
+          "parent": "EUfO3fjeeov8FXRnV09E-3",
+          "source": "EUfO3fjeeov8FXRnV09E-30",
+          "target": "EUfO3fjeeov8FXRnV09E-43",
+          "metadata": {
+            "mermaidId": "e:ALERT->ORCH#0",
+            "mermaidBaseStyle": "curved=1;startArrow=none;endArrow=block;endSize=7;strokeColor=light-dark(#333333,#cccccc);exitX=1;exitY=0.72;entryX=0.46;entryY=0;",
+            "mermaidBaseValue": ""
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-114",
+          "type": "edge",
+          "parent": "EUfO3fjeeov8FXRnV09E-3",
+          "source": "EUfO3fjeeov8FXRnV09E-9",
+          "target": "EUfO3fjeeov8FXRnV09E-39",
+          "metadata": {
+            "mermaidId": "e:SEM->API#0",
+            "mermaidBaseStyle": "curved=1;startArrow=none;endArrow=block;endSize=7;strokeColor=light-dark(#333333,#cccccc);exitX=1;exitY=0.59;entryX=0;entryY=0.17;",
+            "mermaidBaseValue": ""
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-115",
+          "type": "edge",
+          "parent": "EUfO3fjeeov8FXRnV09E-3",
+          "source": "EUfO3fjeeov8FXRnV09E-47",
+          "target": "EUfO3fjeeov8FXRnV09E-60",
+          "metadata": {
+            "mermaidId": "e:OUTPUT->REVIEW#0",
+            "mermaidBaseStyle": "curved=1;startArrow=none;endArrow=block;endSize=7;strokeColor=light-dark(#333333,#cccccc);exitX=1;exitY=0.5;entryX=0;entryY=0.5;",
+            "mermaidBaseValue": ""
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-116",
+          "type": "edge",
+          "parent": "EUfO3fjeeov8FXRnV09E-3",
+          "source": "EUfO3fjeeov8FXRnV09E-18",
+          "target": "EUfO3fjeeov8FXRnV09E-64",
+          "metadata": {
+            "mermaidId": "e:PRULES->GUARD#0",
+            "mermaidBaseStyle": "curved=1;startArrow=none;endArrow=block;endSize=7;strokeColor=light-dark(#333333,#cccccc);exitX=1;exitY=0.51;entryX=0;entryY=0.62;",
+            "mermaidBaseValue": ""
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-117",
+          "type": "edge",
+          "parent": "EUfO3fjeeov8FXRnV09E-3",
+          "source": "EUfO3fjeeov8FXRnV09E-61",
+          "target": "EUfO3fjeeov8FXRnV09E-78",
+          "metadata": {
+            "mermaidId": "e:APP->FB#0",
+            "mermaidBaseStyle": "curved=1;startArrow=none;endArrow=block;endSize=7;strokeColor=light-dark(#333333,#cccccc);exitX=0.67;exitY=1;entryX=0.03;entryY=1;",
+            "mermaidBaseValue": ""
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-118",
+          "type": "edge",
+          "parent": "EUfO3fjeeov8FXRnV09E-3",
+          "source": "EUfO3fjeeov8FXRnV09E-62",
+          "target": "EUfO3fjeeov8FXRnV09E-78",
+          "metadata": {
+            "mermaidId": "e:EDIT->FB#0",
+            "mermaidBaseStyle": "curved=1;startArrow=none;endArrow=block;endSize=7;strokeColor=light-dark(#333333,#cccccc);exitX=0.57;exitY=1;entryX=0;entryY=0.9;",
+            "mermaidBaseValue": ""
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-119",
+          "type": "edge",
+          "parent": "EUfO3fjeeov8FXRnV09E-3",
+          "source": "EUfO3fjeeov8FXRnV09E-63",
+          "target": "EUfO3fjeeov8FXRnV09E-78",
+          "metadata": {
+            "mermaidId": "e:REJ->FB#0",
+            "mermaidBaseStyle": "curved=1;startArrow=none;endArrow=block;endSize=7;strokeColor=light-dark(#333333,#cccccc);exitX=1;exitY=0.49;entryX=0;entryY=0.43;",
+            "mermaidBaseValue": ""
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-120",
+          "type": "edge",
+          "parent": "EUfO3fjeeov8FXRnV09E-3",
+          "source": "EUfO3fjeeov8FXRnV09E-67",
+          "target": "EUfO3fjeeov8FXRnV09E-78",
+          "metadata": {
+            "mermaidId": "e:RESULT->FB#0",
+            "mermaidBaseStyle": "curved=1;startArrow=none;endArrow=block;endSize=7;strokeColor=light-dark(#333333,#cccccc);exitX=1;exitY=0.5;entryX=0.24;entryY=0;",
+            "mermaidBaseValue": ""
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-121",
+          "type": "edge",
+          "parent": "EUfO3fjeeov8FXRnV09E-3",
+          "source": "EUfO3fjeeov8FXRnV09E-20",
+          "target": "EUfO3fjeeov8FXRnV09E-81",
+          "metadata": {
+            "mermaidId": "e:WEAK->LABEL#0",
+            "mermaidBaseStyle": "curved=1;startArrow=none;endArrow=block;endSize=7;strokeColor=light-dark(#333333,#cccccc);exitX=1;exitY=0.5;entryX=0.37;entryY=1;",
+            "mermaidBaseValue": ""
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-122",
+          "type": "edge",
+          "parent": "EUfO3fjeeov8FXRnV09E-3",
+          "source": "EUfO3fjeeov8FXRnV09E-85",
+          "target": "EUfO3fjeeov8FXRnV09E-28",
+          "label": "nueva versión",
+          "metadata": {
+            "mermaidId": "e:REG->ML#0",
+            "mermaidBaseStyle": "curved=1;dashed=1;dashPattern=2 3;fixDash=1;startArrow=none;endArrow=block;endSize=7;strokeColor=light-dark(#333333,#cccccc);html=1;fontSize=16;labelBackgroundColor=light-dark(#E8E8E88D,#2a2a2a8D);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontColor=light-dark(#333333,#cccccc);exitX=1;exitY=0.5;entryX=0;entryY=0.55;",
+            "mermaidBaseValue": "nueva versión"
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-123",
+          "type": "edge",
+          "parent": "EUfO3fjeeov8FXRnV09E-3",
+          "source": "EUfO3fjeeov8FXRnV09E-30",
+          "target": "EUfO3fjeeov8FXRnV09E-96",
+          "metadata": {
+            "mermaidId": "e:ALERT->AUDIT#0",
+            "mermaidBaseStyle": "curved=1;dashed=1;dashPattern=2 3;fixDash=1;startArrow=none;endArrow=block;endSize=7;strokeColor=light-dark(#333333,#cccccc);exitX=1;exitY=0.31;entryX=0.43;entryY=0;",
+            "mermaidBaseValue": ""
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-124",
+          "type": "edge",
+          "parent": "EUfO3fjeeov8FXRnV09E-3",
+          "source": "EUfO3fjeeov8FXRnV09E-43",
+          "target": "EUfO3fjeeov8FXRnV09E-96",
+          "metadata": {
+            "mermaidId": "e:ORCH->AUDIT#0",
+            "mermaidBaseStyle": "curved=1;dashed=1;dashPattern=2 3;fixDash=1;startArrow=none;endArrow=block;endSize=7;strokeColor=light-dark(#333333,#cccccc);exitX=1;exitY=0.41;entryX=0;entryY=0.5;",
+            "mermaidBaseValue": ""
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-125",
+          "type": "edge",
+          "parent": "EUfO3fjeeov8FXRnV09E-3",
+          "source": "EUfO3fjeeov8FXRnV09E-60",
+          "target": "EUfO3fjeeov8FXRnV09E-96",
+          "metadata": {
+            "mermaidId": "e:REVIEW->AUDIT#0",
+            "mermaidBaseStyle": "curved=1;dashed=1;dashPattern=2 3;fixDash=1;startArrow=none;endArrow=block;endSize=7;strokeColor=light-dark(#333333,#cccccc);exitX=1;exitY=0.38;entryX=0.42;entryY=1;",
+            "mermaidBaseValue": ""
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-126",
+          "type": "edge",
+          "parent": "EUfO3fjeeov8FXRnV09E-3",
+          "source": "EUfO3fjeeov8FXRnV09E-65",
+          "target": "EUfO3fjeeov8FXRnV09E-96",
+          "metadata": {
+            "mermaidId": "e:EXEC->AUDIT#0",
+            "mermaidBaseStyle": "curved=1;dashed=1;dashPattern=2 3;fixDash=1;startArrow=none;endArrow=block;endSize=7;strokeColor=light-dark(#333333,#cccccc);exitX=1;exitY=0.5;entryX=0.4;entryY=1;",
+            "mermaidBaseValue": ""
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-127",
+          "type": "edge",
+          "parent": "EUfO3fjeeov8FXRnV09E-3",
+          "source": "EUfO3fjeeov8FXRnV09E-24",
+          "target": "EUfO3fjeeov8FXRnV09E-97",
+          "label": "telemetry",
+          "metadata": {
+            "mermaidId": "e:DETECT->OBS#0",
+            "mermaidBaseStyle": "curved=1;dashed=1;dashPattern=2 3;fixDash=1;startArrow=none;endArrow=block;endSize=7;curved=1;strokeColor=light-dark(#333333,#cccccc);html=1;fontSize=16;labelBackgroundColor=light-dark(#E8E8E88D,#2a2a2a8D);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontColor=light-dark(#333333,#cccccc);exitX=0.6;exitY=1;entryX=0.43;entryY=0;",
+            "mermaidBaseValue": "telemetry"
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-128",
+          "type": "edge",
+          "parent": "EUfO3fjeeov8FXRnV09E-3",
+          "source": "EUfO3fjeeov8FXRnV09E-43",
+          "target": "EUfO3fjeeov8FXRnV09E-97",
+          "label": "telemetry",
+          "metadata": {
+            "mermaidId": "e:ORCH->OBS#0",
+            "mermaidBaseStyle": "curved=1;dashed=1;dashPattern=2 3;fixDash=1;startArrow=none;endArrow=block;endSize=7;strokeColor=light-dark(#333333,#cccccc);html=1;fontSize=16;labelBackgroundColor=light-dark(#E8E8E88D,#2a2a2a8D);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontColor=light-dark(#333333,#cccccc);exitX=1;exitY=0.3;entryX=0;entryY=0.5;",
+            "mermaidBaseValue": "telemetry"
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-129",
+          "type": "edge",
+          "parent": "EUfO3fjeeov8FXRnV09E-3",
+          "source": "EUfO3fjeeov8FXRnV09E-65",
+          "target": "EUfO3fjeeov8FXRnV09E-97",
+          "label": "telemetry",
+          "metadata": {
+            "mermaidId": "e:EXEC->OBS#0",
+            "mermaidBaseStyle": "curved=1;dashed=1;dashPattern=2 3;fixDash=1;startArrow=none;endArrow=block;endSize=7;strokeColor=light-dark(#333333,#cccccc);html=1;fontSize=16;labelBackgroundColor=light-dark(#E8E8E88D,#2a2a2a8D);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontColor=light-dark(#333333,#cccccc);exitX=1;exitY=0.14;entryX=0.44;entryY=1;",
+            "mermaidBaseValue": "telemetry"
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-130",
+          "type": "edge",
+          "parent": "EUfO3fjeeov8FXRnV09E-3",
+          "source": "EUfO3fjeeov8FXRnV09E-98",
+          "target": "EUfO3fjeeov8FXRnV09E-24",
+          "label": "controla",
+          "metadata": {
+            "mermaidId": "e:VERS->DETECT#0",
+            "mermaidBaseStyle": "curved=1;dashed=1;dashPattern=2 3;fixDash=1;startArrow=none;endArrow=block;endSize=7;curved=1;strokeColor=light-dark(#333333,#cccccc);html=1;fontSize=16;labelBackgroundColor=light-dark(#E8E8E88D,#2a2a2a8D);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontColor=light-dark(#333333,#cccccc);exitX=1;exitY=0.46;entryX=0.01;entryY=1;",
+            "mermaidBaseValue": "controla"
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-131",
+          "type": "edge",
+          "parent": "EUfO3fjeeov8FXRnV09E-3",
+          "source": "EUfO3fjeeov8FXRnV09E-98",
+          "target": "EUfO3fjeeov8FXRnV09E-38",
+          "label": "controla",
+          "metadata": {
+            "mermaidId": "e:VERS->INTEL#0",
+            "mermaidBaseStyle": "curved=1;dashed=1;dashPattern=2 3;fixDash=1;startArrow=none;endArrow=block;endSize=7;curved=1;strokeColor=light-dark(#333333,#cccccc);html=1;fontSize=16;labelBackgroundColor=light-dark(#E8E8E88D,#2a2a2a8D);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontColor=light-dark(#333333,#cccccc);exitX=1;exitY=0.78;entryX=0.02;entryY=0;",
+            "mermaidBaseValue": "controla"
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-132",
+          "type": "edge",
+          "parent": "EUfO3fjeeov8FXRnV09E-3",
+          "source": "EUfO3fjeeov8FXRnV09E-98",
+          "target": "EUfO3fjeeov8FXRnV09E-77",
+          "label": "controla",
+          "metadata": {
+            "mermaidId": "e:VERS->LEARN#0",
+            "mermaidBaseStyle": "curved=1;dashed=1;dashPattern=2 3;fixDash=1;startArrow=none;endArrow=block;endSize=7;curved=1;strokeColor=light-dark(#333333,#cccccc);html=1;fontSize=16;labelBackgroundColor=light-dark(#E8E8E88D,#2a2a2a8D);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontColor=light-dark(#333333,#cccccc);exitX=1;exitY=0.48;entryX=0;entryY=0.05;",
+            "mermaidBaseValue": "controla"
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-133",
+          "type": "edge",
+          "parent": "EUfO3fjeeov8FXRnV09E-3",
+          "source": "EUfO3fjeeov8FXRnV09E-99",
+          "target": "EUfO3fjeeov8FXRnV09E-39",
+          "label": "protege",
+          "metadata": {
+            "mermaidId": "e:SEC->API#0",
+            "mermaidBaseStyle": "curved=1;dashed=1;dashPattern=2 3;fixDash=1;startArrow=none;endArrow=block;endSize=7;strokeColor=light-dark(#333333,#cccccc);html=1;fontSize=16;labelBackgroundColor=light-dark(#E8E8E88D,#2a2a2a8D);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontColor=light-dark(#333333,#cccccc);exitX=1;exitY=0.84;entryX=0.45;entryY=0;",
+            "mermaidBaseValue": "protege"
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-134",
+          "type": "edge",
+          "parent": "EUfO3fjeeov8FXRnV09E-3",
+          "source": "EUfO3fjeeov8FXRnV09E-99",
+          "target": "EUfO3fjeeov8FXRnV09E-43",
+          "label": "protege",
+          "metadata": {
+            "mermaidId": "e:SEC->ORCH#0",
+            "mermaidBaseStyle": "curved=1;dashed=1;dashPattern=2 3;fixDash=1;startArrow=none;endArrow=block;endSize=7;strokeColor=light-dark(#333333,#cccccc);html=1;fontSize=16;labelBackgroundColor=light-dark(#E8E8E88D,#2a2a2a8D);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontColor=light-dark(#333333,#cccccc);exitX=1;exitY=0.6;entryX=0.38;entryY=0;",
+            "mermaidBaseValue": "protege"
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-135",
+          "type": "edge",
+          "parent": "EUfO3fjeeov8FXRnV09E-3",
+          "source": "EUfO3fjeeov8FXRnV09E-99",
+          "target": "EUfO3fjeeov8FXRnV09E-65",
+          "label": "protege",
+          "metadata": {
+            "mermaidId": "e:SEC->EXEC#0",
+            "mermaidBaseStyle": "curved=1;dashed=1;dashPattern=2 3;fixDash=1;startArrow=none;endArrow=block;endSize=7;strokeColor=light-dark(#333333,#cccccc);html=1;fontSize=16;labelBackgroundColor=light-dark(#E8E8E88D,#2a2a2a8D);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontColor=light-dark(#333333,#cccccc);exitX=1;exitY=0.3;entryX=0.43;entryY=0;",
+            "mermaidBaseValue": "protege"
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-136",
+          "type": "edge",
+          "parent": "EUfO3fjeeov8FXRnV09E-3",
+          "source": "EUfO3fjeeov8FXRnV09E-43",
+          "target": "EUfO3fjeeov8FXRnV09E-100",
+          "label": "evalúa",
+          "metadata": {
+            "mermaidId": "e:ORCH->AEVAL#0",
+            "mermaidBaseStyle": "curved=1;dashed=1;dashPattern=2 3;fixDash=1;startArrow=none;endArrow=block;endSize=7;strokeColor=light-dark(#333333,#cccccc);html=1;fontSize=16;labelBackgroundColor=light-dark(#E8E8E88D,#2a2a2a8D);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontColor=light-dark(#333333,#cccccc);exitX=1;exitY=0.7;entryX=0;entryY=0.75;",
+            "mermaidBaseValue": "evalúa"
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-137",
+          "type": "edge",
+          "parent": "EUfO3fjeeov8FXRnV09E-3",
+          "source": "EUfO3fjeeov8FXRnV09E-47",
+          "target": "EUfO3fjeeov8FXRnV09E-100",
+          "label": "evalúa",
+          "metadata": {
+            "mermaidId": "e:OUTPUT->AEVAL#0",
+            "mermaidBaseStyle": "curved=1;dashed=1;dashPattern=2 3;fixDash=1;startArrow=none;endArrow=block;endSize=7;strokeColor=light-dark(#333333,#cccccc);html=1;fontSize=16;labelBackgroundColor=light-dark(#E8E8E88D,#2a2a2a8D);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontColor=light-dark(#333333,#cccccc);exitX=0.8;exitY=0;entryX=0;entryY=0.28;",
+            "mermaidBaseValue": "evalúa"
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-138",
+          "type": "edge",
+          "parent": "EUfO3fjeeov8FXRnV09E-3",
+          "source": "EUfO3fjeeov8FXRnV09E-101",
+          "target": "EUfO3fjeeov8FXRnV09E-25",
+          "label": "define triggers",
+          "metadata": {
+            "mermaidId": "e:CASES->TRIGGER#0",
+            "mermaidBaseStyle": "curved=1;dashed=1;dashPattern=2 3;fixDash=1;startArrow=none;endArrow=block;endSize=7;curved=1;strokeColor=light-dark(#333333,#cccccc);html=1;fontSize=16;labelBackgroundColor=light-dark(#E8E8E88D,#2a2a2a8D);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontColor=light-dark(#333333,#cccccc);exitX=1;exitY=0.5;entryX=0;entryY=0.01;",
+            "mermaidBaseValue": "define triggers"
+          }
+        },
+        {
+          "id": "EUfO3fjeeov8FXRnV09E-139",
+          "type": "edge",
+          "parent": "EUfO3fjeeov8FXRnV09E-3",
+          "source": "EUfO3fjeeov8FXRnV09E-101",
+          "target": "EUfO3fjeeov8FXRnV09E-10",
+          "label": "define features",
+          "metadata": {
+            "mermaidId": "e:CASES->FEAT#0",
+            "mermaidBaseStyle": "curved=1;dashed=1;dashPattern=2 3;fixDash=1;startArrow=none;endArrow=block;endSize=7;curved=1;strokeColor=light-dark(#333333,#cccccc);html=1;fontSize=16;labelBackgroundColor=light-dark(#E8E8E88D,#2a2a2a8D);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontColor=light-dark(#333333,#cccccc);exitX=0.55;exitY=1;entryX=0;entryY=0.73;",
+            "mermaidBaseValue": "define features"
+          }
+        }
+      ]
+    }
+  ]
+}

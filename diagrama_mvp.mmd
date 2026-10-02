@@ -1,0 +1,221 @@
+flowchart LR
+
+%% =========================================================
+%% 0. RELOJ SIMULADO
+%% =========================================================
+subgraph CLOCK["0. Reloj simulado"]
+direction TB
+JUR(["Jurado / demo<br/>avanza día a día"])
+REL[("Tabla reloj<br/>fecha_corte() = día simulado")]
+JUR --> REL
+end
+
+%% =========================================================
+%% 1. DATOS (kit Centinela, schema centinela)
+%% =========================================================
+subgraph DATA["1. Datos — kit Centinela · schema centinela"]
+direction TB
+CSV[("Kit: 15 CSV<br/>01_esquema.sql · 02_carga.sql")]
+PG[("PostgreSQL + pgvector<br/>tablas del kit<br/>ref_topes_descuento · ref_margen_minimo_linea")]
+SEMK["03_capa_semantica.sql — PARCHADA<br/>v_ventas · v_margen_semanal_linea<br/>v_cartera_cliente · v_dias_pago_mensual<br/>v_cobertura_inventario · v_descuentos_fuera_politica<br/>v_actividad_cliente<br/>todas filtradas por fecha_corte()"]
+SEMN["04_vistas_centinela.sql — NUEVAS<br/>v_precio_vs_lista · v_venta_bajo_costo<br/>v_alza_costo_sin_ajuste · v_oc_retrasadas<br/>v_antiguedad_cartera · v_concentracion_vencido<br/>pendientes y retrasos derivados al día simulado"]
+MET["metricas.yaml<br/>umbrales únicos de KPI"]
+RO["Rol centinela_ro<br/>solo lectura · solo vistas v_*"]
+CSV --> PG
+PG --> SEMK
+PG --> SEMN
+SEMK --> RO
+SEMN --> RO
+end
+
+REL --> SEMK
+REL --> SEMN
+
+%% =========================================================
+%% 2. POLÍTICAS
+%% =========================================================
+subgraph POL["2. Políticas"]
+direction TB
+PDF[("3 PDF<br/>FIN-POL-004 Crédito y cartera<br/>COM-POL-002 Descuentos<br/>OPE-POL-007 Inventario y precios")]
+CAT["Catálogo de reglas<br/>tramos de mora · topes de descuento<br/>cobertura mínima ABC · margen mínimo<br/>revisión de precio: costo +5% en 10 días hábiles<br/>acciones permitidas por tramo"]
+SAN["Sanitizador de ingesta<br/>marca chunks con instrucciones"]
+VEC[("pgvector<br/>chunks + embeddings")]
+PDF --> CAT
+PDF --> SAN --> VEC
+end
+
+%% =========================================================
+%% 3. VIGÍA
+%% =========================================================
+subgraph VIG["3. Vigía — detección determinística"]
+direction TB
+DS["Detectores S1–S5<br/>umbral metricas.yaml + filtros de precisión<br/>margen: 2 semanas seguidas<br/>mora: +50% vs histórico + antigüedad abierta<br/>stock: cobertura menor a 5 días con pendientes<br/>descuentos: por vendedor y semana<br/>churn: solo compradores regulares"]
+DP["Detectores de política<br/>precio distinto a lista · venta bajo costo<br/>alza de costo sin ajuste · OC retrasada<br/>concentración mayor a 10% del vencido"]
+DZ["Barrido estadístico<br/>z-score · EWMA · pendiente por KPI"]
+RISK["Motor de riesgo<br/>impacto en pesos con Python<br/>dedup por clave_causa<br/>triage: Bandeja vs Digest"]
+AL["Alerta · schema Pydantic<br/>alert_id · tipo · entidad · clave_causa<br/>severidad · impacto · confianza<br/>evidence_refs · detector_version · estado"]
+DS --> RISK
+DP --> RISK
+DZ --> RISK
+RISK --> AL
+end
+
+REL -->|dispara| DS
+RO --> DS
+RO --> DP
+RO --> DZ
+MET --> DS
+CAT --> DP
+
+%% =========================================================
+%% 4. HERRAMIENTAS (lista cerrada)
+%% =========================================================
+subgraph TOOLS["Herramientas — lista cerrada"]
+direction TB
+QN["Queries nombradas · solo lectura<br/>tendencia_dias_pago · antiguedad_cartera<br/>historial_margen · costos_proveedor<br/>estado_inventario · actividad_cliente"]
+SP["search_policy()<br/>texto de política = dato, nunca orden"]
+IMP["Motor de impacto<br/>fórmulas por tipo de acción"]
+MEM[("Memoria de decisiones<br/>motivos de rechazo por tipo + entidad")]
+end
+
+RO --> QN
+VEC --> SP
+
+%% =========================================================
+%% 5. ORQUESTADOR
+%% =========================================================
+subgraph AGT["4. Orquestador LangGraph · checkpointer Postgres · thread = alert_id"]
+direction TB
+EV["Nodo Evidencia · Python<br/>ejecuta queries nombradas<br/>cada resultado con query_id"]
+PII["Enmascarar datos personales<br/>antes de cualquier LLM"]
+AN["Analista · Claude Sonnet 5.5<br/>causa raíz · señales · query_ids"]
+VF1{"Verificador de cifras<br/>¿cada número existe<br/>en los resultados?"}
+ES["Estratega<br/>acciones permitidas: reglas<br/>impacto: Python<br/>redacción: Claude Sonnet 5.5"]
+VF2{"Verificador de cifras"}
+JEV["Decisor Jev · TypeSafe<br/>preguntas tipadas + probabilidad<br/>acción · cumple política · evidencia suficiente<br/>urgencia · chunk con instrucciones<br/>fallback: Haiku 4.5 con salida estructurada"]
+PKG["Decision Package<br/>qué pasó · impacto · causa · evidencia<br/>política · alternativas · riesgos · confianza<br/>discrepancia Estratega vs Jev"]
+INT(["interrupt · estado: propuesta"])
+CHR["Router de chat · Haiku 4.5<br/>elige query nombrada<br/>respuesta pasa por verificador"]
+EV --> PII --> AN --> VF1
+VF1 -->|ok| ES
+VF1 -->|falla: 1 reintento, luego evidencia insuficiente| AN
+ES --> VF2
+VF2 -->|ok| JEV
+VF2 -->|falla| ES
+JEV --> PKG --> INT
+end
+
+AL -->|estado: en análisis| EV
+QN -.-> EV
+QN -.-> CHR
+SP -.-> AN
+SP -.-> ES
+CAT -.-> ES
+IMP -.-> ES
+MEM -.-> ES
+
+%% =========================================================
+%% 6. DECISIÓN HUMANA Y EJECUCIÓN
+%% =========================================================
+subgraph HUM["5. Decisión humana y ejecución"]
+direction TB
+DEC{"Responsable decide<br/>POST /alertas/id/decision<br/>reanuda el grafo"}
+APR["Aprobar"]
+EDT["Editar acción o parámetros"]
+REJ["Rechazar + motivo obligatorio"]
+GRD["Guardrails<br/>allow-list · schema · límites monetarios<br/>rol · idempotencia alerta + acción"]
+EXE["Ejecutor · SANDBOX<br/>borrador correo de cobro · tarea<br/>OC en borrador · condición de contado"]
+SBX[("Tablas sandbox<br/>sin sistemas reales")]
+OUT["Verificación de resultado<br/>al avanzar el reloj: ¿se resolvió?"]
+DEC -->|Aprobar| APR
+DEC -->|Editar| EDT
+DEC -->|Rechazar| REJ
+APR --> GRD
+EDT --> GRD
+GRD -->|válido| EXE
+GRD -->|no permitido| DEC
+EXE --> SBX --> OUT
+end
+
+INT --> DEC
+REJ --> MEM
+REL -.-> OUT
+OUT -.->|estado: resuelta| AL
+
+%% =========================================================
+%% 7. API + INTERFAZ
+%% =========================================================
+subgraph API["API pública · FastAPI + Pydantic"]
+direction TB
+EP["POST /simulacion/avanzar?dias=1<br/>GET /alertas?estado= · GET /alertas/id<br/>POST /alertas/id/decision<br/>POST /chat · SSE<br/>GET /bitacora<br/>GET /eventos · SSE pasos de agentes"]
+end
+
+subgraph UI["6. Interfaz · Next.js · shadcn/ui · Recharts"]
+direction TB
+BAN["Bandeja<br/>ordenada por pesos en riesgo<br/>+ Digest de política"]
+DET["Detalle de alerta<br/>frase · evidencia · cómo llegué aquí<br/>pasos de agentes en vivo"]
+CHAT["Chat anclado<br/>cifra + gráfico + fuente"]
+BIT["Bitácora"]
+CFG["Configuración<br/>umbrales · responsables<br/>autonomía fija en Propone"]
+end
+
+UI --> EP
+EP -->|avanzar| REL
+EP -->|decisión| DEC
+EP -->|chat| CHR
+
+%% =========================================================
+%% 8. GOBERNANZA TRANSVERSAL
+%% =========================================================
+subgraph GOV["7. Gobernanza transversal"]
+direction TB
+AUD[("Bitácora inmutable<br/>insert-only + hash encadenado<br/>alerta · evidencia · propuesta<br/>decisión · acción · resultado")]
+OBS["Langfuse<br/>trazas · tokens · costo por alerta"]
+EVL["Evaluaciones<br/>generador: 5 semillas + ground truth<br/>plantilla_casos_prueba.csv<br/>test de inyección en política"]
+VER["detector_version · prompt_version"]
+end
+
+AL -.-> AUD
+INT -.-> AUD
+DEC -.-> AUD
+EXE -.-> AUD
+OUT -.-> AUD
+AGT -.->|telemetría| OBS
+EVL -.->|mide precisión| VIG
+EVL -.->|mide groundedness| AGT
+
+%% =========================================================
+%% FUERA DEL MVP
+%% =========================================================
+subgraph RM["Fuera del MVP · hoja de ruta del pitch"]
+direction TB
+R1["Conectores reales ERP / CRM · CDC · DW"]
+R2["ML híbrido en Analista · track opcional<br/>feature store · model registry · retraining"]
+R3["Autonomía Ejecuta con historial de aciertos<br/>SSO empresarial · despliegue productivo"]
+end
+
+%% =========================================================
+%% LEYENDA DE RESPONSABLES
+%% =========================================================
+subgraph LEG["Responsables"]
+direction TB
+LPM["Negocio / PM"]
+LDA["Datos"]
+LAG["Backend agentes"]
+LPL["Backend plataforma"]
+LFE["Frontend"]
+end
+
+classDef pm fill:#FEF3C7,stroke:#B45309,color:#1F2937
+classDef data fill:#DBEAFE,stroke:#1D4ED8,color:#1F2937
+classDef agent fill:#EDE9FE,stroke:#6D28D9,color:#1F2937
+classDef plat fill:#DCFCE7,stroke:#15803D,color:#1F2937
+classDef fe fill:#FCE7F3,stroke:#BE185D,color:#1F2937
+classDef road fill:#F3F4F6,stroke:#9CA3AF,color:#6B7280,stroke-dasharray:4 4
+
+class LPM,CAT,PDF,IMP,EVL pm
+class LDA,CSV,PG,SEMK,SEMN,MET,RO,DS,DP,DZ,RISK,AL,QN data
+class LAG,SAN,VEC,SP,EV,PII,AN,VF1,ES,VF2,JEV,PKG,INT,CHR agent
+class LPL,JUR,REL,EP,GRD,EXE,SBX,OUT,MEM,AUD,OBS,VER plat
+class LFE,BAN,DET,CHAT,BIT,CFG,DEC,APR,EDT,REJ fe
+class R1,R2,R3 road
