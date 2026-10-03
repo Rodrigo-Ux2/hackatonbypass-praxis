@@ -8,7 +8,10 @@ import type { components } from "@/lib/api-tipos";
 type Informe = components["schemas"]["InformeGerente"];
 
 /** Mini informe de una venta bajo costo: quién, cuánto, si es mucho y qué hacer. El gerente lo marca como revisado. */
-export function InformeGerente({ alertId, informe, abierto }: { alertId: string; informe: Informe; abierto: boolean }) {
+/** "hechos" muestra qué pasó y su gravedad; "acciones" muestra qué hacer y el registro de la revisión. */
+export function InformeGerente({ alertId, informe, abierto, parte }: {
+  alertId: string; informe: Informe; abierto: boolean; parte: "hechos" | "acciones";
+}) {
   const [nota, setNota] = useState("");
   const [error, setError] = useState("");
   const [pendiente, iniciar] = useTransition();
@@ -16,28 +19,27 @@ export function InformeGerente({ alertId, informe, abierto }: { alertId: string;
     ["Qué pasó", informe.que_paso], ["Quién", informe.quien], ["¿Es mucho?", informe.gravedad],
     ["Lo que aporta este vendedor", informe.aporte_del_vendedor],
   ];
-  return (
-    <section aria-labelledby="informe-titulo" className="mt-8 max-w-[68ch] border-l-4 border-rechazo bg-papel px-5 py-4">
-      <p className="text-[13px] font-semibold tracking-[0.04em] text-tinta-3 uppercase">
-        Informe para el gerente · {informe.generado_por === "claude"
-          ? "redactado por Claude con cifras contrastadas"
-          : "resumen automático de las ventas registradas"}
+  if (parte === "hechos") return (
+    <section aria-labelledby="informe-titulo">
+      <h3 id="informe-titulo" className="text-[18px] leading-snug font-semibold text-pretty text-tinta">{informe.titular}</h3>
+      <p className="mt-1 text-[13px] text-tinta-3">
+        {informe.generado_por === "claude" ? "Redactado por Claude con cifras contrastadas" : "Resumen automático de las ventas registradas"}
       </p>
-      <h2 id="informe-titulo" className="mt-2 text-[20px] leading-snug font-semibold text-pretty">{informe.titular}</h2>
       <dl className="mt-4 space-y-3 text-[16px]">
         {secciones.map(([titulo, texto]) => (
           <div key={titulo}>
-            <dt className="text-[14px] font-semibold text-tinta-2">{titulo}</dt>
-            <dd className="mt-0.5">{texto}</dd>
+            <dt className="text-[14px] font-semibold text-tinta">{titulo}</dt>
+            <dd className="mt-0.5 text-tinta-2">{texto}</dd>
           </div>
         ))}
-        <div>
-          <dt className="text-[14px] font-semibold text-tinta-2">Qué hacer</dt>
-          <dd><ol className="mt-1 list-decimal space-y-1 pl-5">{informe.que_hacer.map((a) => <li key={a}>{a}</li>)}</ol></dd>
-        </div>
       </dl>
+    </section>
+  );
+  return (
+    <section aria-label="Qué hacer">
+      <ol className="mt-2 list-decimal space-y-1 pl-5 text-[15px] text-tinta-2">{informe.que_hacer.map((a) => <li key={a}>{a}</li>)}</ol>
       {abierto && (
-        <form className="mt-5 flex flex-wrap items-end gap-3 border-t border-linea-suave pt-4" onSubmit={(e) => {
+        <form className="mt-4 flex flex-wrap items-end gap-3 border-t border-linea-suave pt-4" onSubmit={(e) => {
           e.preventDefault();
           iniciar(async () => {
             const r = await marcarRevisada(alertId, nota.trim(), informe.generado_en);

@@ -9,9 +9,15 @@ export function PanelLista({ children }: { children: ReactNode }) {
   return (
     <aside
       aria-label="Expedientes"
-      className={`${expedienteAbierto ? "hidden lg:block" : "block"} border-linea lg:sticky lg:top-0 lg:max-h-dvh lg:overflow-y-auto lg:border-r`}
+      className={`${expedienteAbierto ? "hidden lg:block" : "block"} lg:sticky lg:top-6 lg:max-h-[calc(100dvh-3rem)] lg:self-start lg:overflow-y-auto lg:rounded-doc lg:border lg:border-linea lg:bg-escritorio`}
     >
       {children}
     </aside>
   );
+}
+
+/** Los indicadores de la Bandeja se ocultan en celular mientras hay un expediente abierto. */
+export function SoloConLista({ children }: { children: ReactNode }) {
+  const expedienteAbierto = useSelectedLayoutSegment() !== null;
+  return <div className={expedienteAbierto ? "hidden lg:block" : undefined}>{children}</div>;
 }

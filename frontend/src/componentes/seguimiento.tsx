@@ -28,7 +28,7 @@ export function Seguimiento({
 
   return (
     <section aria-labelledby="seguimiento-titulo" className="mt-10 max-w-[68ch]">
-      <h2 id="seguimiento-titulo" className="text-[15px] font-semibold tracking-[0.04em] text-tinta-3 uppercase">
+      <h2 id="seguimiento-titulo" className="text-[16px] font-semibold text-tinta">
         Qué pasó después
       </h2>
       <p className="mt-2 text-[15px] text-tinta-2">

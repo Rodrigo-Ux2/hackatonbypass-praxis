@@ -48,7 +48,7 @@ export function AnalisisAgentes({ alertId, estado, apiUrl }: { alertId: string; 
 
   return (
     <section aria-labelledby="agentes-titulo" className="mt-8">
-      <h2 id="agentes-titulo" className="text-[15px] font-semibold tracking-[0.04em] text-tinta-3 uppercase">
+      <h2 id="agentes-titulo" className="text-[16px] font-semibold text-tinta">
         Análisis de los agentes
       </h2>
       {puedeAnalizar && (
