@@ -65,3 +65,6 @@ export const porDecidir = (estado: string) => !ESTADOS_DECIDIDOS.has(estado);
 export function letrasAnexo(queryIds: string[]): Map<string, string> {
   return new Map([...queryIds].sort().map((id, i) => [id, String.fromCharCode(65 + i)]));
 }
+
+/** "1 cliente", "3 clientes": número con la palabra en singular o plural. */
+export const contar = (n: number, singular: string, plural = `${singular}s`) => `${formatoNumero(n)} ${n === 1 ? singular : plural}`;

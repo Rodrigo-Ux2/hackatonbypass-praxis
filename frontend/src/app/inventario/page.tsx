@@ -1,10 +1,11 @@
 import Link from "next/link";
 
+import { AvisoError, BOTON_PRIMARIO, CAMPO, CabeceraControl, Cifra, Indicadores, Lectura } from "@/componentes/control";
 import { RiesgoQuiebre } from "@/componentes/riesgo-quiebre";
-import { api, FalloApi, type EstadoSimulacion, type PlanInventario } from "@/lib/api";
-import { formatoFechaCorta, formatoNumero } from "@/lib/formato";
+import { api, FalloApi, type ControlAbastecimiento, type EstadoSimulacion, type PlanInventario } from "@/lib/api";
+import { contar, formatoFechaCorta, formatoNumero, formatoPesos } from "@/lib/formato";
 
-const campo = "mt-1 block rounded-doc border border-linea bg-papel px-3 py-2 text-tinta";
+
 const etiquetas = { mantener: "Mantener", aumentar: "Aumentar", reducir: "Reducir", cancelar: "Cancelar" };
 const TAMANO = 20;
 
@@ -26,6 +27,18 @@ export default async function Inventario({ searchParams }: PageProps<"/inventari
   } catch (fallo) {
     error = fallo instanceof FalloApi ? fallo.message : "No se pudo conectar con el servicio de inventario.";
   }
+  let riesgo: ControlAbastecimiento | null = null;
+  let errorRiesgo = "";
+  try {
+    riesgo = await api<ControlAbastecimiento>("/inventario/riesgo");
+  } catch (fallo) {
+    errorRiesgo = fallo instanceof FalloApi ? fallo.message : "No se pudo consultar el riesgo de quiebre.";
+  }
+  const filas = riesgo?.filas ?? [];
+  const graves = filas.filter((f) => f.estado === "critico" || f.estado === "en_peligro");
+  const ventasEnRiesgo = filas.reduce((s, f) => s + (f.ventas_en_riesgo_cop ?? 0), 0);
+  const primerQuiebre = filas.map((f) => f.fecha_quiebre_estimada).filter((f): f is string => !!f).sort()[0];
+  const ordenesVencidas = filas.filter((f) => f.oc_vencida).length;
   const totalPaginas = Math.max(1, Math.ceil((plan?.resultados.length ?? 0) / TAMANO));
   const pagina = Math.min(totalPaginas, Math.max(1, Number.parseInt(valor("pagina"), 10) || 1));
   const visibles = plan?.resultados.slice((pagina - 1) * TAMANO, pagina * TAMANO) ?? [];
@@ -40,46 +53,74 @@ export default async function Inventario({ searchParams }: PageProps<"/inventari
   };
 
   return (
-    <main className="mx-auto max-w-[1440px] px-4 py-8 lg:px-8">
-      <p className="font-mono text-sm text-marino">PLANIFICACIÓN DE COMPRAS</p>
-      <h1 className="mt-2 text-3xl font-semibold tracking-tight">Inventario para los próximos meses</h1>
-      <p className="mt-3 max-w-3xl text-tinta-2">
-        Demanda prevista por producto y bodega, cobertura de seguridad y cantidades que conviene ajustar.
-        Las recomendaciones quedan pendientes de revisión; las órdenes existentes conservan sus cantidades.
-      </p>
+    <main className="mx-auto max-w-[1440px] space-y-8 px-4 py-8 lg:px-8">
+      <CabeceraControl titulo="Inventario y abastecimiento" politicas={["OPE-POL-007 · Abastecimiento"]}>
+        Riesgo de quiebre al día, demanda prevista por producto y bodega, cobertura de seguridad y cantidades que conviene
+        ajustar. Las recomendaciones quedan pendientes de revisión; las órdenes existentes conservan sus cantidades.
+      </CabeceraControl>
 
-      <RiesgoQuiebre />
+      {riesgo && (
+        <>
+          <Indicadores items={[
+            { nombre: "Ventas en riesgo por quiebre", valor: formatoPesos(ventasEnRiesgo), destacado: ventasEnRiesgo > 0 },
+            { nombre: "Productos críticos o en peligro", valor: formatoNumero(graves.length), detalle: `${formatoNumero(filas.length)} bajo cobertura o con orden vencida` },
+            { nombre: "Órdenes de compra vencidas", valor: formatoNumero(ordenesVencidas), detalle: "no cuentan como suministro" },
+            { nombre: "Primer quiebre estimado", valor: primerQuiebre ? formatoFechaCorta(primerQuiebre) : "Ninguno" },
+          ]} />
+          <Lectura
+            situacion={filas.length === 0
+              ? <p>Ningún producto está bajo su cobertura mínima ni tiene órdenes vencidas.</p>
+              : <ul className="space-y-1.5">{graves.slice(0, 4).map((f) => (
+                <li key={`${f.sku}:${f.bodega_id}`}><span className="font-semibold text-tinta">{f.sku} · {f.bodega_id}:</span>{" "}
+                  {f.cobertura_dias == null ? "sin cobertura medible" : `${formatoNumero(f.cobertura_dias)} días de cobertura`} (mínimo {f.cobertura_minima_dias})</li>))}
+                {graves.length === 0 && <li>{contar(filas.length, "producto")} bajo su mínimo, ninguno crítico.</li>}
+              </ul>}
+            sinActuar={<>
+              {ventasEnRiesgo > 0 ? <>
+                <Cifra tono="rechazo">{formatoPesos(ventasEnRiesgo)}</Cifra>
+                <p>en ventas que no se podrían atender si se agota el inventario.</p>
+              </> : <p>Sin ventas en riesgo cuantificadas al corte.</p>}
+              {primerQuiebre && <p>El primer quiebre se estima para el <span className="font-semibold text-tinta">{formatoFechaCorta(primerQuiebre)}</span>.</p>}
+              {ordenesVencidas > 0 && <p>{contar(ordenesVencidas, "orden vencida", "órdenes vencidas")} no {ordenesVencidas === 1 ? "llegó" : "llegaron"} y no se cuentan como suministro.</p>}
+            </>}
+            accion={<>
+              {plan && <p>Comprar <span className="font-semibold text-tinta">{formatoNumero(compraAdicional)} unidades</span> adicionales y reajustar {formatoNumero(ajustes)} órdenes en el primer periodo, según el plan de abajo.</p>}
+              {!plan && !filas.some((f) => f.alert_id) && <p>Revisar la cobertura de los productos de la tabla y adelantar entregas antes de la fecha de quiebre.</p>}
+              {filas.some((f) => f.alert_id) && <p>Los casos críticos o con proveedor incumplido están en la Bandeja con opciones evaluadas por JEV.</p>}
+            </>}
+          />
+        </>
+      )}
 
-      <form action="/inventario" method="get" className="my-6 flex flex-wrap items-end gap-4 border-y border-linea py-5">
+      <RiesgoQuiebre control={riesgo} error={errorRiesgo} />
+
+      <form action="/inventario" method="get" className="flex flex-wrap items-end gap-4 rounded-doc border border-linea bg-papel p-4">
         <label className="text-sm font-semibold">Fecha de corte
-          <input className={campo} type="date" name="corte" required defaultValue={corte} />
+          <input className={CAMPO} type="date" name="corte" required defaultValue={corte} />
         </label>
         <label className="text-sm font-semibold">Meses
-          <select className={campo} name="meses" defaultValue={meses}>
+          <select className={CAMPO} name="meses" defaultValue={meses}>
             {[1, 2, 3, 4, 5, 6].map((n) => <option key={n} value={n}>{n}</option>)}
           </select>
         </label>
         <label className="text-sm font-semibold">SKU
-          <input className={`${campo} w-36`} name="sku" placeholder="Todos" defaultValue={sku} />
+          <input className={`${CAMPO} w-36`} name="sku" placeholder="Todos" defaultValue={sku} />
         </label>
         <label className="text-sm font-semibold">Bodega
-          <input className={`${campo} w-40`} name="bodega_id" placeholder="Todas" defaultValue={bodega} />
+          <input className={`${CAMPO} w-40`} name="bodega_id" placeholder="Todas" defaultValue={bodega} />
         </label>
-        <button className="rounded-doc bg-marino px-5 py-2 font-semibold text-white" type="submit">Consultar plan</button>
+        <button className={BOTON_PRIMARIO} type="submit">Consultar plan</button>
       </form>
 
-      {error && <p role="alert" className="border border-rechazo bg-papel p-5 text-rechazo">{error}</p>}
+      {error && <AvisoError>{error}</AvisoError>}
       {plan && <>
-        <dl className="mb-6 grid gap-4 sm:grid-cols-3">
-          {[["Productos / bodegas", plan.resultados.length], ["Unidades adicionales · primer periodo", compraAdicional],
-            ["Órdenes a reajustar · primer periodo", ajustes]].map(([titulo, numero]) => (
-            <div key={titulo} className="border border-linea bg-papel p-5">
-              <dt className="text-sm text-tinta-2">{titulo}</dt>
-              <dd className="cifra mt-2 text-3xl font-semibold">{formatoNumero(Number(numero))}</dd>
-            </div>
-          ))}
-        </dl>
-        <div className="mb-6 border-l-4 border-marino bg-papel p-4 text-sm">
+        <h2 className="font-display text-[22px] font-semibold">Plan de compras</h2>
+        <Indicadores items={[
+          { nombre: "Productos / bodegas", valor: formatoNumero(plan.resultados.length) },
+          { nombre: "Unidades adicionales", valor: formatoNumero(compraAdicional), detalle: "primer periodo" },
+          { nombre: "Órdenes a reajustar", valor: formatoNumero(ajustes), detalle: "primer periodo" },
+        ]} />
+        <div className="rounded-doc bg-marino-suave p-4 text-sm">
           <p>Validación temporal: error absoluto medio <strong>{metrica("mae")} unidades</strong>; WAPE <strong>{metrica("wape_pct")}%</strong>.
             Referencia de los últimos 30 días: {metrica("mae", "baseline_30d")} unidades de error y {metrica("wape_pct", "baseline_30d")}% WAPE.</p>
           <p className="mt-1 text-tinta-2">Modelo entrenado hasta {formatoFechaCorta(plan.modelo_entrenado_hasta)}.
@@ -87,12 +128,12 @@ export default async function Inventario({ searchParams }: PageProps<"/inventari
           <p className="mt-1 text-tinta-2">Demanda objetivo: {plan.objetivo_demanda === "pedidos" ? "unidades solicitadas, incluidas cancelaciones sin fecha conocida" : "salidas de inventario atendidas"}.</p>
         </div>
 
-        <p className="mb-4 text-sm text-tinta-2">Las unidades adicionales se asignan a aumentar una orden existente o crear una nueva.
+        <p className="text-sm text-tinta-2">Las unidades adicionales se asignan a aumentar una orden existente o crear una nueva.
           El inventario inicial de cada mes incorpora el plan del mes anterior.</p>
         <div className="space-y-6">
           {visibles.map((serie) => (
-            <article key={`${serie.sku}:${serie.bodega_id}`} className="border border-linea bg-papel p-4 sm:p-6">
-              <h2 className="text-lg font-semibold">{serie.sku} <span className="text-tinta-3">/</span> {serie.bodega_id}</h2>
+            <article key={`${serie.sku}:${serie.bodega_id}`} className="rounded-doc border border-linea bg-papel p-4 sm:p-6">
+              <h3 className="font-display text-[18px] font-semibold">{serie.sku} <span className="text-tinta-3">/</span> {serie.bodega_id}</h3>
               <p className="mt-1 text-sm text-tinta-2">Clase {serie.clase_abc} · {serie.fuente_clase_abc === "catalogo_vigente" ? "catálogo vigente" : "calculada al corte"}
                 {" · "}Inventario actual: <strong>{formatoNumero(serie.inventario_actual)}</strong>
                 {" · "}Pendiente total: {formatoNumero(serie.ordenes_pendientes_total)}
@@ -133,12 +174,12 @@ export default async function Inventario({ searchParams }: PageProps<"/inventari
             </article>
           ))}
         </div>
-        <nav aria-label="Páginas del plan" className="my-6 flex items-center justify-between text-sm">
+        <nav aria-label="Páginas del plan" className="flex items-center justify-between text-sm">
           {pagina > 1 ? <Link href={enlacePagina(pagina - 1)}>← Anterior</Link> : <span />}
           <p>Página {pagina} de {totalPaginas} · {plan.resultados.length} combinaciones</p>
           {pagina < totalPaginas ? <Link href={enlacePagina(pagina + 1)}>Siguiente →</Link> : <span />}
         </nav>
-        <details className="border-t border-linea pt-4 text-sm text-tinta-2">
+        <details className="rounded-doc border border-linea bg-papel p-4 text-sm text-tinta-2">
           <summary className="cursor-pointer font-semibold">Supuestos y alcance del plan</summary>
           <ul className="mt-3 list-disc space-y-2 pl-5">{plan.advertencias.map((a) => <li key={a}>{a}</li>)}</ul>
         </details>
