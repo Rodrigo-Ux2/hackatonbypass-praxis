@@ -8,6 +8,7 @@ dependencies = [
     "langgraph>=1.2.12",
     "psycopg[binary]>=3.3.6",
     "pydantic>=2.13.5",
+    "scikit-learn>=1.9.1",
     "uvicorn[standard]>=0.54.0",
 ]
 

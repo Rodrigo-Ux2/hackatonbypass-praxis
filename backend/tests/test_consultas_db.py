@@ -5,6 +5,7 @@ import psycopg
 import pytest
 
 from agentes.consultas import conectar, consultas_mora
+from agentes.riesgo_mora import riesgo_mora
 
 URL = os.environ.get("DATABASE_URL")
 
@@ -52,3 +53,11 @@ def test_consulta_registrada_trae_huella_y_parametros():
     assert len(consulta.sql_hash) == 16
     assert consulta.parametros == {"cliente_id": "C0496", "corte": "2026-09-30"}
     assert consulta.fecha_corte == date(2026, 9, 30)
+
+
+def test_modelo_de_riesgo_ubica_a_c0496_primero_al_cierre():
+    with conectar(URL) as conexion:
+        datos = _por_nombre(riesgo_mora(conexion, "C0496", date(2026, 9, 30)))
+    riesgo = datos["riesgo_mora_ml"][0]
+    assert riesgo["puesto_riesgo"] == 1 and riesgo["auc_validacion"] > 0.8
+    assert len(datos["factores_riesgo_ml"]) == 7

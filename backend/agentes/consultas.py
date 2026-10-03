@@ -33,15 +33,20 @@ def ejecutar(conexion: psycopg.Connection, nombre: str, sql: str, parametros: di
     inicio = time.perf_counter()
     cursor = conexion.execute(sql, parametros)
     columnas = [d.name for d in cursor.description]
-    filas = [[_valor(v) for v in fila] for fila in cursor.fetchall()]
+    return registrada(nombre, sql, parametros, columnas, cursor.fetchall(), inicio)
+
+
+def registrada(nombre: str, huella: str, parametros: dict[str, Any], columnas: list[str],
+               filas: list[Any], inicio: float) -> ConsultaRegistrada:
+    """Registra un resultado como evidencia. `huella` es el SQL, o lo que identifique el cálculo si es Python."""
     return ConsultaRegistrada(
         query_id=f"Q-{uuid.uuid4().hex[:8]}",
         nombre=nombre,
         parametros={k: _valor(v) for k, v in parametros.items()},
         fecha_corte=parametros["corte"],
         columnas=columnas,
-        filas=filas,
-        sql_hash=hashlib.sha256(" ".join(sql.split()).encode()).hexdigest()[:16],
+        filas=[[_valor(v) for v in fila] for fila in filas],
+        sql_hash=hashlib.sha256(" ".join(huella.split()).encode()).hexdigest()[:16],
         ejecutada_en=datetime.now(timezone.utc),
         duracion_ms=round((time.perf_counter() - inicio) * 1000),
     )
