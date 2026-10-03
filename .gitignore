@@ -6,6 +6,7 @@ Kit_Equipos-*.zip
 
 # Local
 .env
+.env.production
 .tools/
 backend/artifacts/
 
