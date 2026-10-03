@@ -1,6 +1,6 @@
 # Mora creciente de punta a punta · diseño
 
-Fecha: 2026-10-02 · Estado: en implementación · Responsable: escenario de mora de pago
+Fecha: 2026-10-02 · Estado: implementado · Responsable: escenario de mora de pago
 Contexto: `docs/plan-implementacion.md` (secciones 5, 7, 8 y 13), `docs/superpowers/specs/2026-10-02-orquestacion-design.md` y el diagrama general (capas 3 y 4).
 
 ## 1. Objetivo
@@ -22,13 +22,13 @@ Que la mora creciente recorra todo el sistema sin intervención técnica: al ava
 ## 3. Decisiones
 
 - **Detector por mediana sobre facturas maduras.** FIN-POL-004 sección 5 pide alertar si el tiempo de pago sube más de 50% frente al histórico. Comparar promedios mensuales cae en la trampa 3 del plan (sesgo de supervivencia: las facturas recientes de un cliente lento siguen abiertas). El detector compara la mediana de días de pago de las facturas del cliente emitidas entre 365 y 120 días antes del corte (línea base, solo pagadas) con la mediana de las facturas recientes "maduras": emitidas en los 30 días anteriores a `corte − 1,5 × base`. En esas facturas una factura abierta ya lleva al menos 1,5 veces la base, así que se cuenta con sus días transcurridos (cota inferior) y el sesgo desaparece. La mediana evita que una sola factura incobrable dispare la alerta. Se exige línea base de al menos 5 facturas y al menos 4 facturas recientes maduras.
-  - Calibración en el dataset oficial, barrido semanal de 2025-12-01 a 2026-09-28: solo C0496, desde el 2026-07-13, sin otros clientes. Con promedio en vez de mediana y ventana de 45 días aparecían C0125 y C0263 en abril (un solo valor extremo con pocas facturas).
+  - Calibración en el dataset oficial, barrido semanal de 2025-12-01 a 2026-09-28: solo C0496, sin otros clientes. Avanzando el reloj día a día desde el 2026-07-01, la alerta aparece el 2026-07-09. Con promedio en vez de mediana y ventana de 45 días aparecían C0125 y C0263 en abril (un solo valor extremo con pocas facturas).
 - **Umbrales en un solo lugar.** Factor de aumento, ventanas y mínimos de facturas viven en una configuración del módulo del Vigía, no repetidos dentro del SQL; el SQL los recibe como parámetros.
 - **La alerta se arma con plantilla y consultas registradas.** Título, métricas e impacto salen de la consulta de detección y de `exposicion_cliente`, nunca del modelo. Impacto: saldo vencido del cliente (`en_riesgo`). Severidad por regla fija: crítica si la factura más atrasada supera 60 días o el cliente concentra más del 10% del vencido total; alta en otro caso.
 - **Disparo en el reloj, de forma atómica.** El avance calcula el nuevo día, corre los detectores y solo entonces mueve el reloj y guarda las alertas. Si la base de datos falla, el reloj no avanza y la API responde 503 `datos_no_disponibles`. Con varios días de avance se detecta una vez, en el día final.
 - **Una alerta por causa en cada simulación.** Si ya existe una alerta del mismo tipo y `clave_causa` (`cliente:C0496`), la detección no crea otra, aunque la anterior se haya rechazado: así un rechazo no se convierte en un aviso diario. El reinicio de la simulación limpia esta memoria.
 - **Análisis automático solo para la Bandeja.** Las alertas nuevas de Bandeja cuyo tipo tiene agentes pasan a `en_analisis` y corren en segundo plano, igual que con el botón. Sin clave de Claude la alerta queda en `nueva` y el botón responde 503 como hoy.
-- **Datos de ejemplo frente a datos vivos.** Con el Vigía activo (`DATABASE_URL` configurada) las alertas de ejemplo de los tipos que ya tienen detector real no se cargan; las de los demás escenarios siguen para que el frontend tenga qué mostrar.
+- **Datos de ejemplo frente a datos vivos.** Reiniciar la simulación en un día descarta las alertas de ejemplo con fecha posterior, porque ese día todavía no existían; sin día, el arranque conserva todas para que el frontend tenga qué mostrar. Así la alerta de ejemplo de C0496 (fechada el 2026-09-30) no bloquea la detección real, sin depender de variables de entorno.
 - **ML: regresión logística sobre los datos del kit, con etiqueta débil de política.** Pregunta que responde: probabilidad de que la próxima factura del cliente termine con más de 15 días de vencida (umbral desde el que FIN-POL-004 escala de recordatorio a llamada). Cada factura cuya etiqueta ya es observable al corte es un ejemplo de entrenamiento; sus variables se calculan solo con lo que se sabía el día de la factura (retraso promedio de los pagos de los últimos 90 días, retraso de los 90 a 365 días previos y su diferencia, vencido y abierto sobre cupo, días de la factura más atrasada, plazo). El modelo se entrena en cada análisis con datos hasta el corte, así respeta el reloj y no hay archivo de modelo que versionar. Se mide el AUC con validación temporal (últimos 60 días de ejemplos) y se reporta junto a la probabilidad.
   - Por qué logística y no un modelo más potente: los coeficientes dan el aporte de cada variable para este cliente, y eso es lo que el Analista puede explicar con cifras verificables.
   - Por qué los datos del kit y no Kaggle: no hay que descargar nada ni revisar licencias, y no hay desajuste de dominio que validar. Límite: con un solo dataset sintético, el modelo aprende el patrón del generador. Queda declarado en los supuestos.
@@ -45,7 +45,7 @@ Que la mora creciente recorra todo el sistema sin intervención técnica: al ava
 | Riesgo de mora | `backend/agentes/riesgo_mora.py` | Historial de facturas al corte, variables, entrenamiento, validación y puntaje |
 | Consultas de mora | `backend/agentes/consultas.py` | Suma las dos consultas del modelo a la evidencia |
 | Escenario | `backend/agentes/escenarios.py` | Contexto que explica cómo leer la evidencia del modelo |
-| Almacén | `backend/plataforma/almacen.py` | Avance atómico con alertas nuevas, deduplicación, exclusión de ejemplos |
+| Almacén | `backend/plataforma/almacen.py` | Avance atómico con alertas nuevas, deduplicación, reinicio que descarta ejemplos posteriores al día |
 | API | `backend/plataforma/app.py` | Avance que dispara al Vigía y lanza los análisis |
 
 ## 5. Errores

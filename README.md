@@ -15,10 +15,11 @@ Sistema de agentes que vigila los datos de una distribuidora, detecta problemas 
 | `backend/plataforma/datos_ejemplo.json` | 7 alertas y 1 Decision Package con cifras reales del kit al 2026-09-30, generadas por `backend/herramientas/generar_datos_ejemplo.py` |
 | `backend/openapi.json` | Esquema exportado del que el frontend genera sus tipos |
 | `frontend/` | Next.js 16: Bandeja, Detalle con anexos y Dictamen (aprobar/rechazar con sello), Bitácora |
-| `backend/agentes/` | Orquestador LangGraph para mora creciente: evidencia con consultas con nombre, Analista y Estratega con Claude, verificador de cifras, decisor de respaldo, pausa para aprobación y Ejecutor sandbox |
+| `backend/agentes/` | Orquestador LangGraph para mora creciente: evidencia con consultas con nombre y modelo de riesgo de mora (ML), Analista y Estratega con Claude, verificador de cifras, decisor de respaldo, pausa para aprobación y Ejecutor sandbox |
+| `backend/vigia/` | Detector de mora creciente; corre al avanzar el reloj y las alertas de Bandeja se analizan solas |
 | `infra/db/` | Carga automática del kit en Postgres + pgvector y rol `centinela_ro` de solo lectura sobre las vistas `v_*` |
 
-Todavía no existen (cada responsable los crea en su rama): Vigía, agentes para los demás escenarios (guía en `docs/guia-agregar-escenario.md`), Chat, Configuración, reloj sobre la base de datos.
+Todavía no existen (cada responsable los crea en su rama): detectores y agentes para los demás escenarios (guía en `docs/guia-agregar-escenario.md`), Chat, Configuración, reloj sobre la base de datos.
 
 ## Puesta en marcha
 
@@ -67,4 +68,5 @@ Commits en inglés. Secretos solo en `.env`.
 - `centinela.fecha_corte()` del kit se ajusta en `infra/db/01_cargar_kit.sh` para que el rol de solo lectura pueda usar las vistas. Las vistas que se creen después necesitan su propio `GRANT SELECT ... TO centinela_ro`.
 - Las trampas conocidas del kit (fuga de datos futuros con el reloj, estados que son foto del último día) están en la sección 5 del plan.
 - Si la base ya existía antes de las vistas para agentes, aplíquelas una vez: `docker compose exec -T db psql -U centinela -d centinela < infra/db/02_vistas_agentes.sql`.
+- Demo de mora con el reloj: `POST /simulacion/reiniciar?dia=2026-07-01` y avanzar día a día; con `DATABASE_URL` la alerta de C0496 aparece el 2026-07-09 y, con `ANTHROPIC_API_KEY`, llega sola a propuesta.
 - Recorrido real de los agentes (gasta tokens): `cd backend && uv run --env-file ../.env python herramientas/probar_analisis.py A-0001`.

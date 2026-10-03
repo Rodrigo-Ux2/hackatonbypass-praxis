@@ -271,9 +271,9 @@ FastAPI, JSON, rutas tal como las define el reto más las mínimas que necesitan
 
 | Método y ruta | Entrada | Salida | Notas |
 |---|---|---|---|
-| POST `/simulacion/avanzar` | `dias` (por defecto 1) | Nuevo día simulado y lista de `alert_id` creadas | Dispara al Vigía; las alertas siguen su flujo en segundo plano |
+| POST `/simulacion/avanzar` | `dias` (por defecto 1) | Nuevo día simulado y lista de `alert_id` creadas | Dispara al Vigía; las alertas de Bandeja se analizan en segundo plano. 503 `datos_no_disponibles` si el Vigía no alcanza la base: el reloj no avanza |
 | GET `/simulacion` | — | Día simulado actual, primer y último día disponibles | Para la cabecera de la interfaz |
-| POST `/simulacion/reiniciar` | Día inicial opcional | Día simulado | Solo para la demo: limpia alertas, sandbox y memoria |
+| POST `/simulacion/reiniciar` | Día inicial opcional | Día simulado | Solo para la demo: limpia alertas, sandbox y memoria; con día inicial descarta las alertas de ejemplo posteriores |
 | GET `/alertas` | Filtros: `estado`, `bandeja`, `tipo`, `severidad`; orden por defecto: impacto descendente | Lista de alertas resumidas y total en riesgo | Bandeja de decisiones y Digest |
 | GET `/alertas/{id}` | — | Alerta completa, Decision Package si existe, consultas registradas referenciadas | Detalle y "cómo llegué aquí" |
 | POST `/alertas/{id}/analizar` | — | Alerta en `en_analisis` (202) | Dispara el orquestador en segundo plano. 409 `tipo_no_soportado` o `transicion_invalida`; 503 `sin_credenciales` sin clave de Claude o sin base de datos |
