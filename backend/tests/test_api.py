@@ -1,10 +1,16 @@
+import json
+from datetime import date
+
 from fastapi.testclient import TestClient
 
 from agentes.orquestador import Orquestador
-from contratos.alerta import EstadoAlerta, transicion_valida
+from contratos.alerta import Alerta, EstadoAlerta, TipoAlerta, transicion_valida
 from plataforma import app as aplicacion
+from plataforma.almacen import DATOS_EJEMPLO
 from plataforma.app import almacen, app
 from tests.falsos import ClaudeFalso, guion_ok
+from vigia import DatosNoDisponibles
+from vigia.deteccion import Deteccion
 
 cliente = TestClient(app)
 USUARIO = {"usuario": "gerente", "rol": "gerencia"}
@@ -133,3 +139,50 @@ def test_editar_con_parametros_no_permitidos_es_conflicto(monkeypatch):
         "decision": "editar", "accion_id": "pedidos_solo_contado", "parametros": {"cliente_id": "C9999"}, **USUARIO})
     assert r.status_code == 409 and r.json()["codigo"] == "accion_no_permitida"
     assert cliente.get("/alertas/A-0001").json()["alerta"]["estado"] == "propuesta"
+
+
+def _vigia_falso(cortes):
+    """Detecta siempre la mora de C0496 con la alerta de ejemplo como plantilla."""
+    plantilla = next(a for a in json.loads(DATOS_EJEMPLO.read_text(encoding="utf-8"))["alertas"]
+                     if a["alert_id"] == "A-0001")
+
+    def revisar(corte):
+        cortes.append(corte)
+        armar = lambda alert_id: Alerta.model_validate({**plantilla, "alert_id": alert_id, "fecha_simulada": corte})
+        return [Deteccion(tipo=TipoAlerta.mora_creciente, clave_causa="cliente:C0496", consultas=[], armar=armar)]
+    return revisar
+
+
+def test_reiniciar_en_un_dia_descarta_alertas_de_ejemplo_posteriores():
+    cliente.post("/simulacion/reiniciar", params={"dia": "2026-07-12"})
+    assert cliente.get("/alertas").json()["alertas"] == []
+
+
+def test_avanzar_detecta_una_sola_alerta_por_causa_y_la_analiza(monkeypatch):
+    _con_orquestador_falso(monkeypatch)
+    cortes = []
+    monkeypatch.setattr(aplicacion, "vigia", _vigia_falso(cortes))
+    cliente.post("/simulacion/reiniciar", params={"dia": "2026-07-12"})
+    r = cliente.post("/simulacion/avanzar").json()
+    assert r["fecha_simulada"] == "2026-07-13" and len(r["alertas_creadas"]) == 1
+    alerta = cliente.get(f"/alertas/{r['alertas_creadas'][0]}").json()["alerta"]
+    assert alerta["estado"] == "propuesta" and alerta["fecha_simulada"] == "2026-07-13"
+    assert cliente.post("/simulacion/avanzar", params={"dias": 3}).json()["alertas_creadas"] == []
+    assert cortes == [date(2026, 7, 13), date(2026, 7, 16)]
+
+
+def test_sin_orquestador_la_alerta_detectada_queda_nueva(monkeypatch):
+    monkeypatch.setattr(aplicacion, "vigia", _vigia_falso([]))
+    cliente.post("/simulacion/reiniciar", params={"dia": "2026-07-12"})
+    (alert_id,) = cliente.post("/simulacion/avanzar").json()["alertas_creadas"]
+    assert almacen.alertas[alert_id].estado == EstadoAlerta.nueva
+
+
+def test_si_el_vigia_no_alcanza_la_base_el_reloj_no_avanza(monkeypatch):
+    def caido(corte):
+        raise DatosNoDisponibles("No se pudo consultar la base de datos (OperationalError)")
+    monkeypatch.setattr(aplicacion, "vigia", caido)
+    cliente.post("/simulacion/reiniciar", params={"dia": "2026-07-12"})
+    r = cliente.post("/simulacion/avanzar")
+    assert r.status_code == 503 and r.json()["codigo"] == "datos_no_disponibles"
+    assert cliente.get("/simulacion").json()["fecha_simulada"] == "2026-07-12"

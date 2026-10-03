@@ -1,4 +1,4 @@
-"""API pública de Centinela (plan, sección 6.3). Sirve datos de ejemplo hasta que existan Vigía y Orquestador."""
+"""API pública de Centinela (plan, sección 6.3). Datos de ejemplo más las alertas que crea el Vigía al avanzar el reloj."""
 
 import os
 from collections.abc import AsyncIterable
@@ -16,6 +16,7 @@ from contratos.alerta import Alerta, Bandeja, EstadoAlerta, Severidad, TipoAlert
 from contratos.api import Bitacora, DetalleAlerta, Error, EstadoSimulacion, ListaAlertas, ResultadoAvance
 from contratos.paquete import DecisionHumana
 from plataforma.almacen import FECHA_FIN, FECHA_INICIO, Almacen, TransicionInvalida
+from vigia import DatosNoDisponibles, crear_vigia
 
 app = FastAPI(title="Centinela API", version="0.1.0")
 app.add_middleware(
@@ -26,6 +27,7 @@ app.add_middleware(
 )
 almacen = Almacen()
 orquestador = crear_orquestador(almacen)
+vigia = crear_vigia()
 
 RESPUESTAS_ERROR = {codigo: {"model": Error} for codigo in (404, 409, 422, 503)}
 
@@ -61,10 +63,22 @@ def estado_simulacion() -> EstadoSimulacion:
     return _estado_simulacion()
 
 
-@app.post("/simulacion/avanzar", response_model=ResultadoAvance)
-def avanzar(dias: int = Query(1, ge=1, le=31)) -> ResultadoAvance:
-    # Con datos de ejemplo no hay Vigía: el reloj avanza pero no crea alertas.
-    return ResultadoAvance(fecha_simulada=almacen.avanzar(dias), alertas_creadas=[])
+def _lanzar_analisis(alert_id: str, tareas: BackgroundTasks) -> None:
+    almacen.cambiar_estado(alert_id, EstadoAlerta.en_analisis, "orquestador")
+    tareas.add_task(orquestador.analizar, alert_id)
+
+
+@app.post("/simulacion/avanzar", response_model=ResultadoAvance, responses=RESPUESTAS_ERROR)
+def avanzar(tareas: BackgroundTasks, dias: int = Query(1, ge=1, le=31)) -> ResultadoAvance:
+    """Sin DATABASE_URL no hay Vigía y el reloj avanza sin detectar. Las alertas nuevas de Bandeja se analizan solas."""
+    try:
+        fecha, creadas = almacen.avanzar(dias, vigia)
+    except DatosNoDisponibles as exc:
+        raise HTTPException(503, ("datos_no_disponibles", str(exc))) from exc
+    for alerta in creadas:
+        if alerta.bandeja == Bandeja.bandeja and orquestador is not None and orquestador.soporta(alerta):
+            _lanzar_analisis(alerta.alert_id, tareas)
+    return ResultadoAvance(fecha_simulada=fecha, alertas_creadas=[a.alert_id for a in creadas])
 
 
 @app.post("/simulacion/reiniciar", response_model=EstadoSimulacion, responses=RESPUESTAS_ERROR)
@@ -114,8 +128,7 @@ def analizar(alert_id: str, tareas: BackgroundTasks) -> Alerta:
         raise HTTPException(409, ("tipo_no_soportado", f"Todavía no hay agentes para alertas de tipo {alerta.tipo}"))
     if alerta.estado not in (EstadoAlerta.nueva, EstadoAlerta.error):
         raise HTTPException(409, ("transicion_invalida", f"No se puede analizar una alerta en estado {alerta.estado}"))
-    almacen.cambiar_estado(alert_id, EstadoAlerta.en_analisis, "orquestador")
-    tareas.add_task(orquestador.analizar, alert_id)
+    _lanzar_analisis(alert_id, tareas)
     return alerta
 
 

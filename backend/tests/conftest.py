@@ -5,13 +5,17 @@ import pytest
 
 from contratos.alerta import EstadoAlerta
 from contratos.paquete import DecisionPackage
+from plataforma import app as aplicacion
 from plataforma.app import almacen
 
 PAQUETE_A0001 = Path(__file__).parent / "datos" / "paquete_a0001.json"
 
 
 @pytest.fixture(autouse=True)
-def _estado_limpio():
+def _estado_limpio(monkeypatch):
+    # Con DATABASE_URL y clave de Claude en el entorno, ninguna prueba usa el Vigía ni Claude reales.
+    monkeypatch.setattr(aplicacion, "vigia", None)
+    monkeypatch.setattr(aplicacion, "orquestador", None)
     almacen.reiniciar(None)
 
 
