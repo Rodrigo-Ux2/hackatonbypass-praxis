@@ -95,7 +95,8 @@ class FragmentoPolitica(BaseModel):
     @computed_field
     @property
     def texto_embedding(self) -> str:
-        return f'{self.documento} ({self.codigo}, versión {self.version})\n{self.seccion}\n{self.contenido}'
+        # Código y versión son filtros/metadatos; no aportan significado al embedding.
+        return f'{self.seccion}\n{self.contenido}'
 
 
 def cargar_catalogo(directorio: Path | str | None = None) -> tuple[FragmentoPolitica, ...]:

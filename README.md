@@ -32,6 +32,8 @@ Abre la aplicación en [localhost:3000](http://localhost:3000) y la API en [loca
 
 **Pricing e inventario requieren entrenamiento previo.** Los artefactos no están en Git ni en la imagen; se montan desde `backend/artifacts/`. Las guías de cada escenario incluyen comandos. Sin ellos, los endpoints correspondientes responden 503.
 
+**El catálogo de políticas también es requisito de arranque.** El directorio configurado en `POLITICAS_DIR` debe existir y contener JSONL válido antes de iniciar la API: los agentes cargan el catálogo durante la importación, por lo que una ruta ausente o inválida puede impedir el arranque, en vez de limitarse a que `/politicas` responda 503. Docker Compose monta el catálogo predeterminado; valida cualquier catálogo alternativo antes de desplegarlo.
+
 Para desarrollo local, modo CSV sin Postgres, variables y solución de errores, sigue [Operación y validación](docs/operacion-y-validacion.md). Con una fuente configurada, una simulación nueva comienza sin alertas en 2025-10-01; sin fuente, se cargan los ejemplos al 2026-09-30. El análisis con agentes necesita una fuente y `ANTHROPIC_API_KEY`; mora necesita además PostgreSQL.
 
 ## Estructura

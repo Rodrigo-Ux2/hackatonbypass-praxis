@@ -41,6 +41,38 @@ def test_camino_feliz_llega_a_propuesta_con_paquete_valido():
     assert _eventos("paquete_generado")
 
 
+def test_busqueda_vectorial_se_hace_una_vez_y_conserva_reglas(monkeypatch):
+    from conocimiento.catalogo import politicas_para
+    from conocimiento.vectorial import CoincidenciaPolitica, ResultadoBusqueda
+    from conocimiento.embeddings import PERFIL, huella_catalogo
+    from conocimiento.catalogo import cargar_catalogo
+    llamadas = []
+    def buscar(**kw):
+        llamadas.append(kw)
+        f = next(f for f in politicas_para('mora', kw['corte']) if f.id == 'FIN-POL-004-SEG-31-60')
+        return ResultadoBusqueda(modulo='mora', corte=kw['corte'], perfil=PERFIL,
+            catalogo_sha256=huella_catalogo(cargar_catalogo()),
+            resultados=[CoincidenciaPolitica(fragmento=f, similitud=.9)])
+    monkeypatch.setenv('POLITICAS_BUSQUEDA', 'pgvector')
+    monkeypatch.setattr('agentes.recuperacion_politicas.buscar_configurado', buscar)
+    orquestador, _ = _correr(guion_ok())
+    assert len(llamadas) == 1
+    politicas = almacen.paquetes['A-0001'].politica_aplicable
+    assert len(politicas) == 16 and politicas[0].chunk_id == 'FIN-POL-004-SEG-31-60'
+    assert _eventos('politicas_recuperadas')
+    assert orquestador.en_pausa('A-0001')
+
+
+def test_vectorial_configurada_sin_base_no_cae_silenciosamente_a_catalogo(monkeypatch):
+    monkeypatch.setenv('POLITICAS_BUSQUEDA', 'pgvector')
+    monkeypatch.delenv('POLITICAS_DATABASE_URL', raising=False)
+    monkeypatch.delenv('DATABASE_URL', raising=False)
+    _, claude = _correr(guion_ok())
+    assert almacen.alertas['A-0001'].estado == EstadoAlerta.error
+    assert _eventos('error_agente')[-1].datos['codigo'] == 'politicas_vectoriales_no_disponibles'
+    assert not claude.llamadas
+
+
 def test_falla_de_verificacion_reintenta_y_pasa():
     _, claude = _correr({**guion_ok(), "AnalisisLLM": [analisis_inventado(), analisis_ok()]})
     assert almacen.alertas["A-0001"].estado == EstadoAlerta.propuesta

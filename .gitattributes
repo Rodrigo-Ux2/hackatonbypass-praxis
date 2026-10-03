@@ -1,0 +1,6 @@
+# Mantener finales de línea reproducibles entre Windows, Linux y contenedores.
+* text=auto eol=lf
+
+# Recursos binarios: no aplicar conversión de texto.
+*.pdf -text
+*.ico -text

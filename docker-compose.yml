@@ -42,6 +42,9 @@ services:
       INVENTARIO_KIT_DIR: /kit
       INVENTARIO_MODELO_DIR: /app/artifacts/inventario
       POLITICAS_DIR: /knowledge/Vectorizable
+      POLITICAS_MODELO_CACHE: /app/artifacts/politicas/modelo
+      POLITICAS_BUSQUEDA: ${POLITICAS_BUSQUEDA:-catalogo}
+      POLITICAS_DATABASE_URL: ${POLITICAS_DATABASE_URL:-}
     volumes:
       - ${KIT_DIR:-./data/Kit_Equipos}:/kit:ro
       - ./backend/artifacts:/app/artifacts:ro

@@ -13,6 +13,7 @@ def migrar(url):
         c.execute(sql.read_text(encoding='utf-8'))
         c.execute((sql.parent/'06_churn_dimensiones.sql').read_text(encoding='utf-8'))
         c.execute((sql.parent/'07_vistas_pricing.sql').read_text(encoding='utf-8'))
+        c.execute((sql.parent/'08_politicas_vector.sql').read_text(encoding='utf-8'))
         c.execute('SET search_path TO centinela_app')
         PostgresSaver(c).setup()
 

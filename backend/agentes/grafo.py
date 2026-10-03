@@ -3,8 +3,8 @@
 import operator
 import time
 from collections.abc import Callable
-from dataclasses import dataclass
-from datetime import datetime, timezone
+from dataclasses import asdict, dataclass, replace
+from datetime import date, datetime, timezone
 from typing import Annotated, Any, TypedDict
 
 from langgraph.checkpoint.memory import InMemorySaver
@@ -15,7 +15,8 @@ from agentes import ejecutor, roles
 from agentes.errores import FalloAgente
 from agentes.escenarios import ESCENARIOS, Escenario
 from agentes.modelos import MODELO_RAPIDO, MODELO_RAZONAR, ClienteClaude, Respuesta
-from agentes.politicas import tiene_instrucciones, vigentes
+from agentes.politicas import Extracto, tiene_instrucciones, vigentes
+from agentes.recuperacion_politicas import recuperar
 from agentes.jev import ClienteJev, Evaluador, evaluar_propuesta
 from agentes.verificador import permitidos_globales, verificar_analisis, verificar_textos
 from contratos.alerta import Alerta, Confianza, EstadoAlerta
@@ -39,6 +40,7 @@ class EstadoGrafo(TypedDict, total=False):
     alert_id: str
     hilo: str
     consultas: dict[str, dict[str, Any]]
+    politicas_contexto: list[dict[str, Any]]
     analisis: dict[str, Any] | None
     mensajes_analista: list[dict[str, Any]]
     fallas_analisis: list[str]
@@ -93,9 +95,11 @@ def crear_grafo(dep: Dependencias):
         return dep.almacen.alertas[estado["alert_id"]]
 
     def escenario_de(estado: EstadoGrafo) -> Escenario:
-        from dataclasses import replace
         a = alerta_de(estado)
         e = ESCENARIOS[a.tipo]
+        if 'politicas_contexto' in estado:
+            return replace(e, politicas=tuple(Extracto(**{**p, 'vigente_desde': date.fromisoformat(p['vigente_desde'])})
+                                               for p in estado['politicas_contexto']))
         return replace(e, politicas=vigentes(e.politicas, a.fecha_simulada))
 
     def consultas_de(estado: EstadoGrafo) -> dict[str, ConsultaRegistrada]:
@@ -105,7 +109,11 @@ def crear_grafo(dep: Dependencias):
         return [Alternativa.model_validate(a) for a in estado["alternativas"]]
 
     def evidencia(estado: EstadoGrafo) -> dict[str, Any]:
-        consultas = dep.evidencia(alerta_de(estado), escenario_de(estado))
+        alerta, escenario = alerta_de(estado), escenario_de(estado)
+        politicas, traza = recuperar(alerta, escenario.politicas)
+        if traza is not None:
+            dep.almacen.registrar('politicas_recuperadas', alerta.alert_id, traza)
+        consultas = dep.evidencia(alerta, replace(escenario, politicas=politicas))
         uso = []
         investigar = getattr(dep.evidencia, 'investigar', None)
         if alerta_de(estado).tipo == 'cliente_en_fuga' and investigar:
@@ -113,7 +121,8 @@ def crear_grafo(dep: Dependencias):
             consultas.extend(adicionales)
         for consulta in consultas:
             dep.almacen.consultas[consulta.query_id] = consulta
-        return {"consultas": {c.query_id: c.model_dump(mode="json") for c in consultas}, "uso": uso}
+        return {"consultas": {c.query_id: c.model_dump(mode="json") for c in consultas}, "uso": uso,
+                "politicas_contexto": [{**asdict(p), 'vigente_desde': p.vigente_desde.isoformat()} for p in politicas]}
 
     def analista(estado: EstadoGrafo) -> dict[str, Any]:
         alerta = alerta_de(estado)
