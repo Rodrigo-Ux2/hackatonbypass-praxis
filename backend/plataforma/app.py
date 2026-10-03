@@ -1,6 +1,11 @@
 """API pública de Centinela (plan, sección 6.3). Sirve datos de ejemplo hasta que existan Vigía y Orquestador."""
 
 import os
+import threading
+import uuid
+from contextlib import asynccontextmanager
+from functools import wraps
+from datetime import datetime, timezone
 from collections.abc import AsyncIterable
 from datetime import date
 
@@ -15,17 +20,56 @@ from agentes.orquestador import crear_orquestador
 from contratos.alerta import Alerta, Bandeja, EstadoAlerta, Severidad, TipoAlerta
 from contratos.api import Bitacora, DetalleAlerta, Error, EstadoSimulacion, ListaAlertas, ResultadoAvance
 from contratos.paquete import DecisionHumana
+from contratos.seguimiento import SeguimientoEntrada, Seguimiento, Seguimientos
+from plataforma.trabajos import procesar_uno
+from plataforma.seguimiento import resultados
+from datos.clientes import fuente_configurada
+from vigia.clientes import barrer
 from plataforma.almacen import FECHA_FIN, FECHA_INICIO, Almacen, TransicionInvalida
 
-app = FastAPI(title="Centinela API", version="0.1.0")
+@asynccontextmanager
+async def ciclo_vida(app):
+    detener = threading.Event()
+    def worker():
+        while not detener.is_set():
+            try:
+                if not procesar_uno(almacen, orquestador): detener.wait(1)
+            except Exception:
+                import logging
+                logging.getLogger(__name__).exception('Worker no disponible')
+                detener.wait(5)
+    hilo = threading.Thread(target=worker, daemon=True, name='centinela-trabajos') if almacen.persistente else None
+    if hilo: hilo.start()
+    yield
+    detener.set()
+    if hilo: hilo.join(timeout=5)
+
+
+app = FastAPI(title="Centinela API", version="0.2.0", lifespan=ciclo_vida)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=os.environ.get("CORS_ORIGINS", "http://localhost:3000").split(","),
     allow_methods=["*"],
     allow_headers=["*"],
 )
-almacen = Almacen()
+fuente = fuente_configurada()
+almacen = Almacen(os.getenv('APP_DATABASE_URL'), ejemplos=fuente is None)
 orquestador = crear_orquestador(almacen)
+
+def atomico(funcion):
+    @wraps(funcion)
+    def envuelta(*args, **kwargs):
+        with almacen.transaccion():
+            return funcion(*args, **kwargs)
+    return envuelta
+
+
+def programar(tipo, alert_id, tareas, decision=None):
+    if almacen.persistente:
+        almacen.encolar(tipo, alert_id, decision.model_dump(mode='json') if decision else None)
+    elif tipo == 'analizar': tareas.add_task(orquestador.analizar, alert_id)
+    else: tareas.add_task(orquestador.reanudar, alert_id, decision)
+
 
 RESPUESTAS_ERROR = {codigo: {"model": Error} for codigo in (404, 409, 422, 503)}
 
@@ -57,17 +101,43 @@ def _estado_simulacion() -> EstadoSimulacion:
 
 
 @app.get("/simulacion", response_model=EstadoSimulacion)
+@atomico
 def estado_simulacion() -> EstadoSimulacion:
     return _estado_simulacion()
 
 
 @app.post("/simulacion/avanzar", response_model=ResultadoAvance)
-def avanzar(dias: int = Query(1, ge=1, le=31)) -> ResultadoAvance:
-    # Con datos de ejemplo no hay Vigía: el reloj avanza pero no crea alertas.
-    return ResultadoAvance(fecha_simulada=almacen.avanzar(dias), alertas_creadas=[])
+@atomico
+def avanzar(tareas: BackgroundTasks, dias: int = Query(1, ge=1, le=31)) -> ResultadoAvance:
+    nuevas = []
+    for _ in range(dias):
+        if almacen.fecha_simulada >= FECHA_FIN:
+            break
+        corte = almacen.avanzar(1)
+        if fuente:
+            nuevas.extend(barrer(almacen, fuente(corte)))
+    for ident in nuevas:
+        if orquestador and almacen.alertas[ident].bandeja == 'bandeja':
+            almacen.cambiar_estado(ident, EstadoAlerta.en_analisis, 'vigia')
+            programar('analizar', ident, tareas)
+    return ResultadoAvance(fecha_simulada=almacen.fecha_simulada, alertas_creadas=nuevas)
+
+
+@app.post('/simulacion/evaluar', response_model=ResultadoAvance)
+@atomico
+def evaluar_corte(tareas: BackgroundTasks):
+    if fuente is None:
+        raise HTTPException(503, ('sin_fuente', 'Configure DATABASE_URL o CENTINELA_DATOS=csv y KIT_DIR'))
+    nuevas = barrer(almacen, fuente(almacen.fecha_simulada))
+    for ident in nuevas:
+        if orquestador and almacen.alertas[ident].bandeja == 'bandeja':
+            almacen.cambiar_estado(ident, EstadoAlerta.en_analisis, 'vigia')
+            programar('analizar', ident, tareas)
+    return ResultadoAvance(fecha_simulada=almacen.fecha_simulada, alertas_creadas=nuevas)
 
 
 @app.post("/simulacion/reiniciar", response_model=EstadoSimulacion, responses=RESPUESTAS_ERROR)
+@atomico
 def reiniciar(dia: date | None = None) -> EstadoSimulacion:
     if dia and not FECHA_INICIO <= dia <= FECHA_FIN:
         raise HTTPException(422, ("fuera_de_rango", f"El día debe estar entre {FECHA_INICIO} y {FECHA_FIN}"))
@@ -78,6 +148,7 @@ def reiniciar(dia: date | None = None) -> EstadoSimulacion:
 
 
 @app.get("/alertas", response_model=ListaAlertas)
+@atomico
 def listar_alertas(
     estado: EstadoAlerta | None = None,
     bandeja: Bandeja | None = None,
@@ -89,11 +160,17 @@ def listar_alertas(
         a for a in almacen.alertas.values()
         if all(valor is None or getattr(a, campo) == valor for campo, valor in filtros.items())
     ]
-    alertas.sort(key=lambda a: a.impacto.monto_cop, reverse=True)
-    return ListaAlertas(total_en_riesgo_cop=sum(a.impacto.monto_cop for a in alertas), alertas=alertas)
+    alertas.sort(key=lambda a: a.impacto.monto_cop or 0, reverse=True)
+    exposiciones = {}
+    for a in alertas:
+        if not a.cerrada_por_recompra:
+            clave = a.impacto.exposicion_id or a.alert_id
+            exposiciones[clave] = max(exposiciones.get(clave, 0), a.impacto.monto_cop or 0)
+    return ListaAlertas(total_en_riesgo_cop=sum(exposiciones.values()), alertas=alertas)
 
 
 @app.get("/alertas/{alert_id}", response_model=DetalleAlerta, responses=RESPUESTAS_ERROR)
+@atomico
 def detalle_alerta(alert_id: str) -> DetalleAlerta:
     alerta = _alerta_o_404(alert_id)
     paquete = almacen.paquetes.get(alert_id)
@@ -106,41 +183,65 @@ def detalle_alerta(alert_id: str) -> DetalleAlerta:
 
 
 @app.post("/alertas/{alert_id}/analizar", status_code=202, response_model=Alerta, responses=RESPUESTAS_ERROR)
+@atomico
 def analizar(alert_id: str, tareas: BackgroundTasks) -> Alerta:
     alerta = _alerta_o_404(alert_id)
     if orquestador is None:
         raise HTTPException(503, ("sin_credenciales", "Falta ANTHROPIC_API_KEY o DATABASE_URL en el entorno de la API"))
     if not orquestador.soporta(alerta):
         raise HTTPException(409, ("tipo_no_soportado", f"Todavía no hay agentes para alertas de tipo {alerta.tipo}"))
+    if alerta.estado == EstadoAlerta.propuesta and alerta.tipo == 'cliente_en_fuga':
+        almacen.cambiar_estado(alert_id, EstadoAlerta.error, 'reanalisis_solicitado')
     if alerta.estado not in (EstadoAlerta.nueva, EstadoAlerta.error):
         raise HTTPException(409, ("transicion_invalida", f"No se puede analizar una alerta en estado {alerta.estado}"))
+    if alerta.tipo == 'cliente_en_fuga' and fuente:
+        snapshot = fuente(almacen.fecha_simulada)
+        if alerta.cerrada_por_recompra:
+            raise HTTPException(409, ('episodio_cerrado', 'El cliente ya recompró'))
+        alerta.fecha_simulada = almacen.fecha_simulada
+        alerta.data_version = snapshot.version
     almacen.cambiar_estado(alert_id, EstadoAlerta.en_analisis, "orquestador")
-    tareas.add_task(orquestador.analizar, alert_id)
+    programar('analizar', alert_id, tareas)
     return alerta
 
 
 @app.post("/alertas/{alert_id}/decision", response_model=Alerta, responses=RESPUESTAS_ERROR)
+@atomico
 def decidir(alert_id: str, decision: DecisionHumana, tareas: BackgroundTasks) -> Alerta:
     _alerta_o_404(alert_id)
     paquete = almacen.paquetes.get(alert_id)
     if decision.accion_id and paquete and decision.accion_id not in {a.accion_id for a in paquete.alternativas}:
         raise HTTPException(409, ("accion_no_permitida", f"La acción {decision.accion_id} no está entre las alternativas"))
     reanudar = orquestador is not None and orquestador.en_pausa(alert_id)
+    alerta = almacen.alertas[alert_id]
+    if alerta.tipo == 'cliente_en_fuga' and decision.decision != 'rechazar' and not reanudar:
+        raise HTTPException(409, ('sin_pausa', 'El análisis debe terminar antes de decidir'))
     if reanudar:
         try:
             orquestador.validar_decision(alert_id, decision)
         except AccionNoPermitida as exc:
             raise HTTPException(409, ("accion_no_permitida", str(exc))) from exc
+    if decision.decision == 'editar' and alerta.tipo == 'cliente_en_fuga':
+        alternativa = next(a for a in paquete.alternativas if a.accion_id == decision.accion_id)
+        alternativa.parametros = decision.parametros
+        paquete.version_paquete += 1
+        almacen.registrar('propuesta_editada', alert_id, {'version_paquete': paquete.version_paquete,
+            'accion_id': decision.accion_id, 'parametros': decision.parametros, 'usuario': decision.usuario,
+            'impacto': 'no_cuantificado; nota/plazo no modifica condiciones comerciales'})
+        almacen.decisiones.append({'alert_id': alert_id, 'fecha_simulada': str(almacen.fecha_simulada),
+                                  **decision.model_dump(mode='json')})
+        return alerta
     try:
         alerta = almacen.decidir(alert_id, decision)
     except TransicionInvalida as exc:
         raise HTTPException(409, ("transicion_invalida", str(exc))) from exc
     if reanudar:
-        tareas.add_task(orquestador.reanudar, alert_id, decision)
+        programar('reanudar', alert_id, tareas, decision)
     return alerta
 
 
 @app.get("/bitacora", response_model=Bitacora)
+@atomico
 def bitacora(alert_id: str | None = None) -> Bitacora:
     eventos = [e for e in almacen.bitacora if alert_id is None or e.alert_id == alert_id]
     return Bitacora(integra=almacen.bitacora_integra(), eventos=eventos)
@@ -155,3 +256,26 @@ async def eventos() -> AsyncIterable[ServerSentEvent]:
             yield ServerSentEvent(event=evento, data=datos)
     finally:
         almacen.desuscribir(cola)
+
+
+@app.post('/alertas/{alert_id}/seguimientos', response_model=Seguimiento, status_code=201)
+@atomico
+def registrar_seguimiento(alert_id: str, entrada: SeguimientoEntrada):
+    alerta = _alerta_o_404(alert_id)
+    if alerta.tipo != 'cliente_en_fuga':
+        raise HTTPException(409, ('dominio_incorrecto', 'Este seguimiento pertenece al caso comercial'))
+    if entrada.fecha > almacen.fecha_simulada or entrada.fecha < alerta.fecha_simulada:
+        raise HTTPException(422, ('fecha_invalida', 'El seguimiento debe estar entre el corte de la alerta y el día simulado'))
+    seguimiento = Seguimiento(**entrada.model_dump(), seguimiento_id=uuid.uuid4().hex,
+                              alert_id=alert_id, registrado_en=datetime.now(timezone.utc))
+    almacen.seguimientos.setdefault(alert_id, []).append(seguimiento)
+    almacen.registrar('seguimiento_registrado', alert_id, seguimiento.model_dump(mode='json'))
+    return seguimiento
+
+
+@app.get('/alertas/{alert_id}/seguimientos', response_model=Seguimientos)
+@atomico
+def obtener_seguimiento(alert_id: str):
+    alerta = _alerta_o_404(alert_id)
+    observados = resultados(almacen, alert_id, fuente(almacen.fecha_simulada)) if fuente and alerta.tipo == 'cliente_en_fuga' else []
+    return Seguimientos(registros=almacen.seguimientos.get(alert_id, []), resultados=observados)

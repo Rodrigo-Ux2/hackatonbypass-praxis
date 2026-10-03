@@ -157,6 +157,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/alertas/{alert_id}/seguimientos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Obtener Seguimiento */
+        get: operations["obtener_seguimiento_alertas__alert_id__seguimientos_get"];
+        put?: never;
+        /** Registrar Seguimiento */
+        post: operations["registrar_seguimiento_alertas__alert_id__seguimientos_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -177,7 +195,7 @@ export interface components {
         Alerta: {
             /**
              * Version Schema
-             * @default 1.0
+             * @default 2.0
              */
             version_schema: string;
             /** Alert Id */
@@ -226,6 +244,20 @@ export interface components {
              * Format: date-time
              */
             creada_en: string;
+            /**
+             * Relacionadas
+             * @default []
+             */
+            relacionadas: string[];
+            /** Episodio */
+            episodio?: string | null;
+            /** Data Version */
+            data_version?: string | null;
+            /**
+             * Cerrada Por Recompra
+             * @default false
+             */
+            cerrada_por_recompra: boolean;
         };
         /** Alternativa */
         Alternativa: {
@@ -253,6 +285,21 @@ export interface components {
              * @default []
              */
             riesgos: string[];
+            /**
+             * Pasos
+             * @default []
+             */
+            pasos: components["schemas"]["PasoAccion"][];
+            /**
+             * Roles Permitidos
+             * @default []
+             */
+            roles_permitidos: string[];
+            /**
+             * Restricciones
+             * @default []
+             */
+            restricciones: string[];
         };
         /**
          * Bandeja
@@ -284,19 +331,29 @@ export interface components {
             confianza: components["schemas"]["Confianza"];
             /** Query Ids */
             query_ids: string[];
+            /**
+             * Estado
+             * @default hipotesis
+             */
+            estado: string;
         };
         /** Confianza */
         Confianza: {
             /** Valor */
-            valor: number;
+            valor?: number | null;
             nivel: components["schemas"]["NivelConfianza"];
             /** Motivo */
             motivo: string;
+            /**
+             * Naturaleza
+             * @default juicio_no_calibrado
+             */
+            naturaleza: string;
         };
         /** ConfianzaGlobal */
         ConfianzaGlobal: {
             /** Valor */
-            valor: number;
+            valor?: number | null;
             nivel: components["schemas"]["NivelConfianza"];
         };
         /** ConsultaRegistrada */
@@ -352,12 +409,14 @@ export interface components {
             usuario: string;
             /** Rol */
             rol: string;
+            /** Version Paquete */
+            version_paquete?: number | null;
         };
         /** DecisionPackage */
         DecisionPackage: {
             /**
              * Version Schema
-             * @default 1.0
+             * @default 2.0
              */
             version_schema: string;
             /** Alert Id */
@@ -400,6 +459,25 @@ export interface components {
              * Format: date-time
              */
             creado_en: string;
+            /**
+             * Evidencia Faltante
+             * @default []
+             */
+            evidencia_faltante: string[];
+            /**
+             * Alertas Relacionadas
+             * @default []
+             */
+            alertas_relacionadas: string[];
+            /** Fecha Corte */
+            fecha_corte?: string | null;
+            /** Data Version */
+            data_version?: string | null;
+            /**
+             * Policy Version
+             * @default kit-3
+             */
+            policy_version: string;
         };
         /** Decisor */
         Decisor: {
@@ -411,6 +489,24 @@ export interface components {
             cumple_politica: components["schemas"]["Probabilidad"];
             evidencia_suficiente: components["schemas"]["Probabilidad"];
             urgencia: components["schemas"]["Urgencia"];
+            /** Confidence */
+            confidence?: number | null;
+            /**
+             * Probabilidades
+             * @default {}
+             */
+            probabilidades: {
+                [key: string]: number;
+            };
+            /** Modelo */
+            modelo?: string | null;
+            /** Motivo Fallback */
+            motivo_fallback?: string | null;
+            /**
+             * Calibrado En Dominio
+             * @default false
+             */
+            calibrado_en_dominio: boolean;
         };
         /** DetalleAlerta */
         DetalleAlerta: {
@@ -499,20 +595,29 @@ export interface components {
         /** Impacto */
         Impacto: {
             /** Monto Cop */
-            monto_cop: number;
+            monto_cop?: number | null;
             tipo_impacto: components["schemas"]["TipoImpacto"];
             /** Formula Id */
             formula_id: string;
             /** Query Ids */
             query_ids: string[];
+            /** Horizonte Dias */
+            horizonte_dias?: number | null;
+            /**
+             * Supuestos
+             * @default []
+             */
+            supuestos: string[];
+            /** Exposicion Id */
+            exposicion_id?: string | null;
         };
         /** ImpactoEsperado */
         ImpactoEsperado: {
             /**
              * Monto Cop
-             * @description Lo calcula Python, nunca el modelo
+             * @description Nulo significa no cuantificado, nunca cero implícito
              */
-            monto_cop: number;
+            monto_cop?: number | null;
             /** Formula Id */
             formula_id: string;
             /**
@@ -522,6 +627,13 @@ export interface components {
             supuestos: string[];
             /** Query Ids */
             query_ids: string[];
+            /**
+             * Naturaleza
+             * @default escenario_condicional
+             */
+            naturaleza: string;
+            /** Horizonte Dias */
+            horizonte_dias?: number | null;
         };
         /** ListaAlertas */
         ListaAlertas: {
@@ -550,6 +662,22 @@ export interface components {
          * @enum {string}
          */
         NivelConfianza: "alta" | "media" | "baja";
+        /** PasoAccion */
+        PasoAccion: {
+            /** Paso Id */
+            paso_id: string;
+            /** Tipo */
+            tipo: string;
+            /** Descripcion */
+            descripcion: string;
+            /** Responsable */
+            responsable: string;
+            /**
+             * Depende De
+             * @default []
+             */
+            depende_de: string[];
+        };
         /** PoliticaAplicable */
         PoliticaAplicable: {
             /** Codigo */
@@ -565,6 +693,19 @@ export interface components {
              * @default false
              */
             marcado_sospechoso: boolean;
+            /**
+             * Version
+             * @default 3
+             */
+            version: string;
+            /**
+             * Vigente Desde
+             * Format: date
+             * @default 2026-01-01
+             */
+            vigente_desde: string;
+            /** Documento Hash */
+            documento_hash?: string | null;
         };
         /** PoliticaRef */
         PoliticaRef: {
@@ -620,11 +761,97 @@ export interface components {
             /** Alertas Creadas */
             alertas_creadas: string[];
         };
+        /** ResultadoHorizonte */
+        ResultadoHorizonte: {
+            /** Horizonte Dias */
+            horizonte_dias: number;
+            /**
+             * Fecha Horizonte
+             * Format: date
+             */
+            fecha_horizonte: string;
+            /**
+             * Estado
+             * @enum {string}
+             */
+            estado: "pendiente" | "observado";
+            /** Recompro */
+            recompro?: boolean | null;
+            /** Dias Hasta Recompra */
+            dias_hasta_recompra?: number | null;
+            /** Ventas Cop */
+            ventas_cop?: number | null;
+            /** Margen Cop */
+            margen_cop?: number | null;
+            /**
+             * Atribuible A Accion
+             * @default false
+             */
+            atribuible_a_accion: boolean;
+            /** Query Id */
+            query_id?: string | null;
+        };
         /**
          * ResultadoVerificacion
          * @enum {string}
          */
         ResultadoVerificacion: "ok" | "evidencia_insuficiente";
+        /** Seguimiento */
+        Seguimiento: {
+            /**
+             * Fecha
+             * Format: date
+             */
+            fecha: string;
+            /**
+             * Tipo
+             * @enum {string}
+             */
+            tipo: "contacto" | "observacion" | "resultado";
+            /** Nota */
+            nota: string;
+            /** Usuario */
+            usuario: string;
+            /** Seguimiento Id */
+            seguimiento_id: string;
+            /** Alert Id */
+            alert_id: string;
+            /**
+             * Registrado En
+             * Format: date-time
+             */
+            registrado_en: string;
+        };
+        /** SeguimientoEntrada */
+        SeguimientoEntrada: {
+            /**
+             * Fecha
+             * Format: date
+             */
+            fecha: string;
+            /**
+             * Tipo
+             * @enum {string}
+             */
+            tipo: "contacto" | "observacion" | "resultado";
+            /** Nota */
+            nota: string;
+            /** Usuario */
+            usuario: string;
+        };
+        /** Seguimientos */
+        Seguimientos: {
+            /**
+             * Registros
+             * @default []
+             */
+            registros: components["schemas"]["Seguimiento"][];
+            /**
+             * Resultados
+             * @default []
+             */
+            resultados: components["schemas"]["ResultadoHorizonte"][];
+        };
         /**
          * Severidad
          * @enum {string}
@@ -1069,6 +1296,72 @@ export interface operations {
                 };
                 content: {
                     "text/event-stream": unknown;
+                };
+            };
+        };
+    };
+    obtener_seguimiento_alertas__alert_id__seguimientos_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                alert_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Seguimientos"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    registrar_seguimiento_alertas__alert_id__seguimientos_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                alert_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SeguimientoEntrada"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Seguimiento"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

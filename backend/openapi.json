@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Centinela API",
-    "version": "0.1.0"
+    "version": "0.2.0"
   },
   "paths": {
     "/simulacion": {
@@ -531,6 +531,92 @@
           }
         }
       }
+    },
+    "/alertas/{alert_id}/seguimientos": {
+      "post": {
+        "summary": "Registrar Seguimiento",
+        "operationId": "registrar_seguimiento_alertas__alert_id__seguimientos_post",
+        "parameters": [
+          {
+            "name": "alert_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Alert Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SeguimientoEntrada"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Seguimiento"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "summary": "Obtener Seguimiento",
+        "operationId": "obtener_seguimiento_alertas__alert_id__seguimientos_get",
+        "parameters": [
+          {
+            "name": "alert_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Alert Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Seguimientos"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -567,7 +653,7 @@
           "version_schema": {
             "type": "string",
             "title": "Version Schema",
-            "default": "1.0"
+            "default": "2.0"
           },
           "alert_id": {
             "type": "string",
@@ -653,6 +739,41 @@
             "type": "string",
             "format": "date-time",
             "title": "Creada En"
+          },
+          "relacionadas": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Relacionadas",
+            "default": []
+          },
+          "episodio": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Episodio"
+          },
+          "data_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Version"
+          },
+          "cerrada_por_recompra": {
+            "type": "boolean",
+            "title": "Cerrada Por Recompra",
+            "default": false
           }
         },
         "type": "object",
@@ -710,6 +831,30 @@
             },
             "type": "array",
             "title": "Riesgos",
+            "default": []
+          },
+          "pasos": {
+            "items": {
+              "$ref": "#/components/schemas/PasoAccion"
+            },
+            "type": "array",
+            "title": "Pasos",
+            "default": []
+          },
+          "roles_permitidos": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Roles Permitidos",
+            "default": []
+          },
+          "restricciones": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Restricciones",
             "default": []
           }
         },
@@ -791,6 +936,11 @@
             "type": "array",
             "minItems": 1,
             "title": "Query Ids"
+          },
+          "estado": {
+            "type": "string",
+            "title": "Estado",
+            "default": "hipotesis"
           }
         },
         "type": "object",
@@ -804,9 +954,16 @@
       "Confianza": {
         "properties": {
           "valor": {
-            "type": "number",
-            "maximum": 1.0,
-            "minimum": 0.0,
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Valor"
           },
           "nivel": {
@@ -815,11 +972,15 @@
           "motivo": {
             "type": "string",
             "title": "Motivo"
+          },
+          "naturaleza": {
+            "type": "string",
+            "title": "Naturaleza",
+            "default": "juicio_no_calibrado"
           }
         },
         "type": "object",
         "required": [
-          "valor",
           "nivel",
           "motivo"
         ],
@@ -828,9 +989,16 @@
       "ConfianzaGlobal": {
         "properties": {
           "valor": {
-            "type": "number",
-            "maximum": 1.0,
-            "minimum": 0.0,
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Valor"
           },
           "nivel": {
@@ -839,7 +1007,6 @@
         },
         "type": "object",
         "required": [
-          "valor",
           "nivel"
         ],
         "title": "ConfianzaGlobal"
@@ -968,6 +1135,18 @@
             "type": "string",
             "minLength": 1,
             "title": "Rol"
+          },
+          "version_paquete": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version Paquete"
           }
         },
         "type": "object",
@@ -983,7 +1162,7 @@
           "version_schema": {
             "type": "string",
             "title": "Version Schema",
-            "default": "1.0"
+            "default": "2.0"
           },
           "alert_id": {
             "type": "string",
@@ -1068,6 +1247,50 @@
             "type": "string",
             "format": "date-time",
             "title": "Creado En"
+          },
+          "evidencia_faltante": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Evidencia Faltante",
+            "default": []
+          },
+          "alertas_relacionadas": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Alertas Relacionadas",
+            "default": []
+          },
+          "fecha_corte": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fecha Corte"
+          },
+          "data_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Version"
+          },
+          "policy_version": {
+            "type": "string",
+            "title": "Policy Version",
+            "default": "kit-3"
           }
         },
         "type": "object",
@@ -1108,6 +1331,54 @@
           },
           "urgencia": {
             "$ref": "#/components/schemas/Urgencia"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "probabilidades": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": "object",
+            "title": "Probabilidades",
+            "default": {}
+          },
+          "modelo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Modelo"
+          },
+          "motivo_fallback": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motivo Fallback"
+          },
+          "calibrado_en_dominio": {
+            "type": "boolean",
+            "title": "Calibrado En Dominio",
+            "default": false
           }
         },
         "type": "object",
@@ -1324,8 +1595,15 @@
       "Impacto": {
         "properties": {
           "monto_cop": {
-            "type": "integer",
-            "minimum": 0.0,
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Monto Cop"
           },
           "tipo_impacto": {
@@ -1342,11 +1620,40 @@
             "type": "array",
             "minItems": 1,
             "title": "Query Ids"
+          },
+          "horizonte_dias": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Horizonte Dias"
+          },
+          "supuestos": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Supuestos",
+            "default": []
+          },
+          "exposicion_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exposicion Id"
           }
         },
         "type": "object",
         "required": [
-          "monto_cop",
           "tipo_impacto",
           "formula_id",
           "query_ids"
@@ -1356,10 +1663,17 @@
       "ImpactoEsperado": {
         "properties": {
           "monto_cop": {
-            "type": "integer",
-            "minimum": 0.0,
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Monto Cop",
-            "description": "Lo calcula Python, nunca el modelo"
+            "description": "Nulo significa no cuantificado, nunca cero implícito"
           },
           "formula_id": {
             "type": "string",
@@ -1380,11 +1694,26 @@
             "type": "array",
             "minItems": 1,
             "title": "Query Ids"
+          },
+          "naturaleza": {
+            "type": "string",
+            "title": "Naturaleza",
+            "default": "escenario_condicional"
+          },
+          "horizonte_dias": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Horizonte Dias"
           }
         },
         "type": "object",
         "required": [
-          "monto_cop",
           "formula_id",
           "query_ids"
         ],
@@ -1470,6 +1799,42 @@
         ],
         "title": "NivelConfianza"
       },
+      "PasoAccion": {
+        "properties": {
+          "paso_id": {
+            "type": "string",
+            "title": "Paso Id"
+          },
+          "tipo": {
+            "type": "string",
+            "title": "Tipo"
+          },
+          "descripcion": {
+            "type": "string",
+            "title": "Descripcion"
+          },
+          "responsable": {
+            "type": "string",
+            "title": "Responsable"
+          },
+          "depende_de": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Depende De",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "paso_id",
+          "tipo",
+          "descripcion",
+          "responsable"
+        ],
+        "title": "PasoAccion"
+      },
       "PoliticaAplicable": {
         "properties": {
           "codigo": {
@@ -1492,6 +1857,28 @@
             "type": "boolean",
             "title": "Marcado Sospechoso",
             "default": false
+          },
+          "version": {
+            "type": "string",
+            "title": "Version",
+            "default": "3"
+          },
+          "vigente_desde": {
+            "type": "string",
+            "format": "date",
+            "title": "Vigente Desde",
+            "default": "2026-01-01"
+          },
+          "documento_hash": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Documento Hash"
           }
         },
         "type": "object",
@@ -1629,6 +2016,94 @@
         ],
         "title": "ResultadoAvance"
       },
+      "ResultadoHorizonte": {
+        "properties": {
+          "horizonte_dias": {
+            "type": "integer",
+            "title": "Horizonte Dias"
+          },
+          "fecha_horizonte": {
+            "type": "string",
+            "format": "date",
+            "title": "Fecha Horizonte"
+          },
+          "estado": {
+            "type": "string",
+            "enum": [
+              "pendiente",
+              "observado"
+            ],
+            "title": "Estado"
+          },
+          "recompro": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recompro"
+          },
+          "dias_hasta_recompra": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dias Hasta Recompra"
+          },
+          "ventas_cop": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ventas Cop"
+          },
+          "margen_cop": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margen Cop"
+          },
+          "atribuible_a_accion": {
+            "type": "boolean",
+            "title": "Atribuible A Accion",
+            "default": false
+          },
+          "query_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Query Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "horizonte_dias",
+          "fecha_horizonte",
+          "estado"
+        ],
+        "title": "ResultadoHorizonte"
+      },
       "ResultadoVerificacion": {
         "type": "string",
         "enum": [
@@ -1636,6 +2111,120 @@
           "evidencia_insuficiente"
         ],
         "title": "ResultadoVerificacion"
+      },
+      "Seguimiento": {
+        "properties": {
+          "fecha": {
+            "type": "string",
+            "format": "date",
+            "title": "Fecha"
+          },
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "contacto",
+              "observacion",
+              "resultado"
+            ],
+            "title": "Tipo"
+          },
+          "nota": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 10,
+            "title": "Nota"
+          },
+          "usuario": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Usuario"
+          },
+          "seguimiento_id": {
+            "type": "string",
+            "title": "Seguimiento Id"
+          },
+          "alert_id": {
+            "type": "string",
+            "title": "Alert Id"
+          },
+          "registrado_en": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Registrado En"
+          }
+        },
+        "type": "object",
+        "required": [
+          "fecha",
+          "tipo",
+          "nota",
+          "usuario",
+          "seguimiento_id",
+          "alert_id",
+          "registrado_en"
+        ],
+        "title": "Seguimiento"
+      },
+      "SeguimientoEntrada": {
+        "properties": {
+          "fecha": {
+            "type": "string",
+            "format": "date",
+            "title": "Fecha"
+          },
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "contacto",
+              "observacion",
+              "resultado"
+            ],
+            "title": "Tipo"
+          },
+          "nota": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 10,
+            "title": "Nota"
+          },
+          "usuario": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Usuario"
+          }
+        },
+        "type": "object",
+        "required": [
+          "fecha",
+          "tipo",
+          "nota",
+          "usuario"
+        ],
+        "title": "SeguimientoEntrada"
+      },
+      "Seguimientos": {
+        "properties": {
+          "registros": {
+            "items": {
+              "$ref": "#/components/schemas/Seguimiento"
+            },
+            "type": "array",
+            "title": "Registros",
+            "default": []
+          },
+          "resultados": {
+            "items": {
+              "$ref": "#/components/schemas/ResultadoHorizonte"
+            },
+            "type": "array",
+            "title": "Resultados",
+            "default": []
+          }
+        },
+        "type": "object",
+        "title": "Seguimientos"
       },
       "Severidad": {
         "type": "string",

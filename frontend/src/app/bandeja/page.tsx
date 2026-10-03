@@ -10,8 +10,13 @@ export default async function MemorandoDelDia() {
     api<ListaAlertas>("/alertas?bandeja=bandeja"),
     api<EstadoSimulacion>("/simulacion"),
   ]);
-  const pendientes = lista.alertas.filter((a) => porDecidir(a.estado));
-  const enRiesgo = pendientes.reduce((total, a) => total + a.impacto.monto_cop, 0);
+  const pendientes = lista.alertas.filter((a) => porDecidir(a.estado) && !a.cerrada_por_recompra);
+  const exposiciones = new Map<string, number>();
+  pendientes.forEach((a) => {
+    const clave = a.impacto.exposicion_id ?? a.alert_id;
+    exposiciones.set(clave, Math.max(exposiciones.get(clave) ?? 0, a.impacto.monto_cop ?? 0));
+  });
+  const enRiesgo = [...exposiciones.values()].reduce((total, monto) => total + monto, 0);
   const claves = pendientes.slice(0, 3);
 
   return (

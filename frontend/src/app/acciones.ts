@@ -31,3 +31,13 @@ export async function decidir(alertId: string, decision: DecisionHumana): Promis
 export async function analizar(alertId: string): Promise<ResultadoAccion> {
   return ejecutar(() => api(`/alertas/${encodeURIComponent(alertId)}/analizar`, { method: "POST" }));
 }
+
+export async function evaluarDia(): Promise<ResultadoAccion> {
+  return ejecutar(() => api('/simulacion/evaluar', { method: 'POST' }));
+}
+
+export async function registrarSeguimiento(alertId: string, fecha: string, nota: string): Promise<ResultadoAccion> {
+  return ejecutar(() => api(`/alertas/${encodeURIComponent(alertId)}/seguimientos`, {
+    method: 'POST', body: JSON.stringify({ fecha, nota, tipo: 'contacto', usuario: 'gerencia.general' }),
+  }));
+}

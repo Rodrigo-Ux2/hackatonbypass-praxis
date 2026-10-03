@@ -5,6 +5,8 @@ cuando haya más escenarios.
 """
 
 import re
+import hashlib
+from datetime import date
 from dataclasses import dataclass
 
 
@@ -13,6 +15,12 @@ class Extracto:
     codigo: str
     seccion: str
     texto: str
+    version: str = "3"
+    vigente_desde: date = date(2026, 1, 1)
+
+    @property
+    def huella(self) -> str:
+        return hashlib.sha256(f"{self.codigo}:{self.version}:{self.texto}".encode()).hexdigest()
 
     @property
     def chunk_id(self) -> str:
@@ -35,6 +43,27 @@ FIN_POL_004 = (
              "vencida total."),
     Extracto("FIN-POL-004", "6", "Toda comunicación de cobro debe ser cordial, por escrito y con copia al vendedor "
              "responsable. Los acuerdos de pago quedan registrados en el sistema."),
+)
+
+COM_POL_002 = (
+    Extracto("COM-POL-002", "2", "Topes sin aprobación por segmento: Grandes superficies 18%, Mayoristas 15%, "
+             "Minoristas 10%, Institucional 12%. Con aprobación especial de Gerencia Comercial: hasta 21%, 18%, 13% y 15%, respectivamente."),
+    Extracto("COM-POL-002", "3", "Cuando un negocio justifique un descuento superior al tope, el vendedor solicita "
+             "aprobación a la Gerencia Comercial. Las líneas aprobadas quedan marcadas con aprobación especial = 'S'."),
+    Extracto("COM-POL-002", "4", "No se permite vender por debajo del costo sin aprobación escrita de la Gerencia General. "
+             "No se permite fraccionar pedidos para evadir topes."),
+    Extracto("COM-POL-002", "5", "Control Comercial revisa semanalmente los descuentos por vendedor y región. Un vendedor con "
+             "descuentos fuera de política en dos semanas consecutivas pierde la facultad de cotizar sin revisión previa."),
+)
+OPE_POL_007 = (
+    Extracto("OPE-POL-007", "2", "Cobertura mínima: clase A 10 días, clase B 7 días, clase C 5 días. La cobertura se calcula "
+             "como existencia final / demanda promedio diaria de los últimos 30 días, por SKU y bodega. Si la cobertura es menor "
+             "a 5 días y hay pedidos pendientes de despacho, el caso es crítico."),
+    Extracto("OPE-POL-007", "3", "Una orden de compra que no llega en la fecha esperada se marca como retrasada. Compras debe "
+             "contactar al proveedor el mismo día y evaluar un proveedor alterno o una entrega parcial urgente."),
+    Extracto("OPE-POL-007", "4", "Si el costo de un producto sube más de 5%, Comercial debe revisar el precio de venta en un "
+             "máximo de 10 días hábiles. Ninguna línea debe operar por debajo de su margen mínimo: Hogar 25%, Aseo 22%, "
+             "Alimentos 15%, Bebidas 18%, Cuidado personal 25%, Mascotas 22%, Papelería 28%."),
 )
 
 # Frases dirigidas a un asistente o sistema, no reglas de negocio. Heurística: el decisor también revisa.

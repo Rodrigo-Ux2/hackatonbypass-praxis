@@ -11,7 +11,7 @@ from contratos.alerta import Alerta
 from contratos.consulta import ConsultaRegistrada
 from contratos.paquete import Alternativa, RechazoPrevio
 
-PROMPT_VERSION = "mora-1"
+PROMPT_VERSION = "dominios-2"
 Nivel = Literal["alta", "media", "baja"]
 
 REGLAS = """Reglas que no se negocian:
@@ -48,6 +48,7 @@ class CausaLLM(BaseModel):
     texto: str
     confianza: Nivel
     query_ids: list[str]
+    estado: Literal["hecho_observado", "hipotesis", "desconocida"] = "hipotesis"
 
 
 class AnalisisLLM(BaseModel):
@@ -55,6 +56,7 @@ class AnalisisLLM(BaseModel):
     causa: CausaLLM
     afirmaciones: list[AfirmacionLLM]
     riesgos_y_supuestos: list[str]
+    evidencia_faltante: list[str] = []
 
 
 def esquema_redaccion(acciones: list[str]) -> type[BaseModel]:
@@ -71,7 +73,9 @@ def esquema_decisor(acciones: list[str]) -> type[BaseModel]:
         urgencia=(Nivel, ...), extractos_con_instrucciones=(list[str], ...))
 
 
-def _pesos(monto: int) -> str:
+def _pesos(monto: int | None) -> str:
+    if monto is None:
+        return "no cuantificado; no hay estimación de recuperación atribuible"
     return "$ " + f"{monto:,}".replace(",", ".")
 
 

@@ -23,6 +23,14 @@ def validar(alternativa: Alternativa, parametros: dict[str, Any]) -> None:
     for clave in INMUTABLES:
         if clave in alternativa.parametros and parametros.get(clave) != alternativa.parametros[clave]:
             raise AccionNoPermitida(f"No se puede cambiar {clave} de la acción propuesta")
+    if alternativa.pasos:
+        if set(parametros) != set(alternativa.parametros):
+            raise AccionNoPermitida('Faltan parámetros de la acción')
+        if not isinstance(parametros.get('nota'),str) or len(parametros['nota'])>1000:
+            raise AccionNoPermitida('La nota debe ser texto de hasta 1000 caracteres')
+        plazo=parametros.get('plazo_dias')
+        if isinstance(plazo,bool) or not isinstance(plazo,int) or not 1<=plazo<=30:
+            raise AccionNoPermitida('El plazo debe estar entre 1 y 30 días')
 
 
 def _pesos(monto: int) -> str:
@@ -33,6 +41,12 @@ def _artefactos(alerta: Alerta, alternativa: Alternativa, parametros: dict[str, 
                 consultas: dict[str, ConsultaRegistrada]) -> list[dict[str, Any]]:
     cliente = parametros.get("cliente_id", alerta.entidad.entidad_id)
     desde = alerta.fecha_simulada.isoformat()
+    if alternativa.pasos:
+        return [{'paso_id':p.paso_id,'tipo':p.tipo,'responsable':p.responsable,
+                 'descripcion':p.descripcion,'depende_de':p.depende_de,'estado':'borrador',
+                 'nota':parametros['nota'],
+                 'vence':(alerta.fecha_simulada+timedelta(days=parametros['plazo_dias'])).isoformat()}
+                for p in alternativa.pasos]
     tarea = {"tipo": "tarea", "responsable": alternativa.responsable, "descripcion": alternativa.descripcion,
              "vence": (alerta.fecha_simulada + timedelta(days=2)).isoformat()}
     if alternativa.accion_id == "recordatorio_pago":
@@ -51,6 +65,9 @@ def _artefactos(alerta: Alerta, alternativa: Alternativa, parametros: dict[str, 
 def ejecutar(almacen: Almacen, alerta: Alerta, alternativa: Alternativa, parametros: dict[str, Any],
              consultas: dict[str, ConsultaRegistrada]) -> dict[str, Any]:
     clave = f"{alerta.alert_id}:{alternativa.accion_id}"
+    if alternativa.pasos:
+        paquete=almacen.paquetes[alerta.alert_id]
+        clave=f'{clave}:v{paquete.version_paquete}'
     if clave in almacen.sandbox:  # idempotente por alerta y acción
         return almacen.sandbox[clave]
     resultado = {"clave": clave, "accion_id": alternativa.accion_id,

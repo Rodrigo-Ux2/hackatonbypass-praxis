@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 
 import { AnalisisAgentes } from "@/componentes/analisis-agentes";
 import { Anexo } from "@/componentes/anexo";
+import { SeguimientoCliente } from "@/componentes/seguimiento-cliente";
+import type { components } from "@/lib/api-tipos";
 import { Dictamen } from "@/componentes/dictamen";
 import { Estado, MarcaAnexo, Severidad } from "@/componentes/etiquetas";
 import { Sello } from "@/componentes/sello";
@@ -28,6 +30,9 @@ async function cargar(id: string): Promise<DetalleAlerta> {
 export default async function Expediente({ params }: PageProps<"/bandeja/[id]">) {
   const { id } = await params;
   const { alerta, paquete, consultas } = await cargar(id);
+  const comercial = alerta.tipo === "cliente_en_fuga";
+  const seguimiento = comercial ? await api<components["schemas"]["Seguimientos"]>(`/alertas/${encodeURIComponent(id)}/seguimientos`) : null;
+  const reloj = comercial ? await api<components["schemas"]["EstadoSimulacion"]>("/simulacion") : null;
   const letras = letrasAnexo(consultas.map((c) => c.query_id));
   const letra = (queryId: string) => letras.get(queryId);
   const decision = [...alerta.historial_estados].reverse().find((c) => c.estado === "aprobada" || c.estado === "rechazada");
@@ -73,6 +78,15 @@ export default async function Expediente({ params }: PageProps<"/bandeja/[id]">)
         </p>
       </header>
 
+      {alerta.cerrada_por_recompra && <p className="mt-4 rounded-doc border border-linea p-3">Recompra observada. Este episodio comercial está cerrado; los casos relacionados conservan su propio estado.</p>}
+      {(alerta.relacionadas?.length ?? 0) > 0 && <section className="mt-6">
+        <h2 className="font-semibold">Expedientes relacionados</h2>
+        <p className="text-[14px] text-tinta-2">Comparten contexto; cada caso mantiene su diagnóstico y decisión.</p>
+        <ul>{alerta.relacionadas?.map((rel) => <li key={rel}><Link className="underline" href={`/bandeja/${rel}`}>{rel}</Link></li>)}</ul>
+      </section>}
+      {alerta.impacto.horizonte_dias && <p className="mt-3 text-[14px] text-tinta-2">
+        Referencia a {alerta.impacto.horizonte_dias} días. {alerta.impacto.supuestos?.join(" ")}
+      </p>}
       {decision && (
         <div className="mt-8">
           <Sello aprobado={decision.estado === "aprobada"} actor={decision.actor} en={decision.en} />
@@ -87,7 +101,7 @@ export default async function Expediente({ params }: PageProps<"/bandeja/[id]">)
             <p className="mt-2 text-[16px]">{paquete.que_paso}</p>
           </section>
           <section>
-            <h2 className="text-[15px] font-semibold tracking-[0.04em] text-tinta-3 uppercase">Causa probable</h2>
+            <h2 className="text-[15px] font-semibold tracking-[0.04em] text-tinta-3 uppercase">{paquete.causa.estado === "desconocida" ? "Causa por confirmar" : "Hipótesis sobre la causa"}</h2>
             <p className="mt-2 text-[16px]">
               {paquete.causa.texto}
               {paquete.causa.query_ids.map((q) => (
@@ -111,6 +125,16 @@ export default async function Expediente({ params }: PageProps<"/bandeja/[id]">)
                 ` · sin verificar: ${paquete.verificacion.cifras_no_verificadas.join(", ")}`}
             </p>
           </section>
+          {(paquete.evidencia_faltante?.length ?? 0) > 0 && <section>
+            <h2 className="font-semibold">Qué falta confirmar</h2>
+            <ul className="mt-2 list-disc pl-5">{paquete.evidencia_faltante?.map((e) => <li key={e}>{e}</li>)}</ul>
+          </section>}
+          {paquete.recomendacion.decisor && <section className="text-[14px] text-tinta-2">
+            Revisión de la propuesta: {paquete.recomendacion.decisor.proveedor === "jev" ? "Jev" : "Proveedor alternativo"}.
+            {paquete.recomendacion.discrepancia && " Hay discrepancias; revise las alternativas y la evidencia."}
+            {paquete.recomendacion.decisor.motivo_fallback && " Jev no estuvo disponible en esta revisión."}
+            {" La valoración no es una probabilidad de recuperación del cliente."}
+          </section>}
           {paquete.politica_aplicable.length > 0 && (
             <section>
               <h2 className="text-[15px] font-semibold tracking-[0.04em] text-tinta-3 uppercase">Política aplicable</h2>
@@ -170,8 +194,10 @@ export default async function Expediente({ params }: PageProps<"/bandeja/[id]">)
         </section>
       )}
 
-      {paquete && alerta.estado === "propuesta" && (
+      {paquete && alerta.estado === "propuesta" && !alerta.cerrada_por_recompra && (
         <Dictamen
+          key={`${alerta.alert_id}:${paquete.version_paquete}`}
+          version={paquete.version_paquete}
           alertId={alerta.alert_id}
           alternativas={paquete.alternativas}
           recomendada={paquete.recomendacion.estratega_accion_id}
@@ -179,6 +205,10 @@ export default async function Expediente({ params }: PageProps<"/bandeja/[id]">)
         />
       )}
 
+      {comercial && paquete && alerta.estado === "propuesta" && !alerta.cerrada_por_recompra && (
+        <AnalisisAgentes alertId={alerta.alert_id} estado="nueva" apiUrl={process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000"} />
+      )}
+      {seguimiento && reloj && <SeguimientoCliente alertId={alerta.alert_id} fecha={reloj.fecha_simulada} datos={seguimiento} />}
       <section aria-labelledby="anexos-titulo" className="mt-12">
         <h2 id="anexos-titulo" className="text-[20px] font-semibold tracking-[-0.01em]">
           Anexos: cómo llegué aquí

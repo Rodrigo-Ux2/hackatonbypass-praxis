@@ -8,7 +8,8 @@ import psycopg
 
 from agentes.acciones import alternativas_mora
 from agentes.consultas import consultas_mora
-from agentes.politicas import FIN_POL_004, Extracto
+from agentes.politicas import FIN_POL_004, COM_POL_002, OPE_POL_007, Extracto
+from agentes.retencion import alternativas_retencion
 from contratos.alerta import Alerta, TipoAlerta
 from contratos.consulta import ConsultaRegistrada
 from contratos.paquete import Alternativa
@@ -24,6 +25,16 @@ class Escenario:
 
 
 ESCENARIOS: dict[TipoAlerta, Escenario] = {
+    TipoAlerta.cliente_en_fuga: Escenario(
+        tipo=TipoAlerta.cliente_en_fuga,
+        contexto=("Caso comercial independiente: interrupción de recompra, no abandono confirmado. "
+                  "La mora tiene su propio expediente. Investiga relaciones sin asumir causalidad. "
+                  "No hay CRM, motivo de salida ni evidencia causal: etiqueta la causa como hipótesis o desconocida. "
+                  "Una aprobación no demuestra éxito; una exposición no es recuperación garantizada."),
+        politicas=(*FIN_POL_004, *COM_POL_002, *OPE_POL_007),
+        consultas=lambda conexion, alerta: [],  # EvidenciaCliente proporciona métricas y herramientas al corte.
+        alternativas=alternativas_retencion,
+    ),
     TipoAlerta.mora_creciente: Escenario(
         tipo=TipoAlerta.mora_creciente,
         contexto=("Un cliente paga cada vez más tarde frente a su propio histórico. Interesa si el deterioro es "

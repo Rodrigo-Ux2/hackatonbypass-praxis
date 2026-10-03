@@ -16,29 +16,39 @@ export function Dictamen({
   alternativas,
   recomendada,
   letras,
+  version,
 }: {
   alertId: string;
   alternativas: Alternativa[];
   recomendada: string;
   letras: Record<string, string>;
+  version: number;
 }) {
   const [accion, setAccion] = useState(recomendada);
   const [rechazando, setRechazando] = useState(false);
   const [motivo, setMotivo] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [editando, setEditando] = useState(false);
+  const [nota, setNota] = useState("");
+  const [plazo, setPlazo] = useState(2);
   const [pendiente, iniciar] = useTransition();
   // ponytail: usuario fijo hasta que Plataforma agregue roles; la API ya exige usuario y rol.
   const firmante = { usuario: "gerencia.general", rol: "gerencia" };
 
-  const enviar = (decision: "aprobar" | "rechazar") =>
+  const enviar = (decision: "aprobar" | "rechazar" | "editar") =>
     iniciar(async () => {
       const resultado = await decidir(
         alertId,
-        decision === "aprobar"
-          ? { decision, accion_id: accion, ...firmante }
-          : { decision, motivo: motivo.trim(), ...firmante },
+        decision === "rechazar"
+          ? { decision, motivo: motivo.trim(), version_paquete: version, ...firmante }
+          : { decision, accion_id: accion, version_paquete: version, ...firmante,
+              ...(decision === "editar" ? { parametros: {
+                ...alternativas.find((a) => a.accion_id === accion)?.parametros, nota, plazo_dias: plazo,
+              } } : {}),
+            },
       );
       setError(resultado.ok ? null : resultado.mensaje);
+      if (resultado.ok) setEditando(false);
     });
 
   const motivoValido = motivo.trim().length >= MOTIVO_MINIMO;
@@ -74,6 +84,13 @@ export function Dictamen({
                 <span className="mt-1 block text-[14px] text-tinta-3">
                   {alt.responsable} · {alt.permitida_por}
                 </span>
+                <span className="mt-2 block text-[14px] text-tinta-2">
+                  {(alt.pasos ?? []).map((paso) => (
+                    <span key={paso.paso_id} className="block">{paso.responsable}: {paso.descripcion}</span>
+                  ))}
+                  {(alt.restricciones ?? []).map((r) => <span className="block" key={r}>{r}</span>)}
+                  {alt.riesgos.map((r) => <span className="block" key={r}>Riesgo: {r}</span>)}
+                </span>
               </span>
               <span className="col-start-2 sm:col-start-3 sm:row-start-1 sm:text-right">
                 <span className="cifra text-[16px] font-semibold text-tinta">
@@ -88,6 +105,21 @@ export function Dictamen({
             </label>
           ))}
         </div>
+
+        {editando && <div className="mt-5 space-y-3">
+          <p className="text-[14px] text-tinta-2">Guardar crea una nueva versión. Revísela y apruébela después.</p>
+          <label className="block">Indicaciones para el responsable
+            <textarea value={nota} maxLength={1000} onChange={(e) => setNota(e.target.value)}
+              className="mt-1 block w-full rounded-doc border border-linea p-2" rows={3} />
+          </label>
+          <label className="block">Plazo de seguimiento en días
+            <input type="number" min={1} max={30} value={plazo} onChange={(e) => setPlazo(Number(e.target.value))}
+              className="ml-3 w-20 rounded-doc border border-linea p-2" />
+          </label>
+          <button type="button" disabled={!Number.isInteger(plazo) || plazo < 1 || plazo > 30}
+            onClick={() => enviar("editar")} className="min-h-11 rounded-doc border px-4">Guardar nueva versión</button>
+          <button type="button" onClick={() => setEditando(false)} className="min-h-11 px-4 underline">Cancelar edición</button>
+        </div>}
 
         {rechazando && (
           <div className="mt-5">
@@ -117,11 +149,17 @@ export function Dictamen({
             <>
               <button
                 type="button"
+                disabled={editando}
                 onClick={() => enviar("aprobar")}
                 className="min-h-11 rounded-doc bg-sello px-6 text-[16px] font-semibold text-papel transition-transform duration-150 ease-[var(--ease-salida)] hover:bg-[#4a2270] active:scale-[0.98] disabled:opacity-60"
               >
                 {pendiente ? "Registrando…" : "Aprobar y sellar"}
               </button>
+              {(alternativas.find((a) => a.accion_id === accion)?.pasos?.length ?? 0) > 0 && (
+                <button type="button" onClick={() => setEditando(true)} className="min-h-11 rounded-doc border px-5">
+                  Editar propuesta
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => setRechazando(true)}
