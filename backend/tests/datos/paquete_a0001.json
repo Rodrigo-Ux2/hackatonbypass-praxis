@@ -1,0 +1,143 @@
+{
+ "version_schema": "1.0",
+ "alert_id": "A-0001",
+ "version_paquete": 1,
+ "resumen": "C0496 paga cada vez más tarde: de 29,8 a 65,9 días, y sigue comprando con el saldo sobre su cupo.",
+ "que_paso": "Desde abril de 2026 los días de pago del cliente subieron mes a mes. Hoy tiene un saldo vencido que es el 14,1% de toda la cartera vencida y su factura más atrasada lleva 34 días vencida.",
+ "causa": {
+  "texto": "Deterioro progresivo del comportamiento de pago, no un atraso puntual: el aumento es sostenido mes a mes y el cliente mantiene compras.",
+  "confianza": {
+   "valor": 0.85,
+   "nivel": "alta",
+   "motivo": "Cuatro meses consecutivos de aumento"
+  },
+  "query_ids": [
+   "Q-0001",
+   "Q-0003"
+  ]
+ },
+ "afirmaciones": [
+  {
+   "texto": "Entre octubre y marzo pagaba en promedio a 29,8 días; en julio, a 65,9 días.",
+   "valores": [
+    29.8,
+    65.9
+   ],
+   "query_id": "Q-0001"
+  },
+  {
+   "texto": "Su saldo vencido es el 14,1% del vencido total de la empresa.",
+   "valores": [
+    14.1
+   ],
+   "query_id": "Q-0003"
+  },
+  {
+   "texto": "El saldo abierto de 89.461.493 supera el cupo de 79.000.000.",
+   "valores": [
+    89461493,
+    79000000
+   ],
+   "query_id": "Q-0003"
+  }
+ ],
+ "politica_aplicable": [
+  {
+   "codigo": "FIN-POL-004",
+   "seccion": "4",
+   "chunk_id": "FIN-POL-004#4",
+   "extracto": "31 a 60 días vencido: Pedidos nuevos solo de contado. Responsable: Jefe de cartera.",
+   "marcado_sospechoso": false
+  },
+  {
+   "codigo": "FIN-POL-004",
+   "seccion": "5",
+   "chunk_id": "FIN-POL-004#5",
+   "extracto": "Se considera señal de alerta que un cliente aumente su tiempo promedio de pago en más de 50% frente a su histórico, aunque aún no supere el plazo, o que concentre más del 10% de la cartera vencida total.",
+   "marcado_sospechoso": false
+  }
+ ],
+ "alternativas": [
+  {
+   "accion_id": "pedidos_solo_contado",
+   "descripcion": "Pasar los pedidos nuevos de C0496 a contado hasta normalizar la cartera.",
+   "parametros": {
+    "cliente_id": "C0496"
+   },
+   "impacto_esperado": {
+    "monto_cop": 13929947,
+    "formula_id": "saldo_tramo_31_60",
+    "supuestos": [
+     "Monto del tramo según la antigüedad de facturas abiertas al día simulado"
+    ],
+    "query_ids": [
+     "Q-0002"
+    ]
+   },
+   "permitida_por": "FIN-POL-004 sección 4, tramo 31 a 60 días",
+   "responsable": "Jefe de cartera",
+   "riesgos": []
+  },
+  {
+   "accion_id": "llamada_acuerdo_pago",
+   "descripcion": "Llamar al cliente, acordar un plan de pago y alertar al vendedor.",
+   "parametros": {
+    "cliente_id": "C0496"
+   },
+   "impacto_esperado": {
+    "monto_cop": 17966411,
+    "formula_id": "saldo_tramo_16_30",
+    "supuestos": [
+     "Monto del tramo según la antigüedad de facturas abiertas al día simulado"
+    ],
+    "query_ids": [
+     "Q-0002"
+    ]
+   },
+   "permitida_por": "FIN-POL-004 sección 4, tramo 16 a 30 días",
+   "responsable": "Analista de cartera y vendedor",
+   "riesgos": []
+  },
+  {
+   "accion_id": "recordatorio_pago",
+   "descripcion": "Enviar recordatorio de pago por escrito con copia al vendedor.",
+   "parametros": {
+    "cliente_id": "C0496"
+   },
+   "impacto_esperado": {
+    "monto_cop": 16751386,
+    "formula_id": "saldo_tramo_1_15",
+    "supuestos": [
+     "Monto del tramo según la antigüedad de facturas abiertas al día simulado"
+    ],
+    "query_ids": [
+     "Q-0002"
+    ]
+   },
+   "permitida_por": "FIN-POL-004 secciones 4 y 6",
+   "responsable": "Analista de cartera",
+   "riesgos": []
+  }
+ ],
+ "recomendacion": {
+  "estratega_accion_id": "pedidos_solo_contado",
+  "decisor": null,
+  "discrepancia": false,
+  "confianza_global": {
+   "valor": 0.85,
+   "nivel": "alta"
+  }
+ },
+ "riesgos_y_supuestos": [
+  "Los meses de agosto y septiembre aún tienen facturas sin pagar, por eso no entran en la tendencia",
+  "Pasar a contado puede reducir las compras del cliente"
+ ],
+ "memoria_aplicada": [],
+ "verificacion": {
+  "cifras_verificadas": 6,
+  "cifras_no_verificadas": [],
+  "resultado": "ok"
+ },
+ "trazas": null,
+ "creado_en": "2026-10-02T12:00:00+00:00"
+}

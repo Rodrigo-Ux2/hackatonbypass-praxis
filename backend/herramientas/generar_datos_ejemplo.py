@@ -15,6 +15,7 @@ import duckdb
 
 KIT = Path(os.environ.get("KIT_DIR", "../data/Kit_Equipos")) / "datos" / "csv"
 OUT = Path(__file__).resolve().parents[1] / "plataforma" / "datos_ejemplo.json"
+PAQUETE_PRUEBA = Path(__file__).resolve().parents[1] / "tests" / "datos" / "paquete_a0001.json"
 CORTE = "2026-09-30"
 C = f"DATE '{CORTE}'"
 NOW = datetime(2026, 10, 2, 12, 0, tzinfo=timezone.utc).isoformat()
@@ -111,7 +112,7 @@ alertas.append(alerta(
     ],
     evidence_refs=[q_tend, q_age, q_exp],
     politica_refs=[{"codigo": "FIN-POL-004", "seccion": "4"}, {"codigo": "FIN-POL-004", "seccion": "5"}],
-    detector={"detector_id": "mora_tendencia", "detector_version": "ejemplo-0"}, estado="propuesta"))
+    detector={"detector_id": "mora_tendencia", "detector_version": "ejemplo-0"}, estado="nueva"))
 
 alt = lambda aid, desc, tramo, regla, resp: {
     "accion_id": aid, "descripcion": desc, "parametros": {"cliente_id": "C0496"},
@@ -304,7 +305,9 @@ alertas.append(alerta(
     detector={"detector_id": "cartera_vencida", "detector_version": "ejemplo-0"}, estado="nueva"))
 
 json.dump({"aviso": "Datos de ejemplo generados con consultas reales sobre el dataset del kit al 2026-09-30. Los detectores reales los reemplazan.",
-           "fecha_corte": CORTE, "alertas": alertas, "paquetes": paquetes, "consultas": list(consultas.values())},
+           "fecha_corte": CORTE, "alertas": alertas, "paquetes": [], "consultas": list(consultas.values())},
           open(OUT, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+PAQUETE_PRUEBA.parent.mkdir(parents=True, exist_ok=True)
+json.dump(paquetes[0], open(PAQUETE_PRUEBA, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 for a in alertas:
     print(a["alert_id"], a["tipo"], a["impacto"]["monto_cop"], "|", a["titulo"])

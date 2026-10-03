@@ -81,7 +81,7 @@ TRANSICIONES: dict[EstadoAlerta, frozenset[EstadoAlerta]] = {
     E.rechazada: frozenset(),
     E.resuelta: frozenset(),
     E.sin_resolver: frozenset(),
-    E.error: frozenset(),
+    E.error: frozenset({E.en_analisis}),
 }
 
 
