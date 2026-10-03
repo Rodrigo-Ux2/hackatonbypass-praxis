@@ -10,6 +10,7 @@ Esta es la entrada para entender el proyecto tal como está implementado. Centin
 | Preparar datos, ejecutar y verificar | [Operación y validación](operacion-y-validacion.md) |
 | Conocer el caso comercial de churn | [Escenario churn](escenarios/churn/README.md) |
 | Conocer el caso financiero de mora creciente | [Escenario mora](escenarios/mora/README.md) |
+| Simular el precio ante un alza de costo del proveedor | [Escenario pricing](escenarios/pricing/README.md) |
 | Agregar un caso al registro de agentes | [Guía para agregar un escenario](guia-agregar-escenario.md) |
 
 ## Documentos de referencia

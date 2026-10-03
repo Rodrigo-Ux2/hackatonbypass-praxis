@@ -12,6 +12,7 @@ def migrar(url):
     with psycopg.connect(url,autocommit=True,row_factory=dict_row,prepare_threshold=0) as c:
         c.execute(sql.read_text(encoding='utf-8'))
         c.execute((sql.parent/'06_churn_dimensiones.sql').read_text(encoding='utf-8'))
+        c.execute((sql.parent/'07_vistas_pricing.sql').read_text(encoding='utf-8'))
         c.execute('SET search_path TO centinela_app')
         PostgresSaver(c).setup()
 

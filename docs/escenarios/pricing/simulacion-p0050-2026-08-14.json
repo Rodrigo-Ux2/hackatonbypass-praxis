@@ -1,0 +1,395 @@
+{
+  "version_schema": "1.0",
+  "sku": "P0050",
+  "fecha_corte": "2026-08-14",
+  "horizonte_dias": 28,
+  "modelo_id": "catboost-global-2026-08-14-2d888e09830e",
+  "datos_sha256": "2d888e09830ebbc275fcb6d0f4e240e6e13add223acb5d2dcf2961fe9d0797cb",
+  "precio_actual": 24740.22,
+  "precio_lista_actual": 27080.0,
+  "costo_anterior": 18384.0,
+  "nuevo_costo": 19303.0,
+  "precio_recomendado": 32162.28,
+  "precio_lista_sugerido": 35204.01,
+  "precio_mejor_evaluado": 32162.28,
+  "porcentaje_aumento": 29.999975747992536,
+  "precio_minimo_viable": 28946.06,
+  "aumento_minimo_viable_pct": 17.000010509203236,
+  "demanda_actual": 221.0,
+  "unidades_vendidas_28d": 221.0,
+  "demanda_modelo_precio_actual": 184.49706977016527,
+  "demanda_estimada": 122.17602373163915,
+  "caida_demanda_pct": -33.778881212672765,
+  "ganancia_actual": 1404724.6200000003,
+  "ganancia_sin_ajuste": 1003151.1576957382,
+  "ganancia_estimada": 1571095.6984517926,
+  "margen_actual_pct": 25.691849142812796,
+  "margen_con_nuevo_costo_pct": 21.97725000020211,
+  "margen_minimo_pct": 22.0,
+  "caida_margen_pp": 3.714599142610696,
+  "deterioro_margen": true,
+  "precio_minimo_margen": 24747.44,
+  "stock_actual": 480.0,
+  "cobertura_dias": 110.00521697711405,
+  "dias_censurados_stock": 0,
+  "curva": {
+    "precio_min_observado": 23740.528846153848,
+    "precio_max_observado": 25528.431818181816,
+    "variacion_precio_historica_pct": 7.2612699141037425,
+    "elasticidad_modelo": 0.6979108650246225,
+    "elasticidad_referencia": 2.0,
+    "elasticidad_usada": 1.684839311290731,
+    "peso_datos": 0.24204233047012474,
+    "ajuste_monotonia": false
+  },
+  "estado": "VIABLE",
+  "motivo": "El precio recomendado cumple el margen mínimo de la línea y su ganancia esperada iguala o supera la ganancia histórica.",
+  "confianza": {
+    "nivel": "baja",
+    "indicador": 0.3952253982820748,
+    "naturaleza": "heuristica_no_calibrada_no_es_probabilidad_de_exito",
+    "motivos": [
+      "El precio esperado del SKU varió 7.3% (p05 a p95); 76% de la elasticidad usada es la de referencia, no un dato observado.",
+      "Relación observacional: la confianza no valida una elasticidad causal.",
+      "El precio evaluado está 26.0% sobre el máximo observado; ahí la demanda es extrapolada."
+    ]
+  },
+  "advertencias": [
+    "Con el nuevo costo y el precio actual el margen queda en 22.0%, bajo el mínimo de la línea Aseo (22%)."
+  ],
+  "escenarios": [
+    {
+      "precio": 24740.22,
+      "margen_pct": 21.97725000020211,
+      "demanda_modelo": 184.49706977016527,
+      "demanda_estimada": 184.49706977016527,
+      "ganancia_esperada": 1003151.1576957382,
+      "cumple_margen": false,
+      "mantiene_ganancia": false,
+      "extrapolado": false
+    },
+    {
+      "precio": 24747.44,
+      "margen_pct": 22.000012930630398,
+      "demanda_modelo": 184.49706977016527,
+      "demanda_estimada": 184.49706977016527,
+      "ganancia_esperada": 1004483.2265394784,
+      "cumple_margen": true,
+      "mantiene_ganancia": false,
+      "extrapolado": false
+    },
+    {
+      "precio": 24987.63,
+      "margen_pct": 22.74977658945646,
+      "demanda_modelo": 183.4631649225414,
+      "demanda_estimada": 183.4631649225414,
+      "ganancia_esperada": 1042920.2112136268,
+      "cumple_margen": true,
+      "mantiene_ganancia": false,
+      "extrapolado": false
+    },
+    {
+      "precio": 25235.03,
+      "margen_pct": 23.507124818159518,
+      "demanda_modelo": 180.30742056637135,
+      "demanda_estimada": 180.30742056637135,
+      "ganancia_esperada": 1069589.0280223317,
+      "cumple_margen": true,
+      "mantiene_ganancia": false,
+      "extrapolado": false
+    },
+    {
+      "precio": 25482.43,
+      "margen_pct": 24.24976738874589,
+      "demanda_modelo": 180.30742056637135,
+      "demanda_estimada": 180.30742056637135,
+      "ganancia_esperada": 1114197.0838704521,
+      "cumple_margen": true,
+      "mantiene_ganancia": false,
+      "extrapolado": false
+    },
+    {
+      "precio": 25729.83,
+      "margen_pct": 24.978128499100073,
+      "demanda_modelo": 180.30742056637135,
+      "demanda_estimada": 177.93591489175083,
+      "ganancia_esperada": 1143563.8759037512,
+      "cumple_margen": true,
+      "mantiene_ganancia": false,
+      "extrapolado": true
+    },
+    {
+      "precio": 25977.23,
+      "margen_pct": 25.69261618733021,
+      "demanda_modelo": 173.3541564064629,
+      "demanda_estimada": 175.09008500745958,
+      "ganancia_esperada": 1168591.4980593368,
+      "cumple_margen": true,
+      "mantiene_ganancia": false,
+      "extrapolado": true
+    },
+    {
+      "precio": 26224.64,
+      "margen_pct": 26.393651161655608,
+      "demanda_modelo": 173.3541564064629,
+      "demanda_estimada": 172.315991429695,
+      "ganancia_esperada": 1192709.258919434,
+      "cumple_margen": true,
+      "mantiene_ganancia": false,
+      "extrapolado": true
+    },
+    {
+      "precio": 26472.04,
+      "margen_pct": 27.081554727176293,
+      "demanda_modelo": 173.3541564064629,
+      "demanda_estimada": 169.61139205115305,
+      "ganancia_esperada": 1215950.8540703985,
+      "cumple_margen": true,
+      "mantiene_ganancia": false,
+      "extrapolado": true
+    },
+    {
+      "precio": 26719.44,
+      "margen_pct": 27.75671945220408,
+      "demanda_modelo": 173.3541564064629,
+      "demanda_estimada": 166.97381367893914,
+      "ganancia_esperada": 1238351.2707210311,
+      "cumple_margen": true,
+      "mantiene_ganancia": false,
+      "extrapolado": true
+    },
+    {
+      "precio": 26966.84,
+      "margen_pct": 28.419495943907403,
+      "demanda_modelo": 173.3541564064629,
+      "demanda_estimada": 164.4009977766953,
+      "ganancia_esperada": 1259942.9428009486,
+      "cumple_margen": true,
+      "mantiene_ganancia": false,
+      "extrapolado": true
+    },
+    {
+      "precio": 27214.24,
+      "margen_pct": 29.070222060215535,
+      "demanda_modelo": 173.3541564064629,
+      "demanda_estimada": 161.89078169592645,
+      "ganancia_esperada": 1280756.8277840815,
+      "cumple_margen": true,
+      "mantiene_ganancia": false,
+      "extrapolado": true
+    },
+    {
+      "precio": 27461.65,
+      "margen_pct": 29.709249080080767,
+      "demanda_modelo": 173.3541564064629,
+      "demanda_estimada": 159.440995959432,
+      "ganancia_esperada": 1300823.28168442,
+      "cumple_margen": true,
+      "mantiene_ganancia": false,
+      "extrapolado": true
+    },
+    {
+      "precio": 27709.05,
+      "margen_pct": 30.336839408063433,
+      "demanda_modelo": 173.3541564064629,
+      "demanda_estimada": 157.04985326832136,
+      "ganancia_esperada": 1320168.9190661726,
+      "cumple_margen": true,
+      "mantiene_ganancia": false,
+      "extrapolado": true
+    },
+    {
+      "precio": 27956.45,
+      "margen_pct": 30.953322041961695,
+      "demanda_modelo": 173.3541564064629,
+      "demanda_estimada": 154.7153501860265,
+      "ganancia_esperada": 1338821.5470672713,
+      "cumple_margen": true,
+      "mantiene_ganancia": false,
+      "extrapolado": true
+    },
+    {
+      "precio": 28203.85,
+      "margen_pct": 31.558989286923588,
+      "demanda_modelo": 173.3541564064629,
+      "demanda_estimada": 152.43566147852363,
+      "ganancia_esperada": 1356806.957471117,
+      "cumple_margen": true,
+      "mantiene_ganancia": false,
+      "extrapolado": true
+    },
+    {
+      "precio": 28451.25,
+      "margen_pct": 32.154123281050914,
+      "demanda_modelo": 173.3541564064629,
+      "demanda_estimada": 150.2090360444487,
+      "ganancia_esperada": 1374149.813993628,
+      "cumple_margen": true,
+      "mantiene_ganancia": false,
+      "extrapolado": true
+    },
+    {
+      "precio": 28698.66,
+      "margen_pct": 32.73901987061417,
+      "demanda_modelo": 173.3541564064629,
+      "demanda_estimada": 148.03370638530393,
+      "ganancia_esperada": 1390874.3737361447,
+      "cumple_margen": true,
+      "mantiene_ganancia": false,
+      "extrapolado": true
+    },
+    {
+      "precio": 28946.06,
+      "margen_pct": 33.313894878957626,
+      "demanda_modelo": 173.3541564064629,
+      "demanda_estimada": 145.9082347998854,
+      "ganancia_esperada": 1407001.8626693832,
+      "cumple_margen": true,
+      "mantiene_ganancia": true,
+      "extrapolado": true
+    },
+    {
+      "precio": 29193.46,
+      "margen_pct": 33.87902632986977,
+      "demanda_modelo": 173.3541564064629,
+      "demanda_estimada": 143.8309827146148,
+      "ganancia_esperada": 1422554.581299589,
+      "cumple_margen": true,
+      "mantiene_ganancia": true,
+      "extrapolado": true
+    },
+    {
+      "precio": 29440.86,
+      "margen_pct": 34.434659857082984,
+      "demanda_modelo": 173.3541564064629,
+      "demanda_estimada": 141.8004613365064,
+      "ganancia_esperada": 1437553.2249649148,
+      "cumple_margen": true,
+      "mantiene_ganancia": true,
+      "extrapolado": true
+    },
+    {
+      "precio": 29688.27,
+      "margen_pct": 34.98105480716796,
+      "demanda_modelo": 173.3541564064629,
+      "demanda_estimada": 139.8151604817765,
+      "ganancia_esperada": 1452018.191696579,
+      "cumple_margen": true,
+      "mantiene_ganancia": true,
+      "extrapolado": true
+    },
+    {
+      "precio": 29935.67,
+      "margen_pct": 35.51839661514173,
+      "demanda_modelo": 173.3541564064629,
+      "demanda_estimada": 137.87386499529543,
+      "ganancia_esperada": 1465967.3081195278,
+      "cumple_margen": true,
+      "mantiene_ganancia": true,
+      "extrapolado": true
+    },
+    {
+      "precio": 30183.07,
+      "margen_pct": 36.04692961981667,
+      "demanda_modelo": 173.3541564064629,
+      "demanda_estimada": 135.9751708070243,
+      "ganancia_esperada": 1479419.376642381,
+      "cumple_margen": true,
+      "mantiene_ganancia": true,
+      "extrapolado": true
+    },
+    {
+      "precio": 30430.47,
+      "margen_pct": 36.56686866814742,
+      "demanda_modelo": 173.3541564064629,
+      "demanda_estimada": 134.1178052424917,
+      "ganancia_esperada": 1492391.8543016692,
+      "cumple_margen": true,
+      "mantiene_ganancia": true,
+      "extrapolado": true
+    },
+    {
+      "precio": 30677.87,
+      "margen_pct": 37.078421676602716,
+      "demanda_modelo": 173.3541564064629,
+      "demanda_estimada": 132.30054357623288,
+      "ganancia_esperada": 1504901.484108984,
+      "cumple_margen": true,
+      "mantiene_ganancia": true,
+      "extrapolado": true
+    },
+    {
+      "precio": 30925.27,
+      "margen_pct": 37.58178990838237,
+      "demanda_modelo": 173.3541564064629,
+      "demanda_estimada": 130.52220685716145,
+      "ganancia_esperada": 1516964.329089782,
+      "cumple_margen": true,
+      "mantiene_ganancia": true,
+      "extrapolado": true
+    },
+    {
+      "precio": 31172.68,
+      "margen_pct": 38.07718810188921,
+      "demanda_modelo": 173.3541564064629,
+      "demanda_estimada": 128.78159024433634,
+      "ganancia_esperada": 1528596.2660913942,
+      "cumple_margen": true,
+      "mantiene_ganancia": true,
+      "extrapolado": true
+    },
+    {
+      "precio": 31420.08,
+      "margen_pct": 38.56476495285818,
+      "demanda_modelo": 173.3541564064629,
+      "demanda_estimada": 127.07774093586205,
+      "ganancia_esperada": 1539811.1531391155,
+      "cumple_margen": true,
+      "mantiene_ganancia": true,
+      "extrapolado": true
+    },
+    {
+      "precio": 31667.48,
+      "margen_pct": 39.0447234828916,
+      "demanda_modelo": 173.3541564064629,
+      "demanda_estimada": 125.40953426414933,
+      "ganancia_esperada": 1550623.678218389,
+      "cumple_margen": true,
+      "mantiene_ganancia": true,
+      "extrapolado": true
+    },
+    {
+      "precio": 31914.88,
+      "margen_pct": 39.51724086068944,
+      "demanda_modelo": 173.3541564064629,
+      "demanda_estimada": 123.77595483060807,
+      "ganancia_esperada": 1561047.4892090494,
+      "cumple_margen": true,
+      "mantiene_ganancia": true,
+      "extrapolado": true
+    },
+    {
+      "precio": 32162.28,
+      "margen_pct": 39.98248880365447,
+      "demanda_modelo": 173.3541564064629,
+      "demanda_estimada": 122.17602373163915,
+      "ganancia_esperada": 1571095.6984517926,
+      "cumple_margen": true,
+      "mantiene_ganancia": true,
+      "extrapolado": true
+    }
+  ],
+  "supuestos": [
+    "Precios netos unitarios y ganancia bruta en COP; sin impuestos, costos fijos, logística ni canibalización.",
+    "Precio actual: lista vigente con la mezcla de descuentos de los últimos 28 días; el precio de lista sugerido conserva esa mezcla.",
+    "Ganancia actual = (precio actual - costo anterior) x demanda actual; ganancia esperada = (precio - nuevo costo) x demanda estimada.",
+    "Demanda actual: promedio diario de los días con stock de los últimos 28, por bodega, llevado al horizonte.",
+    "Demanda estimada: CatBoost global en el rango de precios observado del SKU; por encima, se prolonga desde el máximo observado con la elasticidad usada (mezcla de la del modelo y la de referencia según la variación histórica de precios).",
+    "El stock no limita la demanda estimada ni el estado; la cobertura se informa como advertencia.",
+    "Contexto de demanda y mezcla comercial congelado al corte; solo avanza el calendario.",
+    "INVIABLE: ningún precio que cumpla el margen mínimo, hasta el aumento máximo, alcanza la ganancia actual. Demanda y ganancia estimadas describen entonces el mejor precio evaluado, que no se recomienda.",
+    "VIABLE/INVIABLE es un resultado condicional de la simulación, no garantía causal ni autorización de cambio.",
+    "Bodega inferida por ciudad; el stock solo marca días censurados, nunca predice demanda."
+  ],
+  "consulta_id": null
+}

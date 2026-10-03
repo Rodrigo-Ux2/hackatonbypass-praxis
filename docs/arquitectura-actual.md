@@ -47,6 +47,7 @@ La Bandeja reserva el caso comercial de cadencia regular y alto interés; el det
 |---|---|
 | Churn | Detector, evidencia individual y colectiva, consultas adicionales, alternativas diagnósticas y seguimiento implementados. [Detalle](escenarios/churn/README.md). |
 | Mora | Alerta y paquete de ejemplo, consultas SQL reales, alternativas por tramo y flujo de agentes implementados. Falta Vigía automático propio. [Detalle](escenarios/mora/README.md). |
+| Pricing por alza de costo | Modelo global CatBoost de demanda, optimizador con margen mínimo y `POST /pricing/simular`. Es una simulación sin alerta ni agentes; su confianza es baja por la poca variación histórica de precios. [Detalle](escenarios/pricing/README.md). |
 | Otros escenarios del reto | Hay tipos y alertas de ejemplo; faltan detectores y agentes registrados para ellos. |
 | Modelos | Grafo y cliente Claude implementados. Pruebas automáticas usan modelos simulados; el recorrido real necesita clave y base. |
 | Chat, configuración y evaluación sistemática multisemilla | Propuestos en el plan, pendientes. |

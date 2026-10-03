@@ -21,6 +21,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/pricing/simular": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Simular Pricing */
+        post: operations["simular_pricing_pricing_simular_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/simulacion/avanzar": {
         parameters: {
             query?: never;
@@ -32,6 +49,23 @@ export interface paths {
         put?: never;
         /** Avanzar */
         post: operations["avanzar_simulacion_avanzar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/simulacion/evaluar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Evaluar Corte */
+        post: operations["evaluar_corte_simulacion_evaluar_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -356,6 +390,23 @@ export interface components {
             valor?: number | null;
             nivel: components["schemas"]["NivelConfianza"];
         };
+        /** ConfianzaPricing */
+        ConfianzaPricing: {
+            /**
+             * Nivel
+             * @enum {string}
+             */
+            nivel: "baja" | "media" | "alta";
+            /** Indicador */
+            indicador: number;
+            /**
+             * Naturaleza
+             * @default heuristica_no_calibrada_no_es_probabilidad_de_exito
+             */
+            naturaleza: string;
+            /** Motivos */
+            motivos: string[];
+        };
         /** ConsultaRegistrada */
         ConsultaRegistrada: {
             /** Query Id */
@@ -393,6 +444,28 @@ export interface components {
             ejecutada_en: string;
             /** Duracion Ms */
             duracion_ms?: number | null;
+        };
+        /** CurvaDemanda */
+        CurvaDemanda: {
+            /** Precio Min Observado */
+            precio_min_observado: number;
+            /** Precio Max Observado */
+            precio_max_observado: number;
+            /** Variacion Precio Historica Pct */
+            variacion_precio_historica_pct: number;
+            /** Elasticidad Modelo */
+            elasticidad_modelo: number | null;
+            /** Elasticidad Referencia */
+            elasticidad_referencia: number;
+            /** Elasticidad Usada */
+            elasticidad_usada: number;
+            /**
+             * Peso Datos
+             * @description Parte de la elasticidad usada que proviene del modelo
+             */
+            peso_datos: number;
+            /** Ajuste Monotonia */
+            ajuste_monotonia: boolean;
         };
         /** DecisionHumana */
         DecisionHumana: {
@@ -541,6 +614,28 @@ export interface components {
             mensaje: string;
             /** Detalle */
             detalle?: unknown;
+        };
+        /** EscenarioPrecio */
+        EscenarioPrecio: {
+            /** Precio */
+            precio: number;
+            /** Margen Pct */
+            margen_pct: number;
+            /**
+             * Demanda Modelo
+             * @description Salida directa de CatBoost; plana fuera del rango observado
+             */
+            demanda_modelo: number;
+            /** Demanda Estimada */
+            demanda_estimada: number;
+            /** Ganancia Esperada */
+            ganancia_esperada: number;
+            /** Cumple Margen */
+            cumple_margen: boolean;
+            /** Mantiene Ganancia */
+            mantiene_ganancia: boolean;
+            /** Extrapolado */
+            extrapolado: boolean;
         };
         /**
          * EstadoAlerta
@@ -791,6 +886,110 @@ export interface components {
             /** Query Id */
             query_id?: string | null;
         };
+        /** ResultadoPricing */
+        ResultadoPricing: {
+            /**
+             * Version Schema
+             * @default 1.0
+             */
+            version_schema: string;
+            /** Sku */
+            sku: string;
+            /**
+             * Fecha Corte
+             * Format: date
+             */
+            fecha_corte: string;
+            /** Horizonte Dias */
+            horizonte_dias: number;
+            /** Modelo Id */
+            modelo_id: string;
+            /** Datos Sha256 */
+            datos_sha256: string;
+            /** Precio Actual */
+            precio_actual: number;
+            /** Precio Lista Actual */
+            precio_lista_actual: number;
+            /** Costo Anterior */
+            costo_anterior: number;
+            /** Nuevo Costo */
+            nuevo_costo: number;
+            /**
+             * Precio Recomendado
+             * @description Solo si el estado es VIABLE
+             */
+            precio_recomendado: number | null;
+            /** Precio Lista Sugerido */
+            precio_lista_sugerido: number | null;
+            /**
+             * Precio Mejor Evaluado
+             * @description Precio admisible de mayor ganancia; lo describen porcentaje_aumento, demanda_estimada y ganancia_estimada
+             */
+            precio_mejor_evaluado: number | null;
+            /** Porcentaje Aumento */
+            porcentaje_aumento: number | null;
+            /**
+             * Precio Minimo Viable
+             * @description Menor precio evaluado que cumple margen y ganancia histórica
+             */
+            precio_minimo_viable: number | null;
+            /** Aumento Minimo Viable Pct */
+            aumento_minimo_viable_pct: number | null;
+            /**
+             * Demanda Actual
+             * @description Demanda del horizonte al ritmo de los días con stock de los últimos 28
+             */
+            demanda_actual: number;
+            /** Unidades Vendidas 28D */
+            unidades_vendidas_28d: number;
+            /** Demanda Modelo Precio Actual */
+            demanda_modelo_precio_actual: number;
+            /** Demanda Estimada */
+            demanda_estimada: number | null;
+            /** Caida Demanda Pct */
+            caida_demanda_pct: number | null;
+            /** Ganancia Actual */
+            ganancia_actual: number;
+            /** Ganancia Sin Ajuste */
+            ganancia_sin_ajuste: number;
+            /** Ganancia Estimada */
+            ganancia_estimada: number | null;
+            /** Margen Actual Pct */
+            margen_actual_pct: number;
+            /** Margen Con Nuevo Costo Pct */
+            margen_con_nuevo_costo_pct: number;
+            /** Margen Minimo Pct */
+            margen_minimo_pct: number;
+            /** Caida Margen Pp */
+            caida_margen_pp: number;
+            /** Deterioro Margen */
+            deterioro_margen: boolean;
+            /** Precio Minimo Margen */
+            precio_minimo_margen: number;
+            /** Stock Actual */
+            stock_actual: number;
+            /** Cobertura Dias */
+            cobertura_dias: number | null;
+            /** Dias Censurados Stock */
+            dias_censurados_stock: number;
+            curva: components["schemas"]["CurvaDemanda"];
+            /**
+             * Estado
+             * @enum {string}
+             */
+            estado: "VIABLE" | "INVIABLE";
+            /** Motivo */
+            motivo: string;
+            confianza: components["schemas"]["ConfianzaPricing"];
+            /** Advertencias */
+            advertencias: string[];
+            /** Escenarios */
+            escenarios: components["schemas"]["EscenarioPrecio"][];
+            /** Supuestos */
+            supuestos: string[];
+            /** Consulta Id */
+            consulta_id?: string | null;
+        };
         /**
          * ResultadoVerificacion
          * @enum {string}
@@ -857,6 +1056,39 @@ export interface components {
          * @enum {string}
          */
         Severidad: "critica" | "alta" | "media" | "baja";
+        /** SolicitudPricing */
+        SolicitudPricing: {
+            /** Sku */
+            sku: string;
+            /** Nuevo Costo */
+            nuevo_costo: number;
+            /**
+             * Fecha Corte
+             * Format: date
+             */
+            fecha_corte: string;
+            /**
+             * Horizonte Dias
+             * @default 28
+             */
+            horizonte_dias: number;
+            /**
+             * Aumento Max Pct
+             * @default 30
+             */
+            aumento_max_pct: number;
+            /**
+             * Puntos Grid
+             * @default 31
+             */
+            puntos_grid: number;
+            /**
+             * Elasticidad Referencia
+             * @description Elasticidad precio (positiva) que se asume donde los datos no muestran el precio simulado
+             * @default 2
+             */
+            elasticidad_referencia: number;
+        };
         /**
          * TipoAlerta
          * @enum {string}
@@ -948,6 +1180,66 @@ export interface operations {
             };
         };
     };
+    simular_pricing_pricing_simular_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SolicitudPricing"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResultadoPricing"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     avanzar_simulacion_avanzar_post: {
         parameters: {
             query?: {
@@ -975,6 +1267,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    evaluar_corte_simulacion_evaluar_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResultadoAvance"];
                 };
             };
         };

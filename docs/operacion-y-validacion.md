@@ -8,7 +8,7 @@ Se necesita el kit descomprimido con `datos/sql` y `datos/csv`, Docker Compose, 
 docker compose up --build
 ```
 
-La primera creación del volumen ejecuta los scripts de `infra/db/` en orden: kit y rol de lectura (`01`), vistas para agentes (`02`), vistas de clientes (`03`), esquema de aplicación (`04`), rol de aplicación (`05`) y dimensiones de churn (`06`). El servicio `migraciones` actualiza el esquema de aplicación y las vistas del paso `06` cuando ya existe volumen. Las vistas nuevas deben recibir `GRANT SELECT` para `centinela_ro`.
+La primera creación del volumen ejecuta los scripts de `infra/db/` en orden: kit y rol de lectura (`01`), vistas para agentes (`02`), vistas de clientes (`03`), esquema de aplicación (`04`), rol de aplicación (`05`), dimensiones de churn (`06`) y vistas de pricing (`07`). El servicio `migraciones` actualiza el esquema de aplicación y las vistas de los pasos `06` y `07` cuando ya existe volumen. Las vistas nuevas deben recibir `GRANT SELECT` para `centinela_ro`.
 
 Para desarrollo local, el [README principal](../README.md) contiene los comandos de API y frontend. La API muestra alertas de ejemplo cuando no hay fuente configurada. Con `DATABASE_URL` usa las vistas; con `CENTINELA_DATOS=csv` y `KIT_DIR` permite replay CSV. Sin `ANTHROPIC_API_KEY` no analiza alertas con el grafo y devuelve 503 al intentarlo.
 
@@ -19,6 +19,7 @@ Para desarrollo local, el [README principal](../README.md) contiene los comandos
 3. Usa `POST /alertas/{id}/analizar` para un escenario soportado cuando exista orquestador. El paquete aparece en el detalle cuando termina el análisis; `GET /eventos` publica pasos en vivo.
 4. Revisa la propuesta y envía `POST /alertas/{id}/decision`. La aprobación valida rol, parámetros, versión del paquete y, en churn, que el corte y los datos sigan vigentes. Los artefactos resultantes quedan en sandbox y la bitácora en `GET /bitacora`.
 5. Para churn, `POST /alertas/{id}/seguimientos` registra la investigación; `GET` del mismo recurso muestra observaciones a 7/30/60 días cuando ya transcurrió el horizonte.
+6. `POST /pricing/simular` recibe SKU, nuevo costo y el corte del reloj, y devuelve el precio recomendado y el estado VIABLE/INVIABLE. Necesita un modelo entrenado hasta ese corte en `PRICING_MODEL_DIR`; ver el [escenario pricing](escenarios/pricing/README.md).
 
 La API se puede inspeccionar en `/docs` cuando está levantada. La ejecución de un modelo externo puede consumir tokens. El script `backend/herramientas/probar_analisis.py` usa la alerta de mora `A-0001` para un recorrido real.
 

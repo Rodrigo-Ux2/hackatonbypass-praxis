@@ -7,7 +7,7 @@ Sistema de agentes que vigila los datos de una distribuidora, detecta problemas 
 - Plan de implementación y contratos: `docs/plan-implementacion.md`
 - Diagrama del MVP (importable en draw.io): `diagrama_mvp.mmd`
 - Contexto de producto para diseño: `PRODUCT.md`
-- Churn: `docs/escenarios/churn/README.md`; mora: `docs/escenarios/mora/README.md`.
+- Churn: `docs/escenarios/churn/README.md`; mora: `docs/escenarios/mora/README.md`; pricing: `docs/escenarios/pricing/README.md`.
 
 ## Qué hay en esta base
 
@@ -18,6 +18,7 @@ Sistema de agentes que vigila los datos de una distribuidora, detecta problemas 
 | `backend/plataforma/datos_ejemplo.json` | 7 alertas y 1 Decision Package con cifras reales del kit al 2026-09-30, generadas por `backend/herramientas/generar_datos_ejemplo.py` |
 | `backend/openapi.json` | Esquema exportado del que el frontend genera sus tipos |
 | `frontend/` | Next.js 16: Bandeja, Detalle con anexos, Dictamen, seguimiento comercial y Bitácora |
+| `backend/pricing/` | Simulación de precio ante alza de costo: CatBoost global de demanda, optimizador con margen mínimo por línea y `POST /pricing/simular` |
 | `backend/agentes/` | Orquestador LangGraph para mora y churn: evidencia con consultas con nombre, Analista y Estratega con Claude, verificador de cifras, decisor de respaldo, pausa para aprobación y Ejecutor sandbox |
 | `infra/db/` | Carga automática del kit en Postgres + pgvector y rol `centinela_ro` de solo lectura sobre las vistas `v_*` |
 
@@ -72,4 +73,5 @@ Commits en inglés. Secretos solo en `.env`.
 - Si la base ya existía antes de las vistas para agentes, aplíquelas una vez: `docker compose exec -T db psql -U centinela -d centinela < infra/db/02_vistas_agentes.sql`.
 - Recorrido real de los agentes (gasta tokens): `cd backend && uv run --env-file ../.env python herramientas/probar_analisis.py A-0001`.
 - Churn incluye deterioro parcial en Digest, migración y coincidencias por cohortes. Para bases existentes aplique `infra/db/06_churn_dimensiones.sql` con el rol de migración (Compose lo hace en `migraciones`).
+- Pricing: entrene el modelo una vez por corte antes de simular, `cd backend && uv run python -m herramientas.pricing entrenar --kit ../data/Kit_Equipos --corte 2026-09-30` (queda en `backend/artifacts/pricing/<corte>/`, no versionado).
 - Replay sin LLM: desde `backend`, `uv run python -m herramientas.evaluar_churn --kit ../data/Kit_Equipos --corte 2026-09-30`. Adapte `--kit` al directorio local del kit.

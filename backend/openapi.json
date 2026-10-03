@@ -23,6 +23,74 @@
         }
       }
     },
+    "/pricing/simular": {
+      "post": {
+        "summary": "Simular Pricing",
+        "operationId": "simular_pricing_pricing_simular_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SolicitudPricing"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultadoPricing"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/simulacion/avanzar": {
       "post": {
         "summary": "Avanzar",
@@ -58,6 +126,24 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/simulacion/evaluar": {
+      "post": {
+        "summary": "Evaluar Corte",
+        "operationId": "evaluar_corte_simulacion_evaluar_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultadoAvance"
                 }
               }
             }
@@ -1011,6 +1097,44 @@
         ],
         "title": "ConfianzaGlobal"
       },
+      "ConfianzaPricing": {
+        "properties": {
+          "nivel": {
+            "type": "string",
+            "enum": [
+              "baja",
+              "media",
+              "alta"
+            ],
+            "title": "Nivel"
+          },
+          "indicador": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Indicador"
+          },
+          "naturaleza": {
+            "type": "string",
+            "title": "Naturaleza",
+            "default": "heuristica_no_calibrada_no_es_probabilidad_de_exito"
+          },
+          "motivos": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Motivos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "nivel",
+          "indicador",
+          "motivos"
+        ],
+        "title": "ConfianzaPricing"
+      },
       "ConsultaRegistrada": {
         "properties": {
           "query_id": {
@@ -1086,6 +1210,64 @@
           "ejecutada_en"
         ],
         "title": "ConsultaRegistrada"
+      },
+      "CurvaDemanda": {
+        "properties": {
+          "precio_min_observado": {
+            "type": "number",
+            "title": "Precio Min Observado"
+          },
+          "precio_max_observado": {
+            "type": "number",
+            "title": "Precio Max Observado"
+          },
+          "variacion_precio_historica_pct": {
+            "type": "number",
+            "title": "Variacion Precio Historica Pct"
+          },
+          "elasticidad_modelo": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Elasticidad Modelo"
+          },
+          "elasticidad_referencia": {
+            "type": "number",
+            "title": "Elasticidad Referencia"
+          },
+          "elasticidad_usada": {
+            "type": "number",
+            "title": "Elasticidad Usada"
+          },
+          "peso_datos": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Peso Datos",
+            "description": "Parte de la elasticidad usada que proviene del modelo"
+          },
+          "ajuste_monotonia": {
+            "type": "boolean",
+            "title": "Ajuste Monotonia"
+          }
+        },
+        "type": "object",
+        "required": [
+          "precio_min_observado",
+          "precio_max_observado",
+          "variacion_precio_historica_pct",
+          "elasticidad_modelo",
+          "elasticidad_referencia",
+          "elasticidad_usada",
+          "peso_datos",
+          "ajuste_monotonia"
+        ],
+        "title": "CurvaDemanda"
       },
       "DecisionHumana": {
         "properties": {
@@ -1484,6 +1666,55 @@
           "mensaje"
         ],
         "title": "Error"
+      },
+      "EscenarioPrecio": {
+        "properties": {
+          "precio": {
+            "type": "number",
+            "title": "Precio"
+          },
+          "margen_pct": {
+            "type": "number",
+            "title": "Margen Pct"
+          },
+          "demanda_modelo": {
+            "type": "number",
+            "title": "Demanda Modelo",
+            "description": "Salida directa de CatBoost; plana fuera del rango observado"
+          },
+          "demanda_estimada": {
+            "type": "number",
+            "title": "Demanda Estimada"
+          },
+          "ganancia_esperada": {
+            "type": "number",
+            "title": "Ganancia Esperada"
+          },
+          "cumple_margen": {
+            "type": "boolean",
+            "title": "Cumple Margen"
+          },
+          "mantiene_ganancia": {
+            "type": "boolean",
+            "title": "Mantiene Ganancia"
+          },
+          "extrapolado": {
+            "type": "boolean",
+            "title": "Extrapolado"
+          }
+        },
+        "type": "object",
+        "required": [
+          "precio",
+          "margen_pct",
+          "demanda_modelo",
+          "demanda_estimada",
+          "ganancia_esperada",
+          "cumple_margen",
+          "mantiene_ganancia",
+          "extrapolado"
+        ],
+        "title": "EscenarioPrecio"
       },
       "EstadoAlerta": {
         "type": "string",
@@ -2104,6 +2335,311 @@
         ],
         "title": "ResultadoHorizonte"
       },
+      "ResultadoPricing": {
+        "properties": {
+          "version_schema": {
+            "type": "string",
+            "title": "Version Schema",
+            "default": "1.0"
+          },
+          "sku": {
+            "type": "string",
+            "title": "Sku"
+          },
+          "fecha_corte": {
+            "type": "string",
+            "format": "date",
+            "title": "Fecha Corte"
+          },
+          "horizonte_dias": {
+            "type": "integer",
+            "title": "Horizonte Dias"
+          },
+          "modelo_id": {
+            "type": "string",
+            "title": "Modelo Id"
+          },
+          "datos_sha256": {
+            "type": "string",
+            "title": "Datos Sha256"
+          },
+          "precio_actual": {
+            "type": "number",
+            "title": "Precio Actual"
+          },
+          "precio_lista_actual": {
+            "type": "number",
+            "title": "Precio Lista Actual"
+          },
+          "costo_anterior": {
+            "type": "number",
+            "title": "Costo Anterior"
+          },
+          "nuevo_costo": {
+            "type": "number",
+            "title": "Nuevo Costo"
+          },
+          "precio_recomendado": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Precio Recomendado",
+            "description": "Solo si el estado es VIABLE"
+          },
+          "precio_lista_sugerido": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Precio Lista Sugerido"
+          },
+          "precio_mejor_evaluado": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Precio Mejor Evaluado",
+            "description": "Precio admisible de mayor ganancia; lo describen porcentaje_aumento, demanda_estimada y ganancia_estimada"
+          },
+          "porcentaje_aumento": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Porcentaje Aumento"
+          },
+          "precio_minimo_viable": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Precio Minimo Viable",
+            "description": "Menor precio evaluado que cumple margen y ganancia histórica"
+          },
+          "aumento_minimo_viable_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Aumento Minimo Viable Pct"
+          },
+          "demanda_actual": {
+            "type": "number",
+            "title": "Demanda Actual",
+            "description": "Demanda del horizonte al ritmo de los días con stock de los últimos 28"
+          },
+          "unidades_vendidas_28d": {
+            "type": "number",
+            "title": "Unidades Vendidas 28D"
+          },
+          "demanda_modelo_precio_actual": {
+            "type": "number",
+            "title": "Demanda Modelo Precio Actual"
+          },
+          "demanda_estimada": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Demanda Estimada"
+          },
+          "caida_demanda_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Caida Demanda Pct"
+          },
+          "ganancia_actual": {
+            "type": "number",
+            "title": "Ganancia Actual"
+          },
+          "ganancia_sin_ajuste": {
+            "type": "number",
+            "title": "Ganancia Sin Ajuste"
+          },
+          "ganancia_estimada": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ganancia Estimada"
+          },
+          "margen_actual_pct": {
+            "type": "number",
+            "title": "Margen Actual Pct"
+          },
+          "margen_con_nuevo_costo_pct": {
+            "type": "number",
+            "title": "Margen Con Nuevo Costo Pct"
+          },
+          "margen_minimo_pct": {
+            "type": "number",
+            "title": "Margen Minimo Pct"
+          },
+          "caida_margen_pp": {
+            "type": "number",
+            "title": "Caida Margen Pp"
+          },
+          "deterioro_margen": {
+            "type": "boolean",
+            "title": "Deterioro Margen"
+          },
+          "precio_minimo_margen": {
+            "type": "number",
+            "title": "Precio Minimo Margen"
+          },
+          "stock_actual": {
+            "type": "number",
+            "title": "Stock Actual"
+          },
+          "cobertura_dias": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cobertura Dias"
+          },
+          "dias_censurados_stock": {
+            "type": "integer",
+            "title": "Dias Censurados Stock"
+          },
+          "curva": {
+            "$ref": "#/components/schemas/CurvaDemanda"
+          },
+          "estado": {
+            "type": "string",
+            "enum": [
+              "VIABLE",
+              "INVIABLE"
+            ],
+            "title": "Estado"
+          },
+          "motivo": {
+            "type": "string",
+            "title": "Motivo"
+          },
+          "confianza": {
+            "$ref": "#/components/schemas/ConfianzaPricing"
+          },
+          "advertencias": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Advertencias"
+          },
+          "escenarios": {
+            "items": {
+              "$ref": "#/components/schemas/EscenarioPrecio"
+            },
+            "type": "array",
+            "title": "Escenarios"
+          },
+          "supuestos": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Supuestos"
+          },
+          "consulta_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Consulta Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sku",
+          "fecha_corte",
+          "horizonte_dias",
+          "modelo_id",
+          "datos_sha256",
+          "precio_actual",
+          "precio_lista_actual",
+          "costo_anterior",
+          "nuevo_costo",
+          "precio_recomendado",
+          "precio_lista_sugerido",
+          "precio_mejor_evaluado",
+          "porcentaje_aumento",
+          "precio_minimo_viable",
+          "aumento_minimo_viable_pct",
+          "demanda_actual",
+          "unidades_vendidas_28d",
+          "demanda_modelo_precio_actual",
+          "demanda_estimada",
+          "caida_demanda_pct",
+          "ganancia_actual",
+          "ganancia_sin_ajuste",
+          "ganancia_estimada",
+          "margen_actual_pct",
+          "margen_con_nuevo_costo_pct",
+          "margen_minimo_pct",
+          "caida_margen_pp",
+          "deterioro_margen",
+          "precio_minimo_margen",
+          "stock_actual",
+          "cobertura_dias",
+          "dias_censurados_stock",
+          "curva",
+          "estado",
+          "motivo",
+          "confianza",
+          "advertencias",
+          "escenarios",
+          "supuestos"
+        ],
+        "title": "ResultadoPricing"
+      },
       "ResultadoVerificacion": {
         "type": "string",
         "enum": [
@@ -2235,6 +2771,63 @@
           "baja"
         ],
         "title": "Severidad"
+      },
+      "SolicitudPricing": {
+        "properties": {
+          "sku": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Sku"
+          },
+          "nuevo_costo": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Nuevo Costo"
+          },
+          "fecha_corte": {
+            "type": "string",
+            "format": "date",
+            "title": "Fecha Corte"
+          },
+          "horizonte_dias": {
+            "type": "integer",
+            "maximum": 90.0,
+            "minimum": 1.0,
+            "title": "Horizonte Dias",
+            "default": 28
+          },
+          "aumento_max_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Aumento Max Pct",
+            "default": 30
+          },
+          "puntos_grid": {
+            "type": "integer",
+            "maximum": 101.0,
+            "minimum": 3.0,
+            "title": "Puntos Grid",
+            "default": 31
+          },
+          "elasticidad_referencia": {
+            "type": "number",
+            "maximum": 6.0,
+            "minimum": 0.0,
+            "title": "Elasticidad Referencia",
+            "description": "Elasticidad precio (positiva) que se asume donde los datos no muestran el precio simulado",
+            "default": 2.0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "sku",
+          "nuevo_costo",
+          "fecha_corte"
+        ],
+        "title": "SolicitudPricing"
       },
       "TipoAlerta": {
         "type": "string",

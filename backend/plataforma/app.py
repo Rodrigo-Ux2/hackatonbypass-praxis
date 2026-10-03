@@ -20,6 +20,7 @@ from agentes.orquestador import crear_orquestador
 from contratos.alerta import Alerta, Bandeja, EstadoAlerta, Severidad, TipoAlerta
 from contratos.api import Bitacora, DetalleAlerta, Error, EstadoSimulacion, ListaAlertas, ResultadoAvance
 from contratos.paquete import DecisionHumana
+from contratos.pricing import ResultadoPricing, SolicitudPricing
 from contratos.seguimiento import SeguimientoEntrada, Seguimiento, Seguimientos
 from plataforma.trabajos import procesar_uno
 from plataforma.seguimiento import resultados
@@ -104,6 +105,29 @@ def _estado_simulacion() -> EstadoSimulacion:
 @atomico
 def estado_simulacion() -> EstadoSimulacion:
     return _estado_simulacion()
+
+
+@app.post('/pricing/simular',response_model=ResultadoPricing,responses=RESPUESTAS_ERROR)
+@atomico
+def simular_pricing(solicitud: SolicitudPricing):
+    from pricing.datos import DatosInsuficientes, VERSION
+    from pricing.servicio import simular_configurado
+    from datos.clientes import evidencia
+    if solicitud.fecha_corte != almacen.fecha_simulada:
+        raise HTTPException(409,('corte_inconsistente','Use el corte del reloj simulado'))
+    try:
+        resultado = simular_configurado(solicitud)
+    except FileNotFoundError as exc:
+        raise HTTPException(503,('pricing_no_preparado','Falta el modelo entrenado o la fuente local; revise la configuración de pricing')) from exc
+    except DatosInsuficientes as exc:
+        raise HTTPException(422,('pricing_sin_evidencia',str(exc))) from exc
+    q = evidencia('pricing_simulacion',solicitud.fecha_corte,[resultado.model_dump(mode='json')],
+                  {'formula_version':VERSION,**solicitud.model_dump(mode='json')})
+    almacen.consultas[q.query_id] = q
+    resultado.consulta_id = q.query_id
+    almacen.registrar('pricing_simulado',None,{'sku':resultado.sku,'estado':resultado.estado,
+        'query_id':q.query_id,'modelo_id':resultado.modelo_id,'nuevo_costo':resultado.nuevo_costo})
+    return resultado
 
 
 @app.post("/simulacion/avanzar", response_model=ResultadoAvance)
