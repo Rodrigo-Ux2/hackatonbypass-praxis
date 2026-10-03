@@ -1,0 +1,1923 @@
+{
+  "detector": {
+    "umbrales_mora": {
+      "factor_aumento": 1.5,
+      "base_desde_dias": 365,
+      "base_hasta_dias": 120,
+      "ventana_reciente_dias": 30,
+      "min_facturas_base": 5,
+      "min_facturas_recientes": 4,
+      "critica_max_dias_vencido": 60,
+      "critica_pct_vencido_total": 10
+    },
+    "umbrales_cartera": {
+      "dias_vencido_alerta": 15,
+      "pct_concentracion": 10,
+      "monto_material_cop": 5000000
+    }
+  },
+  "desde": "2025-10-01",
+  "hasta": "2026-09-30",
+  "proveedores": "sin modelos",
+  "oficial": {
+    "replay": {
+      "bandeja": [
+        {
+          "creada": "2025-11-11",
+          "alert_id": "A-0001",
+          "tipo": "concentracion_cartera",
+          "cliente": "C0496",
+          "severidad": "critica",
+          "monto_cop": 5538754,
+          "titulo": "C0496 concentra el 16,3% de la cartera vencida con $ 5.538.754",
+          "avisos_fusionados": 1
+        },
+        {
+          "creada": "2025-11-22",
+          "alert_id": "A-0003",
+          "tipo": "concentracion_cartera",
+          "cliente": "C0175",
+          "severidad": "critica",
+          "monto_cop": 12006494,
+          "titulo": "C0175 concentra el 10,2% de la cartera vencida con $ 12.006.494",
+          "avisos_fusionados": 1
+        },
+        {
+          "creada": "2025-12-11",
+          "alert_id": "A-0027",
+          "tipo": "concentracion_cartera",
+          "cliente": "C0416",
+          "severidad": "critica",
+          "monto_cop": 28475224,
+          "titulo": "C0416 concentra el 11% de la cartera vencida con $ 28.475.224",
+          "avisos_fusionados": 1
+        },
+        {
+          "creada": "2026-02-17",
+          "alert_id": "A-0107",
+          "tipo": "cartera_vencida",
+          "cliente": "C0451",
+          "severidad": "alta",
+          "monto_cop": 9383122,
+          "titulo": "C0451 tiene $ 9.383.122 vencidos y su factura más atrasada lleva 61 días",
+          "avisos_fusionados": 1
+        },
+        {
+          "creada": "2026-02-21",
+          "alert_id": "A-0108",
+          "tipo": "cartera_vencida",
+          "cliente": "C0406",
+          "severidad": "alta",
+          "monto_cop": 22920580,
+          "titulo": "C0406 tiene $ 22.920.580 vencidos y su factura más atrasada lleva 61 días",
+          "avisos_fusionados": 1
+        },
+        {
+          "creada": "2026-02-27",
+          "alert_id": "A-0121",
+          "tipo": "cartera_vencida",
+          "cliente": "C0147",
+          "severidad": "alta",
+          "monto_cop": 5274965,
+          "titulo": "C0147 tiene $ 5.274.965 vencidos y su factura más atrasada lleva 62 días",
+          "avisos_fusionados": 1
+        },
+        {
+          "creada": "2026-03-26",
+          "alert_id": "A-0138",
+          "tipo": "cartera_vencida",
+          "cliente": "C0063",
+          "severidad": "alta",
+          "monto_cop": 9373913,
+          "titulo": "C0063 tiene $ 9.373.913 vencidos y su factura más atrasada lleva 61 días",
+          "avisos_fusionados": 1
+        },
+        {
+          "creada": "2026-03-28",
+          "alert_id": "A-0140",
+          "tipo": "cartera_vencida",
+          "cliente": "C0417",
+          "severidad": "alta",
+          "monto_cop": 6833526,
+          "titulo": "C0417 tiene $ 6.833.526 vencidos y su factura más atrasada lleva 66 días",
+          "avisos_fusionados": 1
+        },
+        {
+          "creada": "2026-03-29",
+          "alert_id": "A-0142",
+          "tipo": "cartera_vencida",
+          "cliente": "C0365",
+          "severidad": "alta",
+          "monto_cop": 8185407,
+          "titulo": "C0365 tiene $ 8.185.407 vencidos y su factura más atrasada lleva 61 días",
+          "avisos_fusionados": 1
+        },
+        {
+          "creada": "2026-04-14",
+          "alert_id": "A-0157",
+          "tipo": "cartera_vencida",
+          "cliente": "C0111",
+          "severidad": "alta",
+          "monto_cop": 6181295,
+          "titulo": "C0111 tiene $ 6.181.295 vencidos y su factura más atrasada lleva 64 días",
+          "avisos_fusionados": 1
+        },
+        {
+          "creada": "2026-04-27",
+          "alert_id": "A-0169",
+          "tipo": "cartera_vencida",
+          "cliente": "C0453",
+          "severidad": "alta",
+          "monto_cop": 6051765,
+          "titulo": "C0453 tiene $ 6.051.765 vencidos y su factura más atrasada lleva 88 días",
+          "avisos_fusionados": 1
+        },
+        {
+          "creada": "2026-04-29",
+          "alert_id": "A-0171",
+          "tipo": "cartera_vencida",
+          "cliente": "C0336",
+          "severidad": "alta",
+          "monto_cop": 5175381,
+          "titulo": "C0336 tiene $ 5.175.381 vencidos y su factura más atrasada lleva 79 días",
+          "avisos_fusionados": 1
+        },
+        {
+          "creada": "2026-05-11",
+          "alert_id": "A-0181",
+          "tipo": "cartera_vencida",
+          "cliente": "C0117",
+          "severidad": "alta",
+          "monto_cop": 6447235,
+          "titulo": "C0117 tiene $ 6.447.235 vencidos y su factura más atrasada lleva 101 días",
+          "avisos_fusionados": 1
+        },
+        {
+          "creada": "2026-05-23",
+          "alert_id": "A-0199",
+          "tipo": "cartera_vencida",
+          "cliente": "C0398",
+          "severidad": "alta",
+          "monto_cop": 8543022,
+          "titulo": "C0398 tiene $ 8.543.022 vencidos y su factura más atrasada lleva 61 días",
+          "avisos_fusionados": 1
+        },
+        {
+          "creada": "2026-05-23",
+          "alert_id": "A-0200",
+          "tipo": "cartera_vencida",
+          "cliente": "C0202",
+          "severidad": "alta",
+          "monto_cop": 6697589,
+          "titulo": "C0202 tiene $ 6.697.589 vencidos y su factura más atrasada lleva 66 días",
+          "avisos_fusionados": 1
+        },
+        {
+          "creada": "2026-06-24",
+          "alert_id": "A-0231",
+          "tipo": "cartera_vencida",
+          "cliente": "C0445",
+          "severidad": "alta",
+          "monto_cop": 5981300,
+          "titulo": "C0445 tiene $ 5.981.300 vencidos y su factura más atrasada lleva 65 días",
+          "avisos_fusionados": 1
+        },
+        {
+          "creada": "2026-06-27",
+          "alert_id": "A-0233",
+          "tipo": "cartera_vencida",
+          "cliente": "C0085",
+          "severidad": "alta",
+          "monto_cop": 8656058,
+          "titulo": "C0085 tiene $ 8.656.058 vencidos y su factura más atrasada lleva 71 días",
+          "avisos_fusionados": 1
+        },
+        {
+          "creada": "2026-07-04",
+          "alert_id": "A-0236",
+          "tipo": "cartera_vencida",
+          "cliente": "C0215",
+          "severidad": "alta",
+          "monto_cop": 5542580,
+          "titulo": "C0215 tiene $ 5.542.580 vencidos y su factura más atrasada lleva 78 días",
+          "avisos_fusionados": 1
+        },
+        {
+          "creada": "2026-07-09",
+          "alert_id": "A-0242",
+          "tipo": "mora_creciente",
+          "cliente": "C0496",
+          "severidad": "alta",
+          "monto_cop": 24468467,
+          "titulo": "C0496 pasó de pagar en 30 a 46 días y tiene $ 24.468.467 vencidos",
+          "avisos_fusionados": 1
+        },
+        {
+          "creada": "2026-07-15",
+          "alert_id": "A-0247",
+          "tipo": "cartera_vencida",
+          "cliente": "C0058",
+          "severidad": "alta",
+          "monto_cop": 6655178,
+          "titulo": "C0058 tiene $ 6.655.178 vencidos y su factura más atrasada lleva 100 días",
+          "avisos_fusionados": 1
+        },
+        {
+          "creada": "2026-08-26",
+          "alert_id": "A-0265",
+          "tipo": "cartera_vencida",
+          "cliente": "C0324",
+          "severidad": "alta",
+          "monto_cop": 5738484,
+          "titulo": "C0324 tiene $ 5.738.484 vencidos y su factura más atrasada lleva 66 días",
+          "avisos_fusionados": 1
+        },
+        {
+          "creada": "2026-08-28",
+          "alert_id": "A-0267",
+          "tipo": "cartera_vencida",
+          "cliente": "C0233",
+          "severidad": "alta",
+          "monto_cop": 5771146,
+          "titulo": "C0233 tiene $ 5.771.146 vencidos y su factura más atrasada lleva 107 días",
+          "avisos_fusionados": 1
+        },
+        {
+          "creada": "2026-09-04",
+          "alert_id": "A-0271",
+          "tipo": "cartera_vencida",
+          "cliente": "C0297",
+          "severidad": "alta",
+          "monto_cop": 5327332,
+          "titulo": "C0297 tiene $ 5.327.332 vencidos y su factura más atrasada lleva 125 días",
+          "avisos_fusionados": 1
+        }
+      ],
+      "digest": {
+        "total": 254,
+        "clientes": 109,
+        "por_tipo": {
+          "cartera_vencida": 203,
+          "sobrecupo": 51
+        },
+        "por_severidad": {
+          "baja": 109,
+          "media": 99,
+          "alta": 46
+        }
+      },
+      "tendencias": [
+        {
+          "cliente": "C0496",
+          "creada": "2026-07-09"
+        }
+      ],
+      "fusiones": []
+    },
+    "contraste_kit": {
+      "corte": "2026-09-30",
+      "clientes_con_saldo": 414,
+      "clientes_con_diferencias": 0,
+      "ejemplos_diferencias": [],
+      "vencido_total_cop": {
+        "centinela": 346223261,
+        "kit": 346223261
+      }
+    }
+  },
+  "semillas": [
+    {
+      "semilla": 7,
+      "replay": {
+        "bandeja": [
+          {
+            "creada": "2025-11-09",
+            "alert_id": "A-0001",
+            "tipo": "concentracion_cartera",
+            "cliente": "C0083",
+            "severidad": "critica",
+            "monto_cop": 6146486,
+            "titulo": "C0083 concentra el 18% de la cartera vencida con $ 6.146.486",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2025-11-17",
+            "alert_id": "A-0002",
+            "tipo": "concentracion_cartera",
+            "cliente": "C0216",
+            "severidad": "critica",
+            "monto_cop": 8014412,
+            "titulo": "C0216 concentra el 10,9% de la cartera vencida con $ 8.014.412",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2025-11-22",
+            "alert_id": "A-0004",
+            "tipo": "concentracion_cartera",
+            "cliente": "C0091",
+            "severidad": "critica",
+            "monto_cop": 13655541,
+            "titulo": "C0091 concentra el 11,1% de la cartera vencida con $ 13.655.541",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2025-11-23",
+            "alert_id": "A-0006",
+            "tipo": "concentracion_cartera",
+            "cliente": "C0090",
+            "severidad": "critica",
+            "monto_cop": 26703844,
+            "titulo": "C0090 concentra el 16,2% de la cartera vencida con $ 26.703.844",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-01-11",
+            "alert_id": "A-0068",
+            "tipo": "concentracion_cartera",
+            "cliente": "C0493",
+            "severidad": "critica",
+            "monto_cop": 27027386,
+            "titulo": "C0493 concentra el 10,3% de la cartera vencida con $ 27.027.386",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-01-20",
+            "alert_id": "A-0080",
+            "tipo": "concentracion_cartera",
+            "cliente": "C0249",
+            "severidad": "critica",
+            "monto_cop": 37026181,
+            "titulo": "C0249 concentra el 10,5% de la cartera vencida con $ 37.026.181",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-01-25",
+            "alert_id": "A-0094",
+            "tipo": "cartera_vencida",
+            "cliente": "C0330",
+            "severidad": "alta",
+            "monto_cop": 5418438,
+            "titulo": "C0330 tiene $ 5.418.438 vencidos y su factura más atrasada lleva 70 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-02-19",
+            "alert_id": "A-0130",
+            "tipo": "cartera_vencida",
+            "cliente": "C0080",
+            "severidad": "alta",
+            "monto_cop": 5383842,
+            "titulo": "C0080 tiene $ 5.383.842 vencidos y su factura más atrasada lleva 61 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-03-20",
+            "alert_id": "A-0165",
+            "tipo": "cartera_vencida",
+            "cliente": "C0090",
+            "severidad": "alta",
+            "monto_cop": 5144272,
+            "titulo": "C0090 tiene $ 5.144.272 vencidos y su factura más atrasada lleva 70 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-03-20",
+            "alert_id": "A-0166",
+            "tipo": "cartera_vencida",
+            "cliente": "C0179",
+            "severidad": "alta",
+            "monto_cop": 5088977,
+            "titulo": "C0179 tiene $ 5.088.977 vencidos y su factura más atrasada lleva 135 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-03-25",
+            "alert_id": "A-0168",
+            "tipo": "cartera_vencida",
+            "cliente": "C0426",
+            "severidad": "alta",
+            "monto_cop": 6974040,
+            "titulo": "C0426 tiene $ 6.974.040 vencidos y su factura más atrasada lleva 67 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-03-27",
+            "alert_id": "A-0170",
+            "tipo": "cartera_vencida",
+            "cliente": "C0183",
+            "severidad": "alta",
+            "monto_cop": 6389277,
+            "titulo": "C0183 tiene $ 6.389.277 vencidos y su factura más atrasada lleva 73 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-03-30",
+            "alert_id": "A-0172",
+            "tipo": "cartera_vencida",
+            "cliente": "C0382",
+            "severidad": "alta",
+            "monto_cop": 5123639,
+            "titulo": "C0382 tiene $ 5.123.639 vencidos y su factura más atrasada lleva 132 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-04-16",
+            "alert_id": "A-0189",
+            "tipo": "concentracion_cartera",
+            "cliente": "C0119",
+            "severidad": "critica",
+            "monto_cop": 30837165,
+            "titulo": "C0119 concentra el 11,3% de la cartera vencida con $ 30.837.165",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-04-20",
+            "alert_id": "A-0195",
+            "tipo": "cartera_vencida",
+            "cliente": "C0450",
+            "severidad": "alta",
+            "monto_cop": 5166405,
+            "titulo": "C0450 tiene $ 5.166.405 vencidos y su factura más atrasada lleva 67 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-04-26",
+            "alert_id": "A-0196",
+            "tipo": "cartera_vencida",
+            "cliente": "C0493",
+            "severidad": "alta",
+            "monto_cop": 12285931,
+            "titulo": "C0493 tiene $ 12.285.931 vencidos y su factura más atrasada lleva 61 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-05-09",
+            "alert_id": "A-0215",
+            "tipo": "cartera_vencida",
+            "cliente": "C0091",
+            "severidad": "alta",
+            "monto_cop": 17634098,
+            "titulo": "C0091 tiene $ 17.634.098 vencidos y su factura más atrasada lleva 61 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-05-22",
+            "alert_id": "A-0231",
+            "tipo": "cartera_vencida",
+            "cliente": "C0160",
+            "severidad": "alta",
+            "monto_cop": 9256705,
+            "titulo": "C0160 tiene $ 9.256.705 vencidos y su factura más atrasada lleva 63 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-06-03",
+            "alert_id": "A-0245",
+            "tipo": "cartera_vencida",
+            "cliente": "C0454",
+            "severidad": "alta",
+            "monto_cop": 6912588,
+            "titulo": "C0454 tiene $ 6.912.588 vencidos y su factura más atrasada lleva 92 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-06-05",
+            "alert_id": "A-0249",
+            "tipo": "cartera_vencida",
+            "cliente": "C0154",
+            "severidad": "alta",
+            "monto_cop": 5038799,
+            "titulo": "C0154 tiene $ 5.038.799 vencidos y su factura más atrasada lleva 123 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-06-07",
+            "alert_id": "A-0250",
+            "tipo": "cartera_vencida",
+            "cliente": "C0174",
+            "severidad": "alta",
+            "monto_cop": 6577276,
+            "titulo": "C0174 tiene $ 6.577.276 vencidos y su factura más atrasada lleva 69 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-06-19",
+            "alert_id": "A-0264",
+            "tipo": "cartera_vencida",
+            "cliente": "C0017",
+            "severidad": "alta",
+            "monto_cop": 11542989,
+            "titulo": "C0017 tiene $ 11.542.989 vencidos y su factura más atrasada lleva 61 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-07-08",
+            "alert_id": "A-0282",
+            "tipo": "cartera_vencida",
+            "cliente": "C0200",
+            "severidad": "alta",
+            "monto_cop": 6850299,
+            "titulo": "C0200 tiene $ 6.850.299 vencidos y su factura más atrasada lleva 144 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-07-13",
+            "alert_id": "A-0288",
+            "tipo": "mora_creciente",
+            "cliente": "C0083",
+            "severidad": "alta",
+            "monto_cop": 13843175,
+            "titulo": "C0083 pasó de pagar en 30 a 45,5 días y tiene $ 13.843.175 vencidos",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-07-17",
+            "alert_id": "A-0295",
+            "tipo": "cartera_vencida",
+            "cliente": "C0030",
+            "severidad": "alta",
+            "monto_cop": 5975618,
+            "titulo": "C0030 tiene $ 5.975.618 vencidos y su factura más atrasada lleva 66 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-07-18",
+            "alert_id": "A-0296",
+            "tipo": "cartera_vencida",
+            "cliente": "C0025",
+            "severidad": "alta",
+            "monto_cop": 9921017,
+            "titulo": "C0025 tiene $ 9.921.017 vencidos y su factura más atrasada lleva 61 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-07-19",
+            "alert_id": "A-0298",
+            "tipo": "cartera_vencida",
+            "cliente": "C0410",
+            "severidad": "alta",
+            "monto_cop": 8882886,
+            "titulo": "C0410 tiene $ 8.882.886 vencidos y su factura más atrasada lleva 61 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-07-22",
+            "alert_id": "A-0300",
+            "tipo": "cartera_vencida",
+            "cliente": "C0430",
+            "severidad": "alta",
+            "monto_cop": 9754900,
+            "titulo": "C0430 tiene $ 9.754.900 vencidos y su factura más atrasada lleva 69 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-07-27",
+            "alert_id": "A-0303",
+            "tipo": "cartera_vencida",
+            "cliente": "C0128",
+            "severidad": "alta",
+            "monto_cop": 7458224,
+            "titulo": "C0128 tiene $ 7.458.224 vencidos y su factura más atrasada lleva 61 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-08-27",
+            "alert_id": "A-0322",
+            "tipo": "cartera_vencida",
+            "cliente": "C0435",
+            "severidad": "alta",
+            "monto_cop": 6669056,
+            "titulo": "C0435 tiene $ 6.669.056 vencidos y su factura más atrasada lleva 94 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-09-02",
+            "alert_id": "A-0324",
+            "tipo": "concentracion_cartera",
+            "cliente": "C0080",
+            "severidad": "critica",
+            "monto_cop": 38199897,
+            "titulo": "C0080 concentra el 10,1% de la cartera vencida con $ 38.199.897",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-09-16",
+            "alert_id": "A-0327",
+            "tipo": "cartera_vencida",
+            "cliente": "C0251",
+            "severidad": "alta",
+            "monto_cop": 8567691,
+            "titulo": "C0251 tiene $ 8.567.691 vencidos y su factura más atrasada lleva 64 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-09-26",
+            "alert_id": "A-0329",
+            "tipo": "cartera_vencida",
+            "cliente": "C0102",
+            "severidad": "alta",
+            "monto_cop": 6239731,
+            "titulo": "C0102 tiene $ 6.239.731 vencidos y su factura más atrasada lleva 116 días",
+            "avisos_fusionados": 1
+          }
+        ],
+        "digest": {
+          "total": 297,
+          "clientes": 126,
+          "por_tipo": {
+            "cartera_vencida": 236,
+            "sobrecupo": 61
+          },
+          "por_severidad": {
+            "baja": 126,
+            "media": 117,
+            "alta": 54
+          }
+        },
+        "tendencias": [
+          {
+            "cliente": "C0083",
+            "creada": "2026-07-13"
+          }
+        ],
+        "fusiones": []
+      },
+      "contraste_kit": {
+        "corte": "2026-09-30",
+        "clientes_con_saldo": 427,
+        "clientes_con_diferencias": 0,
+        "ejemplos_diferencias": [],
+        "vencido_total_cop": {
+          "centinela": 365516688,
+          "kit": 365516688
+        }
+      },
+      "escenario_sembrado": {
+        "cliente": "C0083",
+        "tendencia_detectada": true,
+        "primera_alerta_tendencia": "2026-07-13",
+        "en_bandeja": true,
+        "otras_tendencias": []
+      }
+    },
+    {
+      "semilla": 17,
+      "replay": {
+        "bandeja": [
+          {
+            "creada": "2025-11-10",
+            "alert_id": "A-0001",
+            "tipo": "concentracion_cartera",
+            "cliente": "C0351",
+            "severidad": "critica",
+            "monto_cop": 9026621,
+            "titulo": "C0351 concentra el 24,7% de la cartera vencida con $ 9.026.621",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2025-11-18",
+            "alert_id": "A-0004",
+            "tipo": "concentracion_cartera",
+            "cliente": "C0107",
+            "severidad": "critica",
+            "monto_cop": 12350331,
+            "titulo": "C0107 concentra el 12,5% de la cartera vencida con $ 12.350.331",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2025-11-19",
+            "alert_id": "A-0006",
+            "tipo": "concentracion_cartera",
+            "cliente": "C0078",
+            "severidad": "critica",
+            "monto_cop": 15674092,
+            "titulo": "C0078 concentra el 14,5% de la cartera vencida con $ 15.674.092",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2025-12-09",
+            "alert_id": "A-0016",
+            "tipo": "concentracion_cartera",
+            "cliente": "C0083",
+            "severidad": "critica",
+            "monto_cop": 30211142,
+            "titulo": "C0083 concentra el 11,1% de la cartera vencida con $ 30.211.142",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2025-12-25",
+            "alert_id": "A-0035",
+            "tipo": "concentracion_cartera",
+            "cliente": "C0155",
+            "severidad": "critica",
+            "monto_cop": 30599266,
+            "titulo": "C0155 concentra el 13,6% de la cartera vencida con $ 30.599.266",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-01-16",
+            "alert_id": "A-0054",
+            "tipo": "concentracion_cartera",
+            "cliente": "C0215",
+            "severidad": "critica",
+            "monto_cop": 28546251,
+            "titulo": "C0215 concentra el 10,4% de la cartera vencida con $ 28.546.251",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-02-05",
+            "alert_id": "A-0071",
+            "tipo": "cartera_vencida",
+            "cliente": "C0290",
+            "severidad": "alta",
+            "monto_cop": 6105944,
+            "titulo": "C0290 tiene $ 6.105.944 vencidos y su factura más atrasada lleva 61 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-02-15",
+            "alert_id": "A-0089",
+            "tipo": "concentracion_cartera",
+            "cliente": "C0394",
+            "severidad": "critica",
+            "monto_cop": 49525284,
+            "titulo": "C0394 concentra el 11,4% de la cartera vencida con $ 49.525.284",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-02-27",
+            "alert_id": "A-0110",
+            "tipo": "cartera_vencida",
+            "cliente": "C0464",
+            "severidad": "alta",
+            "monto_cop": 8166182,
+            "titulo": "C0464 tiene $ 8.166.182 vencidos y su factura más atrasada lleva 61 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-03-21",
+            "alert_id": "A-0135",
+            "tipo": "cartera_vencida",
+            "cliente": "C0078",
+            "severidad": "alta",
+            "monto_cop": 5830431,
+            "titulo": "C0078 tiene $ 5.830.431 vencidos y su factura más atrasada lleva 63 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-03-28",
+            "alert_id": "A-0141",
+            "tipo": "cartera_vencida",
+            "cliente": "C0169",
+            "severidad": "alta",
+            "monto_cop": 8892824,
+            "titulo": "C0169 tiene $ 8.892.824 vencidos y su factura más atrasada lleva 61 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-03-31",
+            "alert_id": "A-0150",
+            "tipo": "cartera_vencida",
+            "cliente": "C0107",
+            "severidad": "alta",
+            "monto_cop": 6433253,
+            "titulo": "C0107 tiene $ 6.433.253 vencidos y su factura más atrasada lleva 80 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-04-06",
+            "alert_id": "A-0155",
+            "tipo": "cartera_vencida",
+            "cliente": "C0083",
+            "severidad": "alta",
+            "monto_cop": 9424794,
+            "titulo": "C0083 tiene $ 9.424.794 vencidos y su factura más atrasada lleva 61 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-04-08",
+            "alert_id": "A-0159",
+            "tipo": "cartera_vencida",
+            "cliente": "C0106",
+            "severidad": "alta",
+            "monto_cop": 5492107,
+            "titulo": "C0106 tiene $ 5.492.107 vencidos y su factura más atrasada lleva 61 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-04-17",
+            "alert_id": "A-0169",
+            "tipo": "concentracion_cartera",
+            "cliente": "C0276",
+            "severidad": "critica",
+            "monto_cop": 35942766,
+            "titulo": "C0276 concentra el 11,5% de la cartera vencida con $ 35.942.766",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-04-28",
+            "alert_id": "A-0181",
+            "tipo": "cartera_vencida",
+            "cliente": "C0463",
+            "severidad": "alta",
+            "monto_cop": 5382563,
+            "titulo": "C0463 tiene $ 5.382.563 vencidos y su factura más atrasada lleva 65 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-05-18",
+            "alert_id": "A-0203",
+            "tipo": "cartera_vencida",
+            "cliente": "C0233",
+            "severidad": "alta",
+            "monto_cop": 11824597,
+            "titulo": "C0233 tiene $ 11.824.597 vencidos y su factura más atrasada lleva 61 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-05-21",
+            "alert_id": "A-0206",
+            "tipo": "cartera_vencida",
+            "cliente": "C0155",
+            "severidad": "alta",
+            "monto_cop": 18566957,
+            "titulo": "C0155 tiene $ 18.566.957 vencidos y su factura más atrasada lleva 61 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-05-22",
+            "alert_id": "A-0208",
+            "tipo": "cartera_vencida",
+            "cliente": "C0269",
+            "severidad": "alta",
+            "monto_cop": 13179000,
+            "titulo": "C0269 tiene $ 13.179.000 vencidos y su factura más atrasada lleva 61 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-06-02",
+            "alert_id": "A-0218",
+            "tipo": "cartera_vencida",
+            "cliente": "C0461",
+            "severidad": "alta",
+            "monto_cop": 5575747,
+            "titulo": "C0461 tiene $ 5.575.747 vencidos y su factura más atrasada lleva 81 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-06-03",
+            "alert_id": "A-0219",
+            "tipo": "cartera_vencida",
+            "cliente": "C0300",
+            "severidad": "alta",
+            "monto_cop": 8725596,
+            "titulo": "C0300 tiene $ 8.725.596 vencidos y su factura más atrasada lleva 133 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-06-03",
+            "alert_id": "A-0220",
+            "tipo": "cartera_vencida",
+            "cliente": "C0282",
+            "severidad": "alta",
+            "monto_cop": 5274441,
+            "titulo": "C0282 tiene $ 5.274.441 vencidos y su factura más atrasada lleva 136 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-06-07",
+            "alert_id": "A-0223",
+            "tipo": "cartera_vencida",
+            "cliente": "C0051",
+            "severidad": "alta",
+            "monto_cop": 6640944,
+            "titulo": "C0051 tiene $ 6.640.944 vencidos y su factura más atrasada lleva 87 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-06-14",
+            "alert_id": "A-0229",
+            "tipo": "cartera_vencida",
+            "cliente": "C0366",
+            "severidad": "alta",
+            "monto_cop": 6040724,
+            "titulo": "C0366 tiene $ 6.040.724 vencidos y su factura más atrasada lleva 195 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-06-20",
+            "alert_id": "A-0235",
+            "tipo": "cartera_vencida",
+            "cliente": "C0450",
+            "severidad": "alta",
+            "monto_cop": 5540241,
+            "titulo": "C0450 tiene $ 5.540.241 vencidos y su factura más atrasada lleva 61 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-06-29",
+            "alert_id": "A-0244",
+            "tipo": "cartera_vencida",
+            "cliente": "C0433",
+            "severidad": "alta",
+            "monto_cop": 5059167,
+            "titulo": "C0433 tiene $ 5.059.167 vencidos y su factura más atrasada lleva 154 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-06-30",
+            "alert_id": "A-0247",
+            "tipo": "cartera_vencida",
+            "cliente": "C0390",
+            "severidad": "alta",
+            "monto_cop": 7369486,
+            "titulo": "C0390 tiene $ 7.369.486 vencidos y su factura más atrasada lleva 141 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-07-07",
+            "alert_id": "A-0252",
+            "tipo": "mora_creciente",
+            "cliente": "C0351",
+            "severidad": "alta",
+            "monto_cop": 33659000,
+            "titulo": "C0351 pasó de pagar en 30 a 46 días y tiene $ 33.659.000 vencidos",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-07-25",
+            "alert_id": "A-0263",
+            "tipo": "cartera_vencida",
+            "cliente": "C0256",
+            "severidad": "alta",
+            "monto_cop": 5709384,
+            "titulo": "C0256 tiene $ 5.709.384 vencidos y su factura más atrasada lleva 167 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-07-26",
+            "alert_id": "A-0266",
+            "tipo": "cartera_vencida",
+            "cliente": "C0197",
+            "severidad": "alta",
+            "monto_cop": 7616454,
+            "titulo": "C0197 tiene $ 7.616.454 vencidos y su factura más atrasada lleva 114 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-08-09",
+            "alert_id": "A-0270",
+            "tipo": "cartera_vencida",
+            "cliente": "C0184",
+            "severidad": "alta",
+            "monto_cop": 5819280,
+            "titulo": "C0184 tiene $ 5.819.280 vencidos y su factura más atrasada lleva 62 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-08-10",
+            "alert_id": "A-0271",
+            "tipo": "cartera_vencida",
+            "cliente": "C0207",
+            "severidad": "alta",
+            "monto_cop": 10904797,
+            "titulo": "C0207 tiene $ 10.904.797 vencidos y su factura más atrasada lleva 118 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-08-19",
+            "alert_id": "A-0279",
+            "tipo": "cartera_vencida",
+            "cliente": "C0005",
+            "severidad": "alta",
+            "monto_cop": 6172773,
+            "titulo": "C0005 tiene $ 6.172.773 vencidos y su factura más atrasada lleva 252 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-08-28",
+            "alert_id": "A-0284",
+            "tipo": "cartera_vencida",
+            "cliente": "C0395",
+            "severidad": "alta",
+            "monto_cop": 5205955,
+            "titulo": "C0395 tiene $ 5.205.955 vencidos y su factura más atrasada lleva 137 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-09-05",
+            "alert_id": "A-0285",
+            "tipo": "cartera_vencida",
+            "cliente": "C0348",
+            "severidad": "alta",
+            "monto_cop": 6736957,
+            "titulo": "C0348 tiene $ 6.736.957 vencidos y su factura más atrasada lleva 61 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-09-11",
+            "alert_id": "A-0286",
+            "tipo": "cartera_vencida",
+            "cliente": "C0052",
+            "severidad": "alta",
+            "monto_cop": 5933861,
+            "titulo": "C0052 tiene $ 5.933.861 vencidos y su factura más atrasada lleva 61 días",
+            "avisos_fusionados": 1
+          }
+        ],
+        "digest": {
+          "total": 254,
+          "clientes": 104,
+          "por_tipo": {
+            "cartera_vencida": 197,
+            "sobrecupo": 57
+          },
+          "por_severidad": {
+            "baja": 104,
+            "media": 106,
+            "alta": 44
+          }
+        },
+        "tendencias": [
+          {
+            "cliente": "C0351",
+            "creada": "2026-07-07"
+          }
+        ],
+        "fusiones": []
+      },
+      "contraste_kit": {
+        "corte": "2026-09-30",
+        "clientes_con_saldo": 416,
+        "clientes_con_diferencias": 0,
+        "ejemplos_diferencias": [],
+        "vencido_total_cop": {
+          "centinela": 390875063,
+          "kit": 390875063
+        }
+      },
+      "escenario_sembrado": {
+        "cliente": "C0351",
+        "tendencia_detectada": true,
+        "primera_alerta_tendencia": "2026-07-07",
+        "en_bandeja": true,
+        "otras_tendencias": []
+      }
+    },
+    {
+      "semilla": 29,
+      "replay": {
+        "bandeja": [
+          {
+            "creada": "2025-11-16",
+            "alert_id": "A-0001",
+            "tipo": "concentracion_cartera",
+            "cliente": "C0140",
+            "severidad": "critica",
+            "monto_cop": 7805344,
+            "titulo": "C0140 concentra el 11,4% de la cartera vencida con $ 7.805.344",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2025-11-27",
+            "alert_id": "A-0009",
+            "tipo": "concentracion_cartera",
+            "cliente": "C0383",
+            "severidad": "critica",
+            "monto_cop": 21421188,
+            "titulo": "C0383 concentra el 10,5% de la cartera vencida con $ 21.421.188",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2025-12-16",
+            "alert_id": "A-0028",
+            "tipo": "concentracion_cartera",
+            "cliente": "C0209",
+            "severidad": "critica",
+            "monto_cop": 46984470,
+            "titulo": "C0209 concentra el 10,2% de la cartera vencida con $ 46.984.470",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2025-12-23",
+            "alert_id": "A-0039",
+            "tipo": "concentracion_cartera",
+            "cliente": "C0109",
+            "severidad": "critica",
+            "monto_cop": 41992193,
+            "titulo": "C0109 concentra el 10,2% de la cartera vencida con $ 41.992.193",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-01-02",
+            "alert_id": "A-0060",
+            "tipo": "concentracion_cartera",
+            "cliente": "C0083",
+            "severidad": "critica",
+            "monto_cop": 42398893,
+            "titulo": "C0083 concentra el 10,8% de la cartera vencida con $ 42.398.893",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-01-17",
+            "alert_id": "A-0079",
+            "tipo": "cartera_vencida",
+            "cliente": "C0345",
+            "severidad": "alta",
+            "monto_cop": 8008115,
+            "titulo": "C0345 tiene $ 8.008.115 vencidos y su factura más atrasada lleva 61 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-02-02",
+            "alert_id": "A-0103",
+            "tipo": "cartera_vencida",
+            "cliente": "C0364",
+            "severidad": "alta",
+            "monto_cop": 8158834,
+            "titulo": "C0364 tiene $ 8.158.834 vencidos y su factura más atrasada lleva 63 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-02-09",
+            "alert_id": "A-0118",
+            "tipo": "cartera_vencida",
+            "cliente": "C0416",
+            "severidad": "alta",
+            "monto_cop": 8210128,
+            "titulo": "C0416 tiene $ 8.210.128 vencidos y su factura más atrasada lleva 61 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-02-13",
+            "alert_id": "A-0126",
+            "tipo": "cartera_vencida",
+            "cliente": "C0189",
+            "severidad": "alta",
+            "monto_cop": 17935249,
+            "titulo": "C0189 tiene $ 17.935.249 vencidos y su factura más atrasada lleva 61 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-02-16",
+            "alert_id": "A-0129",
+            "tipo": "concentracion_cartera",
+            "cliente": "C0253",
+            "severidad": "critica",
+            "monto_cop": 52695199,
+            "titulo": "C0253 concentra el 10,4% de la cartera vencida con $ 52.695.199",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-02-17",
+            "alert_id": "A-0134",
+            "tipo": "cartera_vencida",
+            "cliente": "C0355",
+            "severidad": "alta",
+            "monto_cop": 7213187,
+            "titulo": "C0355 tiene $ 7.213.187 vencidos y su factura más atrasada lleva 61 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-02-21",
+            "alert_id": "A-0142",
+            "tipo": "cartera_vencida",
+            "cliente": "C0370",
+            "severidad": "alta",
+            "monto_cop": 15240397,
+            "titulo": "C0370 tiene $ 15.240.397 vencidos y su factura más atrasada lleva 61 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-03-19",
+            "alert_id": "A-0184",
+            "tipo": "cartera_vencida",
+            "cliente": "C0212",
+            "severidad": "alta",
+            "monto_cop": 10422087,
+            "titulo": "C0212 tiene $ 10.422.087 vencidos y su factura más atrasada lleva 61 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-03-27",
+            "alert_id": "A-0203",
+            "tipo": "cartera_vencida",
+            "cliente": "C0010",
+            "severidad": "alta",
+            "monto_cop": 5727603,
+            "titulo": "C0010 tiene $ 5.727.603 vencidos y su factura más atrasada lleva 64 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-04-04",
+            "alert_id": "A-0211",
+            "tipo": "cartera_vencida",
+            "cliente": "C0188",
+            "severidad": "alta",
+            "monto_cop": 6019223,
+            "titulo": "C0188 tiene $ 6.019.223 vencidos y su factura más atrasada lleva 117 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-04-13",
+            "alert_id": "A-0226",
+            "tipo": "cartera_vencida",
+            "cliente": "C0498",
+            "severidad": "alta",
+            "monto_cop": 8496259,
+            "titulo": "C0498 tiene $ 8.496.259 vencidos y su factura más atrasada lleva 69 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-04-19",
+            "alert_id": "A-0233",
+            "tipo": "cartera_vencida",
+            "cliente": "C0086",
+            "severidad": "alta",
+            "monto_cop": 6123435,
+            "titulo": "C0086 tiene $ 6.123.435 vencidos y su factura más atrasada lleva 72 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-04-19",
+            "alert_id": "A-0234",
+            "tipo": "cartera_vencida",
+            "cliente": "C0295",
+            "severidad": "alta",
+            "monto_cop": 5660473,
+            "titulo": "C0295 tiene $ 5.660.473 vencidos y su factura más atrasada lleva 61 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-04-23",
+            "alert_id": "A-0241",
+            "tipo": "cartera_vencida",
+            "cliente": "C0467",
+            "severidad": "alta",
+            "monto_cop": 8042237,
+            "titulo": "C0467 tiene $ 8.042.237 vencidos y su factura más atrasada lleva 61 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-04-25",
+            "alert_id": "A-0245",
+            "tipo": "cartera_vencida",
+            "cliente": "C0432",
+            "severidad": "alta",
+            "monto_cop": 10134579,
+            "titulo": "C0432 tiene $ 10.134.579 vencidos y su factura más atrasada lleva 61 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-05-05",
+            "alert_id": "A-0255",
+            "tipo": "cartera_vencida",
+            "cliente": "C0038",
+            "severidad": "alta",
+            "monto_cop": 7202914,
+            "titulo": "C0038 tiene $ 7.202.914 vencidos y su factura más atrasada lleva 64 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-05-05",
+            "alert_id": "A-0256",
+            "tipo": "cartera_vencida",
+            "cliente": "C0439",
+            "severidad": "alta",
+            "monto_cop": 6301503,
+            "titulo": "C0439 tiene $ 6.301.503 vencidos y su factura más atrasada lleva 77 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-05-09",
+            "alert_id": "A-0261",
+            "tipo": "cartera_vencida",
+            "cliente": "C0301",
+            "severidad": "alta",
+            "monto_cop": 7335821,
+            "titulo": "C0301 tiene $ 7.335.821 vencidos y su factura más atrasada lleva 92 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-05-09",
+            "alert_id": "A-0262",
+            "tipo": "cartera_vencida",
+            "cliente": "C0491",
+            "severidad": "alta",
+            "monto_cop": 5800487,
+            "titulo": "C0491 tiene $ 5.800.487 vencidos y su factura más atrasada lleva 77 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-05-10",
+            "alert_id": "A-0263",
+            "tipo": "cartera_vencida",
+            "cliente": "C0270",
+            "severidad": "alta",
+            "monto_cop": 5893510,
+            "titulo": "C0270 tiene $ 5.893.510 vencidos y su factura más atrasada lleva 99 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-06-03",
+            "alert_id": "A-0288",
+            "tipo": "cartera_vencida",
+            "cliente": "C0155",
+            "severidad": "alta",
+            "monto_cop": 5347346,
+            "titulo": "C0155 tiene $ 5.347.346 vencidos y su factura más atrasada lleva 61 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-06-12",
+            "alert_id": "A-0296",
+            "tipo": "cartera_vencida",
+            "cliente": "C0146",
+            "severidad": "alta",
+            "monto_cop": 5975814,
+            "titulo": "C0146 tiene $ 5.975.814 vencidos y su factura más atrasada lleva 61 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-06-14",
+            "alert_id": "A-0299",
+            "tipo": "cartera_vencida",
+            "cliente": "C0175",
+            "severidad": "alta",
+            "monto_cop": 5040188,
+            "titulo": "C0175 tiene $ 5.040.188 vencidos y su factura más atrasada lleva 125 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-06-18",
+            "alert_id": "A-0307",
+            "tipo": "cartera_vencida",
+            "cliente": "C0167",
+            "severidad": "alta",
+            "monto_cop": 12628997,
+            "titulo": "C0167 tiene $ 12.628.997 vencidos y su factura más atrasada lleva 89 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-06-18",
+            "alert_id": "A-0308",
+            "tipo": "cartera_vencida",
+            "cliente": "C0195",
+            "severidad": "alta",
+            "monto_cop": 7212948,
+            "titulo": "C0195 tiene $ 7.212.948 vencidos y su factura más atrasada lleva 61 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-06-28",
+            "alert_id": "A-0318",
+            "tipo": "cartera_vencida",
+            "cliente": "C0278",
+            "severidad": "alta",
+            "monto_cop": 5813942,
+            "titulo": "C0278 tiene $ 5.813.942 vencidos y su factura más atrasada lleva 84 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-07-14",
+            "alert_id": "A-0335",
+            "tipo": "mora_creciente",
+            "cliente": "C0073",
+            "severidad": "critica",
+            "monto_cop": 19860189,
+            "titulo": "C0073 pasó de pagar en 30 a 45,5 días y tiene $ 19.860.189 vencidos",
+            "avisos_fusionados": 2
+          },
+          {
+            "creada": "2026-07-16",
+            "alert_id": "A-0337",
+            "tipo": "cartera_vencida",
+            "cliente": "C0257",
+            "severidad": "alta",
+            "monto_cop": 9425340,
+            "titulo": "C0257 tiene $ 9.425.340 vencidos y su factura más atrasada lleva 62 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-07-29",
+            "alert_id": "A-0347",
+            "tipo": "cartera_vencida",
+            "cliente": "C0252",
+            "severidad": "alta",
+            "monto_cop": 5417047,
+            "titulo": "C0252 tiene $ 5.417.047 vencidos y su factura más atrasada lleva 61 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-08-03",
+            "alert_id": "A-0353",
+            "tipo": "cartera_vencida",
+            "cliente": "C0309",
+            "severidad": "alta",
+            "monto_cop": 5614425,
+            "titulo": "C0309 tiene $ 5.614.425 vencidos y su factura más atrasada lleva 162 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-08-04",
+            "alert_id": "A-0354",
+            "tipo": "cartera_vencida",
+            "cliente": "C0331",
+            "severidad": "alta",
+            "monto_cop": 5692258,
+            "titulo": "C0331 tiene $ 5.692.258 vencidos y su factura más atrasada lleva 65 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-08-07",
+            "alert_id": "A-0356",
+            "tipo": "cartera_vencida",
+            "cliente": "C0383",
+            "severidad": "alta",
+            "monto_cop": 33468139,
+            "titulo": "C0383 tiene $ 33.468.139 vencidos y su factura más atrasada lleva 61 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-08-07",
+            "alert_id": "A-0357",
+            "tipo": "cartera_vencida",
+            "cliente": "C0272",
+            "severidad": "alta",
+            "monto_cop": 5846283,
+            "titulo": "C0272 tiene $ 5.846.283 vencidos y su factura más atrasada lleva 61 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-08-17",
+            "alert_id": "A-0364",
+            "tipo": "cartera_vencida",
+            "cliente": "C0489",
+            "severidad": "alta",
+            "monto_cop": 16957718,
+            "titulo": "C0489 tiene $ 16.957.718 vencidos y su factura más atrasada lleva 61 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-09-01",
+            "alert_id": "A-0367",
+            "tipo": "cartera_vencida",
+            "cliente": "C0153",
+            "severidad": "alta",
+            "monto_cop": 7668091,
+            "titulo": "C0153 tiene $ 7.668.091 vencidos y su factura más atrasada lleva 100 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-09-11",
+            "alert_id": "A-0370",
+            "tipo": "cartera_vencida",
+            "cliente": "C0024",
+            "severidad": "alta",
+            "monto_cop": 16667084,
+            "titulo": "C0024 tiene $ 16.667.084 vencidos y su factura más atrasada lleva 61 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-09-14",
+            "alert_id": "A-0372",
+            "tipo": "cartera_vencida",
+            "cliente": "C0456",
+            "severidad": "alta",
+            "monto_cop": 5153963,
+            "titulo": "C0456 tiene $ 5.153.963 vencidos y su factura más atrasada lleva 206 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-09-20",
+            "alert_id": "A-0375",
+            "tipo": "cartera_vencida",
+            "cliente": "C0100",
+            "severidad": "alta",
+            "monto_cop": 5024437,
+            "titulo": "C0100 tiene $ 5.024.437 vencidos y su factura más atrasada lleva 104 días",
+            "avisos_fusionados": 1
+          }
+        ],
+        "digest": {
+          "total": 334,
+          "clientes": 130,
+          "por_tipo": {
+            "cartera_vencida": 255,
+            "sobrecupo": 79
+          },
+          "por_severidad": {
+            "baja": 130,
+            "media": 145,
+            "alta": 59
+          }
+        },
+        "tendencias": [
+          {
+            "cliente": "C0073",
+            "creada": "2026-07-14"
+          }
+        ],
+        "fusiones": [
+          {
+            "alert_id": "A-0335",
+            "tipo": "concentracion_cartera",
+            "clave_causa": "cliente:C0073"
+          }
+        ]
+      },
+      "contraste_kit": {
+        "corte": "2026-09-30",
+        "clientes_con_saldo": 414,
+        "clientes_con_diferencias": 0,
+        "ejemplos_diferencias": [],
+        "vencido_total_cop": {
+          "centinela": 554155001,
+          "kit": 554155001
+        }
+      },
+      "escenario_sembrado": {
+        "cliente": "C0073",
+        "tendencia_detectada": true,
+        "primera_alerta_tendencia": "2026-07-14",
+        "en_bandeja": true,
+        "otras_tendencias": []
+      }
+    },
+    {
+      "semilla": 123,
+      "replay": {
+        "bandeja": [
+          {
+            "creada": "2025-11-04",
+            "alert_id": "A-0001",
+            "tipo": "concentracion_cartera",
+            "cliente": "C0423",
+            "severidad": "critica",
+            "monto_cop": 8041676,
+            "titulo": "C0423 concentra el 28,5% de la cartera vencida con $ 8.041.676",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2025-11-23",
+            "alert_id": "A-0006",
+            "tipo": "concentracion_cartera",
+            "cliente": "C0417",
+            "severidad": "critica",
+            "monto_cop": 16364975,
+            "titulo": "C0417 concentra el 10,6% de la cartera vencida con $ 16.364.975",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-01-06",
+            "alert_id": "A-0065",
+            "tipo": "concentracion_cartera",
+            "cliente": "C0139",
+            "severidad": "critica",
+            "monto_cop": 40284888,
+            "titulo": "C0139 concentra el 10,8% de la cartera vencida con $ 40.284.888",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-02-04",
+            "alert_id": "A-0119",
+            "tipo": "cartera_vencida",
+            "cliente": "C0137",
+            "severidad": "alta",
+            "monto_cop": 13084628,
+            "titulo": "C0137 tiene $ 13.084.628 vencidos y su factura más atrasada lleva 61 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-02-12",
+            "alert_id": "A-0133",
+            "tipo": "cartera_vencida",
+            "cliente": "C0119",
+            "severidad": "alta",
+            "monto_cop": 31675679,
+            "titulo": "C0119 tiene $ 31.675.679 vencidos y su factura más atrasada lleva 61 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-02-12",
+            "alert_id": "A-0135",
+            "tipo": "cartera_vencida",
+            "cliente": "C0085",
+            "severidad": "alta",
+            "monto_cop": 9772086,
+            "titulo": "C0085 tiene $ 9.772.086 vencidos y su factura más atrasada lleva 61 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-02-21",
+            "alert_id": "A-0146",
+            "tipo": "cartera_vencida",
+            "cliente": "C0124",
+            "severidad": "alta",
+            "monto_cop": 6684067,
+            "titulo": "C0124 tiene $ 6.684.067 vencidos y su factura más atrasada lleva 61 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-02-25",
+            "alert_id": "A-0152",
+            "tipo": "cartera_vencida",
+            "cliente": "C0446",
+            "severidad": "alta",
+            "monto_cop": 8032067,
+            "titulo": "C0446 tiene $ 8.032.067 vencidos y su factura más atrasada lleva 80 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-03-03",
+            "alert_id": "A-0169",
+            "tipo": "concentracion_cartera",
+            "cliente": "C0207",
+            "severidad": "critica",
+            "monto_cop": 39626637,
+            "titulo": "C0207 concentra el 10,4% de la cartera vencida con $ 39.626.637",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-03-04",
+            "alert_id": "A-0171",
+            "tipo": "cartera_vencida",
+            "cliente": "C0380",
+            "severidad": "alta",
+            "monto_cop": 25528152,
+            "titulo": "C0380 tiene $ 25.528.152 vencidos y su factura más atrasada lleva 61 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-03-14",
+            "alert_id": "A-0186",
+            "tipo": "cartera_vencida",
+            "cliente": "C0207",
+            "severidad": "alta",
+            "monto_cop": 31312141,
+            "titulo": "C0207 tiene $ 31.312.141 vencidos y su factura más atrasada lleva 61 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-03-15",
+            "alert_id": "A-0187",
+            "tipo": "cartera_vencida",
+            "cliente": "C0308",
+            "severidad": "alta",
+            "monto_cop": 13584501,
+            "titulo": "C0308 tiene $ 13.584.501 vencidos y su factura más atrasada lleva 70 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-03-23",
+            "alert_id": "A-0192",
+            "tipo": "cartera_vencida",
+            "cliente": "C0125",
+            "severidad": "alta",
+            "monto_cop": 9116539,
+            "titulo": "C0125 tiene $ 9.116.539 vencidos y su factura más atrasada lleva 61 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-04-12",
+            "alert_id": "A-0215",
+            "tipo": "cartera_vencida",
+            "cliente": "C0328",
+            "severidad": "alta",
+            "monto_cop": 5237836,
+            "titulo": "C0328 tiene $ 5.237.836 vencidos y su factura más atrasada lleva 77 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-04-14",
+            "alert_id": "A-0217",
+            "tipo": "cartera_vencida",
+            "cliente": "C0438",
+            "severidad": "alta",
+            "monto_cop": 11159736,
+            "titulo": "C0438 tiene $ 11.159.736 vencidos y su factura más atrasada lleva 61 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-04-20",
+            "alert_id": "A-0221",
+            "tipo": "cartera_vencida",
+            "cliente": "C0090",
+            "severidad": "alta",
+            "monto_cop": 6449852,
+            "titulo": "C0090 tiene $ 6.449.852 vencidos y su factura más atrasada lleva 72 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-04-24",
+            "alert_id": "A-0226",
+            "tipo": "cartera_vencida",
+            "cliente": "C0324",
+            "severidad": "alta",
+            "monto_cop": 6363574,
+            "titulo": "C0324 tiene $ 6.363.574 vencidos y su factura más atrasada lleva 61 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-05-07",
+            "alert_id": "A-0235",
+            "tipo": "concentracion_cartera",
+            "cliente": "C0324",
+            "severidad": "critica",
+            "monto_cop": 36734062,
+            "titulo": "C0324 concentra el 10,6% de la cartera vencida con $ 36.734.062",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-05-08",
+            "alert_id": "A-0238",
+            "tipo": "cartera_vencida",
+            "cliente": "C0144",
+            "severidad": "alta",
+            "monto_cop": 8731646,
+            "titulo": "C0144 tiene $ 8.731.646 vencidos y su factura más atrasada lleva 61 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-05-09",
+            "alert_id": "A-0239",
+            "tipo": "cartera_vencida",
+            "cliente": "C0097",
+            "severidad": "alta",
+            "monto_cop": 6010596,
+            "titulo": "C0097 tiene $ 6.010.596 vencidos y su factura más atrasada lleva 63 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-05-14",
+            "alert_id": "A-0244",
+            "tipo": "cartera_vencida",
+            "cliente": "C0311",
+            "severidad": "alta",
+            "monto_cop": 6436221,
+            "titulo": "C0311 tiene $ 6.436.221 vencidos y su factura más atrasada lleva 136 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-05-20",
+            "alert_id": "A-0251",
+            "tipo": "cartera_vencida",
+            "cliente": "C0357",
+            "severidad": "alta",
+            "monto_cop": 5826519,
+            "titulo": "C0357 tiene $ 5.826.519 vencidos y su factura más atrasada lleva 61 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-06-25",
+            "alert_id": "A-0282",
+            "tipo": "cartera_vencida",
+            "cliente": "C0168",
+            "severidad": "alta",
+            "monto_cop": 8173076,
+            "titulo": "C0168 tiene $ 8.173.076 vencidos y su factura más atrasada lleva 112 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-07-14",
+            "alert_id": "A-0294",
+            "tipo": "mora_creciente",
+            "cliente": "C0423",
+            "severidad": "alta",
+            "monto_cop": 32037597,
+            "titulo": "C0423 pasó de pagar en 30 a 46 días y tiene $ 32.037.597 vencidos",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-08-03",
+            "alert_id": "A-0306",
+            "tipo": "cartera_vencida",
+            "cliente": "C0052",
+            "severidad": "alta",
+            "monto_cop": 5347320,
+            "titulo": "C0052 tiene $ 5.347.320 vencidos y su factura más atrasada lleva 226 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-08-09",
+            "alert_id": "A-0307",
+            "tipo": "cartera_vencida",
+            "cliente": "C0151",
+            "severidad": "alta",
+            "monto_cop": 5115873,
+            "titulo": "C0151 tiene $ 5.115.873 vencidos y su factura más atrasada lleva 71 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-08-11",
+            "alert_id": "A-0310",
+            "tipo": "cartera_vencida",
+            "cliente": "C0167",
+            "severidad": "alta",
+            "monto_cop": 7590144,
+            "titulo": "C0167 tiene $ 7.590.144 vencidos y su factura más atrasada lleva 71 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-08-13",
+            "alert_id": "A-0311",
+            "tipo": "cartera_vencida",
+            "cliente": "C0215",
+            "severidad": "alta",
+            "monto_cop": 5204654,
+            "titulo": "C0215 tiene $ 5.204.654 vencidos y su factura más atrasada lleva 61 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-08-17",
+            "alert_id": "A-0314",
+            "tipo": "cartera_vencida",
+            "cliente": "C0426",
+            "severidad": "alta",
+            "monto_cop": 5015111,
+            "titulo": "C0426 tiene $ 5.015.111 vencidos y su factura más atrasada lleva 232 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-08-23",
+            "alert_id": "A-0315",
+            "tipo": "cartera_vencida",
+            "cliente": "C0065",
+            "severidad": "alta",
+            "monto_cop": 5609717,
+            "titulo": "C0065 tiene $ 5.609.717 vencidos y su factura más atrasada lleva 113 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-08-27",
+            "alert_id": "A-0316",
+            "tipo": "cartera_vencida",
+            "cliente": "C0417",
+            "severidad": "alta",
+            "monto_cop": 21425627,
+            "titulo": "C0417 tiene $ 21.425.627 vencidos y su factura más atrasada lleva 61 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-09-09",
+            "alert_id": "A-0318",
+            "tipo": "cartera_vencida",
+            "cliente": "C0337",
+            "severidad": "alta",
+            "monto_cop": 6882001,
+            "titulo": "C0337 tiene $ 6.882.001 vencidos y su factura más atrasada lleva 61 días",
+            "avisos_fusionados": 1
+          },
+          {
+            "creada": "2026-09-25",
+            "alert_id": "A-0323",
+            "tipo": "cartera_vencida",
+            "cliente": "C0326",
+            "severidad": "alta",
+            "monto_cop": 5025251,
+            "titulo": "C0326 tiene $ 5.025.251 vencidos y su factura más atrasada lleva 212 días",
+            "avisos_fusionados": 1
+          }
+        ],
+        "digest": {
+          "total": 291,
+          "clientes": 122,
+          "por_tipo": {
+            "cartera_vencida": 223,
+            "sobrecupo": 68
+          },
+          "por_severidad": {
+            "baja": 122,
+            "media": 124,
+            "alta": 45
+          }
+        },
+        "tendencias": [
+          {
+            "cliente": "C0423",
+            "creada": "2026-07-14"
+          }
+        ],
+        "fusiones": []
+      },
+      "contraste_kit": {
+        "corte": "2026-09-30",
+        "clientes_con_saldo": 421,
+        "clientes_con_diferencias": 0,
+        "ejemplos_diferencias": [],
+        "vencido_total_cop": {
+          "centinela": 464982649,
+          "kit": 464982649
+        }
+      },
+      "escenario_sembrado": {
+        "cliente": "C0423",
+        "tendencia_detectada": true,
+        "primera_alerta_tendencia": "2026-07-14",
+        "en_bandeja": true,
+        "otras_tendencias": []
+      }
+    }
+  ],
+  "interpretacion": "Replay de reglas de FIN-POL-004 y metricas.yaml sobre datos sintéticos. Encontrar al cliente sembrado acredita ese escenario; las alertas de vencido, cupo y concentración son incumplimientos de política, no errores, y su precisión comercial no se mide aquí. El contraste con v_cartera_cliente acredita los saldos, no la tendencia."
+}

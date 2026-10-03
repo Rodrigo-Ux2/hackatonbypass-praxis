@@ -4,7 +4,7 @@ Revisión del 2026-10-03. Este escenario sigue siendo independiente de churn, pr
 
 **Propósito.** Mostrar el deterioro del pago de un cliente con saldo y restricciones verificables, y proponer una acción permitida por FIN-POL-004. El caso financiero es independiente del expediente comercial de [churn](../churn/README.md). Una mora puede coincidir con menor actividad, pero su presencia no demuestra que causó la salida.
 
-La [guía de consultas, reglas y evidencia](consultas-y-politica.md) explica las fórmulas y el ejemplo `A-0001`. La [arquitectura general](../../arquitectura-actual.md) sitúa este escenario en el flujo de agentes.
+Documentos de esta carpeta: [replay del kit y semillas del generador](evaluacion-kit.json). La [guía de consultas, reglas y evidencia](consultas-y-politica.md) explica las fórmulas y el ejemplo `A-0001`. La [arquitectura general](../../arquitectura-actual.md) sitúa este escenario en el flujo de agentes.
 
 ## Estado de implementación
 
@@ -35,6 +35,34 @@ La evidencia de los agentes sale de SQL (tendencia, antigüedad, exposición y e
 | Saldo abierto por encima del cupo | Puede aumentar la exposición sin autorización | Revisión independiente por Dirección Financiera | No se concede cupo nuevo por aprobar una alerta |
 
 Los montos de las alternativas son saldos del tramo o exceso sobre cupo. No son cobros asegurados ni beneficios atribuibles. Los tramos aplican a **facturas abiertas**; se restan pagos parciales conocidos hasta el corte.
+
+## Validación con el kit y el generador
+
+`backend/herramientas/evaluar_mora.py` carga cada dataset en una base PostgreSQL desechable, avanza el reloj día a día del 2025-10-01 al 2026-09-30 como la API y archiva qué alertas aparecen, cuándo y en qué bandeja ([informe](evaluacion-kit.json)). No usa modelos ni credenciales. En las semillas del generador lee la etiqueta del escenario sembrado solo después de detectar.
+
+| Dataset | Cliente sembrado | Alerta de tendencia | Otras tendencias | Bandeja | Digest | Saldos frente al kit |
+|---|---|---|---|---|---|---|
+| Kit oficial | C0496 | 2026-07-09 | 0 | 23 | 254 | 0 diferencias en 414 clientes |
+| Semilla 7 | C0083 | 2026-07-13 | 0 | 33 | 297 | 0 en 427 |
+| Semilla 17 | C0351 | 2026-07-07 | 0 | 36 | 254 | 0 en 416 |
+| Semilla 29 | C0073 | 2026-07-14 | 0 | 43 | 334 | 0 en 414 |
+| Semilla 123 | C0423 | 2026-07-14 | 0 | 33 | 291 | 0 en 421 |
+
+Lectura:
+
+- **Tendencia.** En los cinco datasets el detector de tendencia marca solo al cliente sembrado, y siempre en la Bandeja. El generador sube sus días de pago de unos 30 a 38 (facturas de abril), 46 (mayo) y 56 (junio); mayo es el primer mes sobre el umbral de 50%. La alerta llega en julio porque el detector espera a que esas facturas maduren (1,5 veces su plazo habitual) para no premiar las recientes que aún no se pagan. Detectar antes exigiría contar facturas que todavía no pueden mostrar el retraso.
+- **Saldos.** Saldo abierto, vencido y días de la factura más atrasada coinciden exactamente con `v_cartera_cliente`, la vista del propio kit, al 2026-09-30. Esa vista es un cálculo independiente del nuestro.
+- **Concentración temprana.** En cuatro de los cinco datasets el cliente sembrado también recibe una alerta de concentración en noviembre de 2025, antes de la rampa: es el mayorista más grande y el vencido total de la empresa todavía es pequeño. Cumple FIN-POL-004 sección 5, pero no anticipa la mora sembrada.
+- **Vencido, sobrecupo y escalamiento.** Son incumplimientos de política sobre datos sintéticos con impagos aleatorios del generador; no hay etiqueta para medir si son casos comercialmente relevantes. El replay informa su volumen, no su precisión.
+- **Kit oficial y semilla 7.** El generador público con su semilla por defecto siembra a C0083, no a C0496: el dataset oficial no es esa salida del generador. Las semillas prueban que el detector no depende de los ID del kit.
+- La evaluación multisemilla anterior de `docs/evaluacion-kit.json` midió el detector de snapshot (`vigia/mora_snapshot.py`), que marcaba entre 83 y 109 clientes por corte; no describe el Vigía que corre en la API.
+
+Para repetirlo, con la base de Docker en marcha y un usuario que pueda crear bases:
+
+```powershell
+Set-Location backend
+uv run python -m herramientas.evaluar_mora --kit ../data/Kit_Equipos --admin-url postgresql://centinela:<clave>@localhost:5432/postgres --semillas 7 17 29 123 --salida ../docs/escenarios/mora/evaluacion-kit.json
+```
 
 ## Verificación y límites
 
