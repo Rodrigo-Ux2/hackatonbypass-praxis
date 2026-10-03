@@ -1,0 +1,63 @@
+# Mora creciente de punta a punta · diseño
+
+Fecha: 2026-10-02 · Estado: en implementación · Responsable: escenario de mora de pago
+Contexto: `docs/plan-implementacion.md` (secciones 5, 7, 8 y 13), `docs/superpowers/specs/2026-10-02-orquestacion-design.md` y el diagrama general (capas 3 y 4).
+
+## 1. Objetivo
+
+Que la mora creciente recorra todo el sistema sin intervención técnica: al avanzar el reloj simulado el Vigía detecta al cliente, crea la alerta, el orquestador la analiza solo y el humano recibe la propuesta. El Analista y el Estratega (el "planificador") ya existen en `backend/agentes/`; esta iteración agrega el disparador, el detector y un modelo de ML cuya salida entra como evidencia.
+
+**Éxito**
+
+- Con el dataset oficial, avanzar el reloj por julio a septiembre de 2026 crea una sola alerta `mora_creciente`, para C0496, y ninguna otra de mora.
+- La alerta llega a `propuesta` sin pulsar "Analizar".
+- El Decision Package puede citar la probabilidad del modelo, y esa cifra pasa por el verificador como cualquier otra.
+
+## 2. Alcance
+
+**Dentro**: detector de mora en `backend/vigia/`, disparo desde `POST /simulacion/avanzar`, deduplicación por causa, análisis automático de las alertas de Bandeja, modelo de riesgo de mora como evidencia y ajuste del contexto del escenario.
+
+**Fuera**: alertas `cartera_vencida` del Digest (vencidos rutinarios sin tendencia) y `concentracion_cartera` como tipo propio (hoy el porcentaje del vencido total va como métrica de la alerta de mora); verificación de resultado al avanzar el reloj; persistencia en Postgres; Kaggle Payment Date Dataset.
+
+## 3. Decisiones
+
+- **Detector por mediana sobre facturas maduras.** FIN-POL-004 sección 5 pide alertar si el tiempo de pago sube más de 50% frente al histórico. Comparar promedios mensuales cae en la trampa 3 del plan (sesgo de supervivencia: las facturas recientes de un cliente lento siguen abiertas). El detector compara la mediana de días de pago de las facturas del cliente emitidas entre 365 y 120 días antes del corte (línea base, solo pagadas) con la mediana de las facturas recientes "maduras": emitidas en los 30 días anteriores a `corte − 1,5 × base`. En esas facturas una factura abierta ya lleva al menos 1,5 veces la base, así que se cuenta con sus días transcurridos (cota inferior) y el sesgo desaparece. La mediana evita que una sola factura incobrable dispare la alerta. Se exige línea base de al menos 5 facturas y al menos 4 facturas recientes maduras.
+  - Calibración en el dataset oficial, barrido semanal de 2025-12-01 a 2026-09-28: solo C0496, desde el 2026-07-13, sin otros clientes. Con promedio en vez de mediana y ventana de 45 días aparecían C0125 y C0263 en abril (un solo valor extremo con pocas facturas).
+- **Umbrales en un solo lugar.** Factor de aumento, ventanas y mínimos de facturas viven en una configuración del módulo del Vigía, no repetidos dentro del SQL; el SQL los recibe como parámetros.
+- **La alerta se arma con plantilla y consultas registradas.** Título, métricas e impacto salen de la consulta de detección y de `exposicion_cliente`, nunca del modelo. Impacto: saldo vencido del cliente (`en_riesgo`). Severidad por regla fija: crítica si la factura más atrasada supera 60 días o el cliente concentra más del 10% del vencido total; alta en otro caso.
+- **Disparo en el reloj, de forma atómica.** El avance calcula el nuevo día, corre los detectores y solo entonces mueve el reloj y guarda las alertas. Si la base de datos falla, el reloj no avanza y la API responde 503 `datos_no_disponibles`. Con varios días de avance se detecta una vez, en el día final.
+- **Una alerta por causa en cada simulación.** Si ya existe una alerta del mismo tipo y `clave_causa` (`cliente:C0496`), la detección no crea otra, aunque la anterior se haya rechazado: así un rechazo no se convierte en un aviso diario. El reinicio de la simulación limpia esta memoria.
+- **Análisis automático solo para la Bandeja.** Las alertas nuevas de Bandeja cuyo tipo tiene agentes pasan a `en_analisis` y corren en segundo plano, igual que con el botón. Sin clave de Claude la alerta queda en `nueva` y el botón responde 503 como hoy.
+- **Datos de ejemplo frente a datos vivos.** Con el Vigía activo (`DATABASE_URL` configurada) las alertas de ejemplo de los tipos que ya tienen detector real no se cargan; las de los demás escenarios siguen para que el frontend tenga qué mostrar.
+- **ML: regresión logística sobre los datos del kit, con etiqueta débil de política.** Pregunta que responde: probabilidad de que la próxima factura del cliente termine con más de 15 días de vencida (umbral desde el que FIN-POL-004 escala de recordatorio a llamada). Cada factura cuya etiqueta ya es observable al corte es un ejemplo de entrenamiento; sus variables se calculan solo con lo que se sabía el día de la factura (retraso promedio de los pagos de los últimos 90 días, retraso de los 90 a 365 días previos y su diferencia, vencido y abierto sobre cupo, días de la factura más atrasada, plazo). El modelo se entrena en cada análisis con datos hasta el corte, así respeta el reloj y no hay archivo de modelo que versionar. Se mide el AUC con validación temporal (últimos 60 días de ejemplos) y se reporta junto a la probabilidad.
+  - Por qué logística y no un modelo más potente: los coeficientes dan el aporte de cada variable para este cliente, y eso es lo que el Analista puede explicar con cifras verificables.
+  - Por qué los datos del kit y no Kaggle: no hay que descargar nada ni revisar licencias, y no hay desajuste de dominio que validar. Límite: con un solo dataset sintético, el modelo aprende el patrón del generador. Queda declarado en los supuestos.
+  - Calibración en el dataset oficial: AUC de validación entre 0,80 y 0,91 según el corte; C0496 ocupa el puesto 212 de 500 al 2026-06-30 (todavía no hay deterioro visible), el 10 al 2026-07-31 y el 1 al 2026-09-30.
+- **El ML es evidencia, no detector.** Su salida se registra como dos consultas (`riesgo_mora_ml` con probabilidad, puesto entre clientes, AUC y tamaño de entrenamiento; `factores_riesgo_ml` con valor y aporte de cada variable). La huella identifica la consulta de datos y la versión de las variables. No cambia el orden de la Bandeja ni crea alertas (plan, sección 13 y ADR-08).
+- **El Estratega no cambia de estructura.** Sigue eligiendo dentro de las acciones que Python permite por tramo; recibe el análisis, que ahora puede citar el riesgo del modelo. Sube la versión del prompt porque cambia el contexto del escenario.
+
+## 4. Componentes
+
+| Pieza | Ruta | Responsabilidad |
+|---|---|---|
+| Detector de mora | `backend/vigia/mora.py` | Consulta de detección con nombre, umbrales, construcción de la alerta |
+| Vigía | `backend/vigia/__init__.py` | Corre los detectores para un corte y devuelve alertas con sus consultas |
+| Riesgo de mora | `backend/agentes/riesgo_mora.py` | Historial de facturas al corte, variables, entrenamiento, validación y puntaje |
+| Consultas de mora | `backend/agentes/consultas.py` | Suma las dos consultas del modelo a la evidencia |
+| Escenario | `backend/agentes/escenarios.py` | Contexto que explica cómo leer la evidencia del modelo |
+| Almacén | `backend/plataforma/almacen.py` | Avance atómico con alertas nuevas, deduplicación, exclusión de ejemplos |
+| API | `backend/plataforma/app.py` | Avance que dispara al Vigía y lanza los análisis |
+
+## 5. Errores
+
+| Situación | Comportamiento |
+|---|---|
+| Base caída al avanzar | 503 `datos_no_disponibles`, reloj sin cambios, nada creado |
+| Sin `DATABASE_URL` | El reloj avanza como hoy, sin detección |
+| Sin clave de Claude | Alertas creadas en `nueva`; el análisis se pide después |
+| Muy pocos ejemplos o una sola clase para entrenar | El modelo no se entrena; la evidencia dice "sin modelo" con el motivo y el análisis sigue con el resto |
+
+## 6. Pruebas
+
+- Unitarias sin base: variables y entrenamiento con un historial sintético donde un cliente se deteriora (queda primero); sin ejemplos suficientes devuelve "sin modelo"; avance con Vigía falso crea la alerta, deduplica, lanza el análisis con el Claude falso y no mueve el reloj si el Vigía falla.
+- Con base (marcador `db`): al 2026-09-30 y al 2026-07-13 el detector devuelve solo C0496; al 2026-06-30 no devuelve nada; el modelo ubica a C0496 primero al 2026-09-30 con AUC de validación mayor a 0,8.
