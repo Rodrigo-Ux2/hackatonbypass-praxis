@@ -5,6 +5,112 @@
     "version": "0.2.0"
   },
   "paths": {
+    "/inventario/modelo": {
+      "get": {
+        "tags": [
+          "Inventario"
+        ],
+        "summary": "Estado Modelo",
+        "operationId": "estado_modelo_inventario_modelo_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/inventario/plan": {
+      "get": {
+        "tags": [
+          "Inventario"
+        ],
+        "summary": "Obtener Plan",
+        "operationId": "obtener_plan_inventario_plan_get",
+        "parameters": [
+          {
+            "name": "corte",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Corte"
+            }
+          },
+          {
+            "name": "meses",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 6,
+              "minimum": 1,
+              "default": 3,
+              "title": "Meses"
+            }
+          },
+          {
+            "name": "sku",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sku"
+            }
+          },
+          {
+            "name": "bodega_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Bodega Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanInventario"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/simulacion": {
       "get": {
         "summary": "Estado Simulacion",
@@ -58,6 +164,24 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/simulacion/evaluar": {
+      "post": {
+        "summary": "Evaluar Corte",
+        "operationId": "evaluar_corte_simulacion_evaluar_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultadoAvance"
                 }
               }
             }
@@ -127,7 +251,7 @@
                 }
               }
             },
-            "description": "Unprocessable Content"
+            "description": "Unprocessable Entity"
           },
           "503": {
             "content": {
@@ -290,7 +414,7 @@
                 }
               }
             },
-            "description": "Unprocessable Content"
+            "description": "Unprocessable Entity"
           },
           "503": {
             "content": {
@@ -359,7 +483,7 @@
                 }
               }
             },
-            "description": "Unprocessable Content"
+            "description": "Unprocessable Entity"
           },
           "503": {
             "content": {
@@ -438,7 +562,7 @@
                 }
               }
             },
-            "description": "Unprocessable Content"
+            "description": "Unprocessable Entity"
           },
           "503": {
             "content": {
@@ -1740,6 +1864,128 @@
         ],
         "title": "ListaAlertas"
       },
+      "MesInventario": {
+        "properties": {
+          "mes": {
+            "type": "string",
+            "title": "Mes"
+          },
+          "inicio": {
+            "type": "string",
+            "format": "date",
+            "title": "Inicio"
+          },
+          "fin": {
+            "type": "string",
+            "format": "date",
+            "title": "Fin"
+          },
+          "periodo_parcial": {
+            "type": "boolean",
+            "title": "Periodo Parcial"
+          },
+          "demanda_pronosticada": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Demanda Pronosticada"
+          },
+          "demanda_planificada_unidades": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Demanda Planificada Unidades"
+          },
+          "metodo": {
+            "type": "string",
+            "title": "Metodo"
+          },
+          "inventario_actual": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Inventario Actual"
+          },
+          "inventario_inicial_proyectado": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Inventario Inicial Proyectado"
+          },
+          "ordenes_pendientes": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Ordenes Pendientes"
+          },
+          "dias_stock_seguridad": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Dias Stock Seguridad"
+          },
+          "stock_seguridad": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Stock Seguridad"
+          },
+          "necesidad_neta_unidades": {
+            "type": "number",
+            "title": "Necesidad Neta Unidades"
+          },
+          "cantidad_recomendada_a_comprar": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Cantidad Recomendada A Comprar"
+          },
+          "cantidad_orden_nueva": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Cantidad Orden Nueva"
+          },
+          "cantidad_total_a_recibir_recomendada": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Cantidad Total A Recibir Recomendada"
+          },
+          "inventario_final_proyectado": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Inventario Final Proyectado"
+          },
+          "reajustes_ordenes": {
+            "items": {
+              "$ref": "#/components/schemas/ReajusteOrden"
+            },
+            "type": "array",
+            "title": "Reajustes Ordenes"
+          },
+          "advertencias": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Advertencias"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mes",
+          "inicio",
+          "fin",
+          "periodo_parcial",
+          "demanda_pronosticada",
+          "demanda_planificada_unidades",
+          "metodo",
+          "inventario_actual",
+          "inventario_inicial_proyectado",
+          "ordenes_pendientes",
+          "dias_stock_seguridad",
+          "stock_seguridad",
+          "necesidad_neta_unidades",
+          "cantidad_recomendada_a_comprar",
+          "cantidad_orden_nueva",
+          "cantidad_total_a_recibir_recomendada",
+          "inventario_final_proyectado",
+          "reajustes_ordenes",
+          "advertencias"
+        ],
+        "title": "MesInventario"
+      },
       "Metrica": {
         "properties": {
           "nombre": {
@@ -1834,6 +2080,147 @@
           "responsable"
         ],
         "title": "PasoAccion"
+      },
+      "PlanInventario": {
+        "properties": {
+          "version": {
+            "type": "string",
+            "title": "Version",
+            "default": "1.0"
+          },
+          "fecha_corte": {
+            "type": "string",
+            "format": "date",
+            "title": "Fecha Corte"
+          },
+          "objetivo_demanda": {
+            "type": "string",
+            "title": "Objetivo Demanda"
+          },
+          "modelo_entrenado_hasta": {
+            "type": "string",
+            "format": "date",
+            "title": "Modelo Entrenado Hasta"
+          },
+          "meses_solicitados": {
+            "type": "integer",
+            "title": "Meses Solicitados"
+          },
+          "politica_cobertura": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Politica Cobertura"
+          },
+          "evaluacion_proveedores_aplicada": {
+            "type": "boolean",
+            "title": "Evaluacion Proveedores Aplicada",
+            "default": false
+          },
+          "contexto_proveedores": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Contexto Proveedores"
+          },
+          "validacion_modelo": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Validacion Modelo"
+          },
+          "advertencias": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Advertencias"
+          },
+          "resultados": {
+            "items": {
+              "$ref": "#/components/schemas/PlanSkuBodega"
+            },
+            "type": "array",
+            "title": "Resultados"
+          }
+        },
+        "type": "object",
+        "required": [
+          "fecha_corte",
+          "objetivo_demanda",
+          "modelo_entrenado_hasta",
+          "meses_solicitados",
+          "politica_cobertura",
+          "contexto_proveedores",
+          "validacion_modelo",
+          "advertencias",
+          "resultados"
+        ],
+        "title": "PlanInventario"
+      },
+      "PlanSkuBodega": {
+        "properties": {
+          "sku": {
+            "type": "string",
+            "title": "Sku"
+          },
+          "bodega_id": {
+            "type": "string",
+            "title": "Bodega Id"
+          },
+          "clase_abc": {
+            "type": "string",
+            "title": "Clase Abc"
+          },
+          "fuente_clase_abc": {
+            "type": "string",
+            "title": "Fuente Clase Abc"
+          },
+          "inventario_actual": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Inventario Actual"
+          },
+          "ordenes_pendientes_total": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Ordenes Pendientes Total"
+          },
+          "ordenes_retrasadas_unidades": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Ordenes Retrasadas Unidades"
+          },
+          "meses": {
+            "items": {
+              "$ref": "#/components/schemas/MesInventario"
+            },
+            "type": "array",
+            "title": "Meses"
+          },
+          "ordenes_fuera_plan": {
+            "items": {
+              "$ref": "#/components/schemas/ReajusteOrden"
+            },
+            "type": "array",
+            "title": "Ordenes Fuera Plan"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sku",
+          "bodega_id",
+          "clase_abc",
+          "fuente_clase_abc",
+          "inventario_actual",
+          "ordenes_pendientes_total",
+          "ordenes_retrasadas_unidades",
+          "meses",
+          "ordenes_fuera_plan"
+        ],
+        "title": "PlanSkuBodega"
       },
       "PoliticaAplicable": {
         "properties": {
@@ -1936,6 +2323,73 @@
           "alternativa"
         ],
         "title": "ProveedorDecisor"
+      },
+      "ReajusteOrden": {
+        "properties": {
+          "oc_id": {
+            "type": "string",
+            "title": "Oc Id"
+          },
+          "sku": {
+            "type": "string",
+            "title": "Sku"
+          },
+          "bodega_id": {
+            "type": "string",
+            "title": "Bodega Id"
+          },
+          "proveedor_id": {
+            "type": "string",
+            "title": "Proveedor Id"
+          },
+          "fecha_esperada": {
+            "type": "string",
+            "format": "date",
+            "title": "Fecha Esperada"
+          },
+          "accion": {
+            "type": "string",
+            "enum": [
+              "mantener",
+              "aumentar",
+              "reducir",
+              "cancelar"
+            ],
+            "title": "Accion"
+          },
+          "cantidad_actual": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Cantidad Actual"
+          },
+          "cantidad_recomendada": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Cantidad Recomendada"
+          },
+          "diferencia_unidades": {
+            "type": "integer",
+            "title": "Diferencia Unidades"
+          },
+          "motivo": {
+            "type": "string",
+            "title": "Motivo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "oc_id",
+          "sku",
+          "bodega_id",
+          "proveedor_id",
+          "fecha_esperada",
+          "accion",
+          "cantidad_actual",
+          "cantidad_recomendada",
+          "diferencia_unidades",
+          "motivo"
+        ],
+        "title": "ReajusteOrden"
       },
       "RechazoPrevio": {
         "properties": {

@@ -8,6 +8,7 @@ Sistema de agentes que vigila los datos de una distribuidora, detecta problemas 
 - Diagrama del MVP (importable en draw.io): `diagrama_mvp.mmd`
 - Contexto de producto para diseño: `PRODUCT.md`
 - Churn: `docs/escenarios/churn/README.md`; mora: `docs/escenarios/mora/README.md`.
+- Forecasting y compras: `docs/escenarios/inventario/README.md` (LightGBM, validación temporal y pantalla `/inventario`).
 
 ## Qué hay en esta base
 
@@ -20,6 +21,7 @@ Sistema de agentes que vigila los datos de una distribuidora, detecta problemas 
 | `frontend/` | Next.js 16: Bandeja, Detalle con anexos, Dictamen, seguimiento comercial y Bitácora |
 | `backend/agentes/` | Orquestador LangGraph para mora y churn: evidencia con consultas con nombre, Analista y Estratega con Claude, verificador de cifras, decisor de respaldo, pausa para aprobación y Ejecutor sandbox |
 | `infra/db/` | Carga automática del kit en Postgres + pgvector y rol `centinela_ro` de solo lectura sobre las vistas `v_*` |
+| `backend/inventario/` | Pronóstico mensual global por SKU/bodega, stock de seguridad ABC, compra adicional y reajustes exactos de OC; API y pantalla Inventario; proveedores separados de forecasting |
 
 El Vigía implementado cubre churn. Falta detector automático de mora, agentes para los demás escenarios (guía en `docs/guia-agregar-escenario.md`), Chat y Configuración. La simulación ya tiene reloj y barrido de churn.
 

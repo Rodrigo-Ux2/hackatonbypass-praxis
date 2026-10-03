@@ -26,6 +26,7 @@ from plataforma.seguimiento import resultados
 from datos.clientes import fuente_configurada
 from vigia.clientes import barrer
 from plataforma.almacen import FECHA_FIN, FECHA_INICIO, Almacen, TransicionInvalida
+from plataforma.inventario import router as inventario_router
 
 @asynccontextmanager
 async def ciclo_vida(app):
@@ -46,6 +47,7 @@ async def ciclo_vida(app):
 
 
 app = FastAPI(title="Centinela API", version="0.2.0", lifespan=ciclo_vida)
+app.include_router(inventario_router)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=os.environ.get("CORS_ORIGINS", "http://localhost:3000").split(","),

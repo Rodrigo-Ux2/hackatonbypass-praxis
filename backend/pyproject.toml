@@ -10,6 +10,9 @@ dependencies = [
     "psycopg[binary]>=3.3.6",
     "pydantic>=2.13.5",
     "uvicorn[standard]>=0.54.0",
+    "lightgbm>=4.6,<5",
+    "pandas>=2.2,<3",
+    "numpy>=2,<3",
 ]
 
 [dependency-groups]
