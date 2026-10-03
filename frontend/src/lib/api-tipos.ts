@@ -32,7 +32,8 @@ export interface paths {
         put?: never;
         /**
          * Avanzar
-         * @description Sin DATABASE_URL no hay Vigía y el reloj avanza sin detectar. Las alertas nuevas de Bandeja se analizan solas.
+         * @description Detecta, verifica el resultado de las alertas ejecutadas y analiza solas las alertas nuevas de Bandeja.
+         *     Sin DATABASE_URL el reloj avanza sin detectar ni verificar.
          */
         post: operations["avanzar_simulacion_avanzar_post"];
         delete?: never;
@@ -421,6 +422,11 @@ export interface components {
             paquete: components["schemas"]["DecisionPackage"] | null;
             /** Consultas */
             consultas: components["schemas"]["ConsultaRegistrada"][];
+            /**
+             * Seguimiento
+             * @default []
+             */
+            seguimiento: components["schemas"]["Seguimiento"][];
         };
         /** Detector */
         Detector: {
@@ -624,10 +630,51 @@ export interface components {
             alertas_creadas: string[];
         };
         /**
+         * ResultadoSeguimiento
+         * @enum {string}
+         */
+        ResultadoSeguimiento: "en_curso" | "resuelta" | "sin_resolver";
+        /**
          * ResultadoVerificacion
          * @enum {string}
          */
         ResultadoVerificacion: "ok" | "evidencia_insuficiente";
+        /**
+         * Seguimiento
+         * @description Verificación de resultado de una alerta ejecutada, a 7, 30 o 60 días simulados de la ejecución.
+         */
+        Seguimiento: {
+            /** Horizonte Dias */
+            horizonte_dias: number;
+            /**
+             * Fecha Ejecucion
+             * Format: date
+             */
+            fecha_ejecucion: string;
+            /**
+             * Fecha Revision
+             * Format: date
+             */
+            fecha_revision: string;
+            resultado: components["schemas"]["ResultadoSeguimiento"];
+            /**
+             * Etiqueta
+             * @description Etiqueta de resultado para aprendizaje, p. ej. pagó o no pagó
+             */
+            etiqueta: string;
+            /**
+             * Problema Activo
+             * @description El detector todavía dispara en la fecha de revisión
+             */
+            problema_activo: boolean;
+            /**
+             * Resumen
+             * @description Frase armada con plantilla y cifras de consultas, no por el modelo
+             */
+            resumen: string;
+            /** Metricas */
+            metricas: components["schemas"]["Metrica"][];
+        };
         /**
          * Severidad
          * @enum {string}

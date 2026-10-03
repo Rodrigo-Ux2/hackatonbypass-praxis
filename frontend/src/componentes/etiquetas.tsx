@@ -38,3 +38,23 @@ export function MarcaAnexo({ letra }: { letra: string | undefined }) {
     </a>
   );
 }
+
+const ESTILO_RESULTADO: Record<string, string> = {
+  en_curso: "border-tinta-3 text-tinta-2",
+  resuelta: "border-sello bg-sello text-papel",
+  sin_resolver: "border-rechazo text-rechazo",
+};
+
+const NOMBRE_RESULTADO: Record<string, string> = { en_curso: "En curso", resuelta: "Resuelta", sin_resolver: "Sin resolver" };
+
+/** Resultado de una revisión: palabra en caja, legible sin color. */
+export function Resultado({ resultado }: { resultado: string }) {
+  return (
+    <span
+      className={`inline-block rounded-doc border px-1.5 py-px font-sans text-[12px] font-semibold tracking-[0.04em] uppercase ${ESTILO_RESULTADO[resultado]}`}
+    >
+      <span className="sr-only">Resultado </span>
+      {NOMBRE_RESULTADO[resultado] ?? resultado}
+    </span>
+  );
+}

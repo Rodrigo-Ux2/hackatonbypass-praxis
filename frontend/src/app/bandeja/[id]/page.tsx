@@ -6,6 +6,7 @@ import { Anexo } from "@/componentes/anexo";
 import { Dictamen } from "@/componentes/dictamen";
 import { Estado, MarcaAnexo, Severidad } from "@/componentes/etiquetas";
 import { Sello } from "@/componentes/sello";
+import { Seguimiento } from "@/componentes/seguimiento";
 import { api, FalloApi, type DetalleAlerta } from "@/lib/api";
 import {
   ETIQUETA_IMPACTO,
@@ -27,7 +28,7 @@ async function cargar(id: string): Promise<DetalleAlerta> {
 
 export default async function Expediente({ params }: PageProps<"/bandeja/[id]">) {
   const { id } = await params;
-  const { alerta, paquete, consultas } = await cargar(id);
+  const { alerta, paquete, consultas, seguimiento } = await cargar(id);
   const letras = letrasAnexo(consultas.map((c) => c.query_id));
   const letra = (queryId: string) => letras.get(queryId);
   const decision = [...alerta.historial_estados].reverse().find((c) => c.estado === "aprobada" || c.estado === "rechazada");
@@ -168,6 +169,10 @@ export default async function Expediente({ params }: PageProps<"/bandeja/[id]">)
             apiUrl={process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000"}
           />
         </section>
+      )}
+
+      {["ejecutada", "resuelta", "sin_resolver"].includes(alerta.estado) && (
+        <Seguimiento revisiones={seguimiento ?? []} letras={letras} />
       )}
 
       {paquete && alerta.estado === "propuesta" && (
