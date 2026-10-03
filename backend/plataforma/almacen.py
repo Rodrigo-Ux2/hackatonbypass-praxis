@@ -15,10 +15,13 @@ from pathlib import Path
 from typing import Any
 
 from contratos.alerta import Alerta, CambioEstado, EstadoAlerta, transicion_valida
-from contratos.api import EventoBitacora
+from contratos.api import EventoBitacora, ResultadoSeguimiento, Seguimiento
 from contratos.consulta import ConsultaRegistrada
 from contratos.paquete import DecisionHumana, DecisionPackage, RechazoPrevio, TipoDecision
 from vigia.deteccion import Deteccion
+from vigia.resultados import HORIZONTES, Revision
+
+Monitor = Callable[[Alerta, date, int], Revision | None]
 
 DATOS_EJEMPLO = Path(__file__).with_name("datos_ejemplo.json")
 FECHA_INICIO = date(2025, 10, 1)
@@ -56,15 +59,23 @@ class Almacen:
         self.memoria: dict[str, list[RechazoPrevio]] = {}
         # Acciones ejecutadas en sandbox, por clave de idempotencia "alerta:accion".
         self.sandbox: dict[str, dict[str, Any]] = {}
+        # Verificaciones de resultado por alerta: también son las etiquetas de resultado para aprendizaje.
+        self.seguimientos: dict[str, list[Seguimiento]] = {}
 
     # --- reloj
-    def avanzar(self, dias: int, vigia: Callable[[date], list[Deteccion]] | None = None) -> tuple[date, list[Alerta]]:
-        """Atómico: si el Vigía falla, el reloj no se mueve. Con varios días se detecta una vez, en el día final."""
+    def avanzar(self, dias: int, vigia: Callable[[date], list[Deteccion]] | None = None,
+                monitor: Monitor | None = None) -> tuple[date, list[Alerta]]:
+        """Atómico: si el Vigía o el monitor fallan, nada cambia. Con varios días se detecta una vez, en el día final;
+        las verificaciones de resultado se hacen en la fecha exacta de cada horizonte cruzado."""
         with self._candado:
             nueva = min(self.fecha_simulada + timedelta(days=dias), FECHA_FIN)
-            detecciones = vigia(nueva) if vigia is not None and nueva != self.fecha_simulada else []
+            movio = nueva != self.fecha_simulada
+            revisiones = self._revisar_resultados(nueva, monitor) if monitor is not None and movio else []
+            detecciones = vigia(nueva) if vigia is not None and movio else []
             self.fecha_simulada = nueva
             self.registrar("reloj_avanzado", None, {"fecha_simulada": nueva.isoformat()})
+            for alert_id, (seguimiento, consultas) in revisiones:
+                self._aplicar_seguimiento(alert_id, seguimiento, consultas)
             creadas = [alerta for d in detecciones if (alerta := self._agregar(d)) is not None]
         for alerta in creadas:
             self.publicar("alerta_creada", {"alert_id": alerta.alert_id, "tipo": alerta.tipo,
@@ -83,6 +94,39 @@ class Almacen:
                     self.paquetes.pop(alerta.alert_id, None)
             self.registrar("simulacion_reiniciada", None, {"fecha_simulada": self.fecha_simulada.isoformat()})
             return self.fecha_simulada
+
+    # --- verificación de resultado
+    def fecha_ejecucion(self, alert_id: str) -> date | None:
+        return next((date.fromisoformat(r["fecha_simulada"]) for clave, r in self.sandbox.items()
+                     if clave.startswith(f"{alert_id}:") and "fecha_simulada" in r), None)
+
+    def _revisar_resultados(self, hasta: date, monitor: Monitor) -> list[tuple[str, Revision]]:
+        revisiones = []
+        for alerta in list(self.alertas.values()):
+            ejecucion = self.fecha_ejecucion(alerta.alert_id)
+            if alerta.estado != EstadoAlerta.ejecutada or ejecucion is None:
+                continue
+            hechos = {s.horizonte_dias for s in self.seguimientos.get(alerta.alert_id, [])}
+            for horizonte in HORIZONTES:
+                if horizonte in hechos or ejecucion + timedelta(days=horizonte) > hasta:
+                    continue
+                revision = monitor(alerta, ejecucion, horizonte)
+                if revision is None:
+                    break
+                revisiones.append((alerta.alert_id, revision))
+                if revision[0].resultado != ResultadoSeguimiento.en_curso:
+                    break
+        return revisiones
+
+    def _aplicar_seguimiento(self, alert_id: str, seguimiento: Seguimiento, consultas: list[ConsultaRegistrada]) -> None:
+        for consulta in consultas:
+            self.consultas[consulta.query_id] = consulta
+        self.seguimientos.setdefault(alert_id, []).append(seguimiento)
+        self.registrar("resultado_verificado", alert_id, seguimiento.model_dump(mode="json"))
+        if seguimiento.resultado != ResultadoSeguimiento.en_curso:
+            self.cambiar_estado(alert_id, EstadoAlerta(seguimiento.resultado.value), "monitor")
+        self.publicar("resultado_verificado", {"alert_id": alert_id, "horizonte_dias": seguimiento.horizonte_dias,
+                                               "resultado": seguimiento.resultado})
 
     # --- alertas
     def _agregar(self, deteccion: Deteccion) -> Alerta | None:

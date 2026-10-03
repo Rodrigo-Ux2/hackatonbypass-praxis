@@ -16,7 +16,7 @@ from contratos.alerta import Alerta, Bandeja, EstadoAlerta, Severidad, TipoAlert
 from contratos.api import Bitacora, DetalleAlerta, Error, EstadoSimulacion, ListaAlertas, ResultadoAvance
 from contratos.paquete import DecisionHumana
 from plataforma.almacen import FECHA_FIN, FECHA_INICIO, Almacen, TransicionInvalida
-from vigia import DatosNoDisponibles, crear_vigia
+from vigia import DatosNoDisponibles, crear_monitor, crear_vigia
 
 app = FastAPI(title="Centinela API", version="0.1.0")
 app.add_middleware(
@@ -28,6 +28,7 @@ app.add_middleware(
 almacen = Almacen()
 orquestador = crear_orquestador(almacen)
 vigia = crear_vigia()
+monitor = crear_monitor()
 
 RESPUESTAS_ERROR = {codigo: {"model": Error} for codigo in (404, 409, 422, 503)}
 
@@ -70,9 +71,10 @@ def _lanzar_analisis(alert_id: str, tareas: BackgroundTasks) -> None:
 
 @app.post("/simulacion/avanzar", response_model=ResultadoAvance, responses=RESPUESTAS_ERROR)
 def avanzar(tareas: BackgroundTasks, dias: int = Query(1, ge=1, le=31)) -> ResultadoAvance:
-    """Sin DATABASE_URL no hay Vigía y el reloj avanza sin detectar. Las alertas nuevas de Bandeja se analizan solas."""
+    """Detecta, verifica el resultado de las alertas ejecutadas y analiza solas las alertas nuevas de Bandeja.
+    Sin DATABASE_URL el reloj avanza sin detectar ni verificar."""
     try:
-        fecha, creadas = almacen.avanzar(dias, vigia)
+        fecha, creadas = almacen.avanzar(dias, vigia, monitor)
     except DatosNoDisponibles as exc:
         raise HTTPException(503, ("datos_no_disponibles", str(exc))) from exc
     for alerta in creadas:
@@ -115,8 +117,10 @@ def detalle_alerta(alert_id: str) -> DetalleAlerta:
     if paquete:
         ids |= {a.query_id for a in paquete.afirmaciones} | set(paquete.causa.query_ids)
         ids |= {q for alt in paquete.alternativas for q in alt.impacto_esperado.query_ids}
+    seguimiento = almacen.seguimientos.get(alert_id, [])
+    ids |= {m.query_id for s in seguimiento for m in s.metricas}
     consultas = [almacen.consultas[q] for q in sorted(ids) if q in almacen.consultas]
-    return DetalleAlerta(alerta=alerta, paquete=paquete, consultas=consultas)
+    return DetalleAlerta(alerta=alerta, paquete=paquete, consultas=consultas, seguimiento=seguimiento)
 
 
 @app.post("/alertas/{alert_id}/analizar", status_code=202, response_model=Alerta, responses=RESPUESTAS_ERROR)

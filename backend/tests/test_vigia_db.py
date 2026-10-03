@@ -6,6 +6,7 @@ import pytest
 
 from agentes.consultas import conectar
 from vigia.mora import detectar_mora
+from vigia.resultados import revisar_mora
 
 URL = os.environ.get("DATABASE_URL")
 
@@ -50,3 +51,15 @@ def test_barrido_semanal_sin_falsos_positivos():
         corte += timedelta(days=7)
     assert list(marcados) == ["cliente:C0496"]
     assert marcados["cliente:C0496"] <= date(2026, 7, 20)
+
+
+def test_c0496_paga_lo_vencido_pero_sigue_atrasandose_y_queda_sin_resolver():
+    with conectar(URL) as conexion:
+        (deteccion,) = detectar_mora(conexion, date(2026, 7, 9))
+        alerta = deteccion.armar("A-0100")
+        revisiones = {h: revisar_mora(conexion, alerta, date(2026, 7, 9), h)[0] for h in (7, 30, 60)}
+    assert revisiones[7].resultado == "en_curso" and revisiones[7].etiqueta == "no pagó"
+    pagado = revisiones[30]
+    assert pagado.etiqueta == "pagó" and pagado.problema_activo and pagado.resultado == "en_curso"
+    assert {m.nombre: m.valor for m in pagado.metricas}["monto_recuperado"] == 24_468_467
+    assert revisiones[60].resultado == "sin_resolver"

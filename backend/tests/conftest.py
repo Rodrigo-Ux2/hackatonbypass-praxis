@@ -15,6 +15,7 @@ PAQUETE_A0001 = Path(__file__).parent / "datos" / "paquete_a0001.json"
 def _estado_limpio(monkeypatch):
     # Con DATABASE_URL y clave de Claude en el entorno, ninguna prueba usa el Vigía ni Claude reales.
     monkeypatch.setattr(aplicacion, "vigia", None)
+    monkeypatch.setattr(aplicacion, "monitor", None)
     monkeypatch.setattr(aplicacion, "orquestador", None)
     almacen.reiniciar(None)
 

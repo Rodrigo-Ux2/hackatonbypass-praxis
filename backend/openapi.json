@@ -26,7 +26,7 @@
     "/simulacion/avanzar": {
       "post": {
         "summary": "Avanzar",
-        "description": "Sin DATABASE_URL no hay Vigía y el reloj avanza sin detectar. Las alertas nuevas de Bandeja se analizan solas.",
+        "description": "Detecta, verifica el resultado de las alertas ejecutadas y analiza solas las alertas nuevas de Bandeja.\nSin DATABASE_URL el reloj avanza sin detectar ni verificar.",
         "operationId": "avanzar_simulacion_avanzar_post",
         "parameters": [
           {
@@ -1173,6 +1173,14 @@
             },
             "type": "array",
             "title": "Consultas"
+          },
+          "seguimiento": {
+            "items": {
+              "$ref": "#/components/schemas/Seguimiento"
+            },
+            "type": "array",
+            "title": "Seguimiento",
+            "default": []
           }
         },
         "type": "object",
@@ -1660,6 +1668,15 @@
         ],
         "title": "ResultadoAvance"
       },
+      "ResultadoSeguimiento": {
+        "type": "string",
+        "enum": [
+          "en_curso",
+          "resuelta",
+          "sin_resolver"
+        ],
+        "title": "ResultadoSeguimiento"
+      },
       "ResultadoVerificacion": {
         "type": "string",
         "enum": [
@@ -1667,6 +1684,62 @@
           "evidencia_insuficiente"
         ],
         "title": "ResultadoVerificacion"
+      },
+      "Seguimiento": {
+        "properties": {
+          "horizonte_dias": {
+            "type": "integer",
+            "title": "Horizonte Dias"
+          },
+          "fecha_ejecucion": {
+            "type": "string",
+            "format": "date",
+            "title": "Fecha Ejecucion"
+          },
+          "fecha_revision": {
+            "type": "string",
+            "format": "date",
+            "title": "Fecha Revision"
+          },
+          "resultado": {
+            "$ref": "#/components/schemas/ResultadoSeguimiento"
+          },
+          "etiqueta": {
+            "type": "string",
+            "title": "Etiqueta",
+            "description": "Etiqueta de resultado para aprendizaje, p. ej. pagó o no pagó"
+          },
+          "problema_activo": {
+            "type": "boolean",
+            "title": "Problema Activo",
+            "description": "El detector todavía dispara en la fecha de revisión"
+          },
+          "resumen": {
+            "type": "string",
+            "title": "Resumen",
+            "description": "Frase armada con plantilla y cifras de consultas, no por el modelo"
+          },
+          "metricas": {
+            "items": {
+              "$ref": "#/components/schemas/Metrica"
+            },
+            "type": "array",
+            "title": "Metricas"
+          }
+        },
+        "type": "object",
+        "required": [
+          "horizonte_dias",
+          "fecha_ejecucion",
+          "fecha_revision",
+          "resultado",
+          "etiqueta",
+          "problema_activo",
+          "resumen",
+          "metricas"
+        ],
+        "title": "Seguimiento",
+        "description": "Verificación de resultado de una alerta ejecutada, a 7, 30 o 60 días simulados de la ejecución."
       },
       "Severidad": {
         "type": "string",

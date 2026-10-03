@@ -86,11 +86,11 @@ def consulta_deteccion(conexion: psycopg.Connection, cliente_id: str, corte: dat
     return ejecutar(conexion, "deteccion_mora", DETECCION_MORA, _parametros(corte, cliente_id, umbrales))
 
 
-def _numero(valor: float) -> str:
+def numero(valor: float) -> str:
     return str(int(valor)) if valor == int(valor) else f"{valor:.1f}".replace(".", ",")
 
 
-def _pesos(monto: int) -> str:
+def pesos(monto: int) -> str:
     return "$ " + f"{monto:,}".replace(",", ".")
 
 
@@ -108,8 +108,8 @@ def alerta_mora(alert_id: str, corte: date, deteccion: ConsultaRegistrada, expos
         entidad=Entidad(tipo_entidad=TipoEntidad.cliente, entidad_id=d["cliente_id"],
                         etiqueta=f"Cliente {d['cliente_id']} · {e['segmento']}"),
         clave_causa=f"cliente:{d['cliente_id']}",
-        titulo=(f"{d['cliente_id']} pasó de pagar en {_numero(d['mediana_dias_pago_historica'])} a "
-                f"{_numero(d['mediana_dias_pago_reciente'])} días y tiene {_pesos(e['saldo_vencido_cop'])} vencidos"),
+        titulo=(f"{d['cliente_id']} pasó de pagar en {numero(d['mediana_dias_pago_historica'])} a "
+                f"{numero(d['mediana_dias_pago_reciente'])} días y tiene {pesos(e['saldo_vencido_cop'])} vencidos"),
         severidad=Severidad.critica if critica else Severidad.alta,
         bandeja=Bandeja.bandeja,
         impacto=Impacto(monto_cop=e["saldo_vencido_cop"], tipo_impacto=TipoImpacto.en_riesgo, formula_id="saldo_vencido",

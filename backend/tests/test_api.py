@@ -1,10 +1,11 @@
 import json
-from datetime import date
+from datetime import date, timedelta
 
 from fastapi.testclient import TestClient
 
 from agentes.orquestador import Orquestador
-from contratos.alerta import Alerta, EstadoAlerta, TipoAlerta, transicion_valida
+from contratos.alerta import Alerta, EstadoAlerta, Metrica, TipoAlerta, transicion_valida
+from contratos.api import Seguimiento
 from plataforma import app as aplicacion
 from plataforma.almacen import DATOS_EJEMPLO
 from plataforma.app import almacen, app
@@ -186,3 +187,54 @@ def test_si_el_vigia_no_alcanza_la_base_el_reloj_no_avanza(monkeypatch):
     r = cliente.post("/simulacion/avanzar")
     assert r.status_code == 503 and r.json()["codigo"] == "datos_no_disponibles"
     assert cliente.get("/simulacion").json()["fecha_simulada"] == "2026-07-12"
+
+
+def _monitor_falso(llamadas, resultados):
+    """Verificación guionada por horizonte; cita una consulta registrada propia."""
+    def verificar(alerta, ejecucion, horizonte):
+        llamadas.append((ejecucion, horizonte))
+        consulta = almacen.consultas["Q-0003"].model_copy(update={"query_id": f"Q-seg-{horizonte}"})
+        seguimiento = Seguimiento(
+            horizonte_dias=horizonte, fecha_ejecucion=ejecucion, fecha_revision=ejecucion + timedelta(days=horizonte),
+            resultado=resultados[horizonte], etiqueta="pagó", problema_activo=False, resumen="Revisión de prueba.",
+            metricas=[Metrica(nombre="pct_recuperado", valor=100, unidad="%", query_id=consulta.query_id)])
+        return seguimiento, [consulta]
+    return verificar
+
+
+def _alerta_ejecutada(monkeypatch) -> str:
+    """Detecta el 2026-07-13, analiza con el Claude falso y aprueba: queda ejecutada ese día simulado."""
+    _con_orquestador_falso(monkeypatch)
+    monkeypatch.setattr(aplicacion, "vigia", _vigia_falso([]))
+    cliente.post("/simulacion/reiniciar", params={"dia": "2026-07-12"})
+    (alert_id,) = cliente.post("/simulacion/avanzar").json()["alertas_creadas"]
+    cliente.post(f"/alertas/{alert_id}/decision", json={"decision": "aprobar", "accion_id": "pedidos_solo_contado", **USUARIO})
+    assert almacen.alertas[alert_id].estado == EstadoAlerta.ejecutada
+    return alert_id
+
+
+def test_verifica_resultado_en_cada_horizonte_y_cierra_al_resolverse(monkeypatch):
+    alert_id = _alerta_ejecutada(monkeypatch)
+    llamadas = []
+    monkeypatch.setattr(aplicacion, "monitor", _monitor_falso(llamadas, {7: "en_curso", 30: "resuelta", 60: "sin_resolver"}))
+    cliente.post("/simulacion/avanzar", params={"dias": 6})
+    assert llamadas == []
+    cliente.post("/simulacion/avanzar", params={"dias": 31})  # cruza los horizontes de 7 y 30 en un solo avance
+    cliente.post("/simulacion/avanzar", params={"dias": 31})
+    ejecucion = date(2026, 7, 13)
+    assert llamadas == [(ejecucion, 7), (ejecucion, 30)]
+    detalle = cliente.get(f"/alertas/{alert_id}").json()
+    assert detalle["alerta"]["estado"] == "resuelta"
+    assert [s["horizonte_dias"] for s in detalle["seguimiento"]] == [7, 30]
+    assert {"Q-seg-7", "Q-seg-30"} <= {c["query_id"] for c in detalle["consultas"]}
+    assert cliente.get("/bitacora").json()["integra"] is True
+
+
+def test_si_la_verificacion_no_alcanza_la_base_nada_cambia(monkeypatch):
+    alert_id = _alerta_ejecutada(monkeypatch)
+    def caido(alerta, ejecucion, horizonte):
+        raise DatosNoDisponibles("No se pudo consultar la base de datos (OperationalError)")
+    monkeypatch.setattr(aplicacion, "monitor", caido)
+    r = cliente.post("/simulacion/avanzar", params={"dias": 7})
+    assert r.status_code == 503 and cliente.get("/simulacion").json()["fecha_simulada"] == "2026-07-13"
+    assert almacen.seguimientos == {} and almacen.alertas[alert_id].estado == EstadoAlerta.ejecutada

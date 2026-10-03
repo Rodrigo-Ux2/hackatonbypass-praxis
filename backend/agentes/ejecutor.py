@@ -55,6 +55,7 @@ def ejecutar(almacen: Almacen, alerta: Alerta, alternativa: Alternativa, paramet
         return almacen.sandbox[clave]
     resultado = {"clave": clave, "accion_id": alternativa.accion_id,
                  "artefactos": _artefactos(alerta, alternativa, parametros, consultas),
-                 "ejecutado_en": datetime.now(timezone.utc).isoformat()}
+                 "ejecutado_en": datetime.now(timezone.utc).isoformat(),
+                 "fecha_simulada": almacen.fecha_simulada.isoformat()}  # desde aquí cuenta la verificación de resultado
     almacen.sandbox[clave] = resultado
     return resultado
