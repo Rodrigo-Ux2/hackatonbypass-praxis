@@ -27,3 +27,7 @@ export async function decidir(alertId: string, decision: DecisionHumana): Promis
     api(`/alertas/${encodeURIComponent(alertId)}/decision`, { method: "POST", body: JSON.stringify(decision) }),
   );
 }
+
+export async function analizar(alertId: string): Promise<ResultadoAccion> {
+  return ejecutar(() => api(`/alertas/${encodeURIComponent(alertId)}/analizar`, { method: "POST" }));
+}

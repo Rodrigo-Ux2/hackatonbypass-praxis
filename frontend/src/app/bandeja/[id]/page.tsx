@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { AnalisisAgentes } from "@/componentes/analisis-agentes";
 import { Anexo } from "@/componentes/anexo";
 import { Dictamen } from "@/componentes/dictamen";
 import { Estado, MarcaAnexo, Severidad } from "@/componentes/etiquetas";
@@ -157,8 +158,15 @@ export default async function Expediente({ params }: PageProps<"/bandeja/[id]">)
             ))}
           </ul>
           <p className="mt-6 text-[15px] text-tinta-2">
-            Los agentes aún no han preparado el análisis y la propuesta de este expediente.
+            {alerta.estado === "evidencia_insuficiente"
+              ? "Los agentes no encontraron evidencia suficiente para proponer una acción. El detalle está en la bitácora."
+              : "Los agentes aún no han preparado el análisis y la propuesta de este expediente."}
           </p>
+          <AnalisisAgentes
+            alertId={alerta.alert_id}
+            estado={alerta.estado}
+            apiUrl={process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000"}
+          />
         </section>
       )}
 

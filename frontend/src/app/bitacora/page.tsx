@@ -8,6 +8,13 @@ const TIPO_EVENTO: Record<string, string> = {
   decision_humana: "Decisión humana",
   reloj_avanzado: "Reloj avanzado",
   simulacion_reiniciada: "Simulación reiniciada",
+  paquete_generado: "Propuesta de los agentes",
+  evidencia_insuficiente: "Evidencia insuficiente",
+  error_agente: "Error de los agentes",
+  decisor_no_disponible: "Decisor sin respuesta",
+  accion_ejecutada: "Acción ejecutada en borrador",
+  accion_bloqueada: "Acción bloqueada por guardrails",
+  rechazo_memorizado: "Motivo de rechazo guardado",
 };
 
 function resumen(datos: Record<string, unknown>): string {
