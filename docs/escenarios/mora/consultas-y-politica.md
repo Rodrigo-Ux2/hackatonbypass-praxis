@@ -43,7 +43,7 @@ Al corte 2026-09-30, `backend/tests/test_consultas_db.py` fija los siguientes va
 | Saldo abierto en tramo 31–60 días | $13.929.947 COP |
 | Días de atraso máximo en factura abierta | 34 |
 
-La referencia SQL de octubre es 29,9 días; el JSON de muestra conserva 29,8. La documentación no corrige esa diferencia en los datos: falta conciliarlos o regenerar la muestra contra la misma consulta. Una prueba omitida por falta de conexión tampoco verifica el valor en esa ejecución.
+La referencia SQL y el JSON de muestra coinciden en 29,9 días para octubre de 2025; las pruebas SQL se ejecutaron con PostgreSQL 18 aislado en esta revisión. Una prueba omitida por falta de conexión tampoco verifica el valor en esa ejecución.
 
 En el paquete de ejemplo se propone pasar nuevos pedidos a contado, junto con alternativas de gestión. El hecho medido es el deterioro del pago y su saldo; los motivos del cliente permanecen desconocidos. Si el mismo cliente figura en churn, cada expediente conserva su propio estado, responsables y aprobación.
 
@@ -54,4 +54,4 @@ cd backend
 uv run pytest tests/test_consultas.py tests/test_consultas_db.py tests/test_acciones.py tests/test_grafo.py
 ```
 
-Las pruebas `db` se omiten si falta `DATABASE_URL` o la conexión a Postgres. El script `herramientas/probar_analisis.py` consume tokens y presupone A-0001 en su almacén. Configurar la base y `ANTHROPIC_API_KEY` no basta: con fuente configurada la API no carga ejemplos. No hay sembrador de mora ni endpoint para crear ese expediente; el recorrido actual exige un almacén de prueba preparado o una alerta existente. Consulta [operación](../../operacion-y-validacion.md) para distinguir los modos. El verificador impide que las cifras escritas por el modelo se aparten de las consultas; si no obtiene evidencia suficiente, el flujo termina con ese estado en lugar de inventar una cifra.
+Las pruebas `db` se omiten si falta `DATABASE_URL` o la conexión a Postgres. Para un recorrido nuevo con fuente, sitúe el reloj, ejecute `/simulacion/evaluar` y use el ID `M-…` que devuelve el detector. A-0001 es solo una muestra sin fuente. La [demo integrada](../../demo-cinco-minutos.md) distingue modelos simulados y proveedores reales. El verificador comprueba las cifras escritas por el modelo contra consultas y referencias; si no obtiene evidencia suficiente, el flujo termina con ese estado.

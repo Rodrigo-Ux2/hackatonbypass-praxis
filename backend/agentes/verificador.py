@@ -88,7 +88,7 @@ def verificar_analisis(analisis: dict[str, Any], consultas: dict[str, ConsultaRe
             continue
         propios = valores_de(consulta) | de_politica
         referencias=afirmacion.get('referencias',[])
-        if estricto and afirmacion['valores'] and not referencias:
+        if estricto and (afirmacion['valores'] or cifras(afirmacion['texto'])) and not referencias:
             fallas.append('Cada cifra necesita referencia a columna, fila, entidad, unidad y corte')
         respaldados=[]
         for ref in referencias:
@@ -122,7 +122,7 @@ def verificar_analisis(analisis: dict[str, Any], consultas: dict[str, ConsultaRe
                 total += 1
             else:
                 fallas.append(f"El valor {valor} no está en {afirmacion['query_id']}")
-        verificadas, sin_respaldo = verificar_textos([afirmacion["texto"]], propios)
+        verificadas, sin_respaldo = verificar_textos([afirmacion["texto"]], set(respaldados) if estricto else propios)
         total += verificadas
         fallas += [f"«{x}» no está en {afirmacion['query_id']}" for x in sin_respaldo]
 

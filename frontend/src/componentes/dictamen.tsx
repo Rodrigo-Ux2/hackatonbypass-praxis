@@ -33,7 +33,7 @@ export function Dictamen({
   const [plazo, setPlazo] = useState(2);
   const [pendiente, iniciar] = useTransition();
   // ponytail: usuario fijo hasta que Plataforma agregue roles; la API ya exige usuario y rol.
-  const firmante = { usuario: "gerencia.general", rol: "gerencia" };
+  const firmante = { usuario: "cfo.demo", rol: "gerencia" };
 
   const enviar = (decision: "aprobar" | "rechazar" | "editar") =>
     iniciar(async () => {
@@ -56,8 +56,9 @@ export function Dictamen({
   return (
     <section aria-labelledby="dictamen-titulo" className="mt-10 border-t-2 border-tinta pt-6">
       <h2 id="dictamen-titulo" className="text-[20px] font-semibold tracking-[-0.01em]">
-        Dictamen
+        Dictamen · versión {version}
       </h2>
+      <p className="mt-2 text-sm text-tinta-2">CFO simulado. La aprobación solo habilita artefactos sandbox y no concede excepciones de otras autoridades.</p>
       <fieldset className="mt-4" disabled={pendiente}>
         <legend className="text-[15px] text-tinta-2">Acción a ejecutar en borrador</legend>
         <div className="mt-3 divide-y divide-linea-suave border-y border-linea-suave">
@@ -71,7 +72,7 @@ export function Dictamen({
                 name="accion"
                 value={alt.accion_id}
                 checked={accion === alt.accion_id}
-                onChange={() => setAccion(alt.accion_id)}
+                onChange={() => { setAccion(alt.accion_id); setEditando(false); }}
                 className="mt-1 size-4 accent-[var(--sello)]"
               />
               <span>
@@ -90,6 +91,10 @@ export function Dictamen({
                   ))}
                   {(alt.restricciones ?? []).map((r) => <span className="block" key={r}>{r}</span>)}
                   {alt.riesgos.map((r) => <span className="block" key={r}>Riesgo: {r}</span>)}
+                  {Object.entries(alt.consecuencias ?? {}).map(([k, v]) => <span className="block" key={k}>{k}: {v}</span>)}
+                  {typeof alt.parametros?.nota === "string" && <span className="block">Indicaciones guardadas: {alt.parametros.nota || "Sin indicaciones adicionales"}</span>}
+                  {typeof alt.parametros?.plazo_dias === "number" && <span className="block">Plazo guardado: {alt.parametros.plazo_dias} días</span>}
+                  {alt.parametros?.oferta != null && <span className="mt-2 block whitespace-pre-wrap font-mono text-xs">Oferta guardada: {JSON.stringify(alt.parametros.oferta, null, 2)}</span>}
                 </span>
               </span>
               <span className="col-start-2 sm:col-start-3 sm:row-start-1 sm:text-right">
@@ -156,7 +161,12 @@ export function Dictamen({
                 {pendiente ? "Registrando…" : "Aprobar y sellar"}
               </button>
               {(alternativas.find((a) => a.accion_id === accion)?.pasos?.length ?? 0) > 0 && (
-                <button type="button" onClick={() => setEditando(true)} className="min-h-11 rounded-doc border px-5">
+                <button type="button" onClick={() => {
+                  const p = alternativas.find((a) => a.accion_id === accion)?.parametros;
+                  setNota(typeof p?.nota === "string" ? p.nota : "");
+                  setPlazo(typeof p?.plazo_dias === "number" ? p.plazo_dias : 2);
+                  setEditando(true);
+                }} className="min-h-11 rounded-doc border px-5">
                   Editar propuesta
                 </button>
               )}

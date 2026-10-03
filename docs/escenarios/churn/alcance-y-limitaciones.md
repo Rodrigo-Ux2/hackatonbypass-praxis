@@ -46,7 +46,7 @@ No hay resultados de intervenciones ni contrafactual: recuperación, ROI y proba
 
 ## Validación y pendientes
 
-El [replay del kit](evaluacion-kit.json), al 2026-09-30, contiene 27 alertas por cadencia y 8 adicionales por deterioro parcial. C0061 es el único caso en Bandeja; los otros 34 están en Digest. Ninguna cohorte cumple conjuntamente los umbrales. Esto no prueba ausencia de problemas colectivos fuera de esos criterios.
+El [replay del kit](evaluacion-kit.json), al 2026-09-30, contiene 33 alertas por cadencia y 7 adicionales por deterioro parcial. C0061 es el único caso en Bandeja; los otros 39 están en Digest. Ninguna cohorte cumple conjuntamente los umbrales. Esto no prueba ausencia de problemas colectivos fuera de esos criterios.
 
 Las pruebas controladas cubren migración con continuidad, historia corta, pagos parciales, cohortes, ventanas al corte, mezcla/precio y ausencia de futura información en hechos fechados. No equivalen a una medición de precisión comercial. La validación general y sus omisiones están en [operación](../../operacion-y-validacion.md).
 

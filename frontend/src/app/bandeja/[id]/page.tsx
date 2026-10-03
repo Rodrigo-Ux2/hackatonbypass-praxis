@@ -4,6 +4,8 @@ import { notFound } from "next/navigation";
 import { AnalisisAgentes } from "@/componentes/analisis-agentes";
 import { Anexo } from "@/componentes/anexo";
 import { SeguimientoCliente } from "@/componentes/seguimiento-cliente";
+import { CerrarEpisodio, EjecucionPlan } from "@/componentes/ejecucion-plan";
+import { PrepararOferta } from "@/componentes/preparar-oferta";
 import type { components } from "@/lib/api-tipos";
 import { Dictamen } from "@/componentes/dictamen";
 import { Estado, MarcaAnexo, Severidad } from "@/componentes/etiquetas";
@@ -35,10 +37,11 @@ async function cargar(id: string): Promise<DetalleAlerta> {
 
 export default async function Expediente({ params }: PageProps<"/bandeja/[id]">) {
   const { id } = await params;
-  const { alerta, paquete, consultas } = await cargar(id);
+  const { alerta, paquete, consultas, ejecuciones } = await cargar(id);
   const comercial = alerta.tipo === "cliente_en_fuga";
   const seguimiento = comercial ? await api<components["schemas"]["Seguimientos"]>(`/alertas/${encodeURIComponent(id)}/seguimientos`) : null;
-  const reloj = comercial ? await api<components["schemas"]["EstadoSimulacion"]>("/simulacion") : null;
+  const reloj = await api<components["schemas"]["EstadoSimulacion"]>("/simulacion");
+  const abierto = !alerta.estado_episodio || ["activo", "en_observacion"].includes(alerta.estado_episodio);
   const letras = letrasAnexo(consultas.map((c) => c.query_id));
   const letra = (queryId: string) => letras.get(queryId);
   const decision = [...alerta.historial_estados].reverse().find((c) => c.estado === "aprobada" || c.estado === "rechazada");
@@ -68,6 +71,7 @@ export default async function Expediente({ params }: PageProps<"/bandeja/[id]">)
           <dd>
             <Estado estado={alerta.estado} />
           </dd>
+          <dt>Episodio</dt><dd>{alerta.estado_episodio ?? "activo"}</dd>
           <dt>Severidad</dt>
           <dd>
             <Severidad nivel={alerta.severidad} />
@@ -83,6 +87,8 @@ export default async function Expediente({ params }: PageProps<"/bandeja/[id]">)
           <span className="text-tinta-3"> · confianza {alerta.confianza.nivel}: {alerta.confianza.motivo}</span>
         </p>
       </header>
+      <Link href={`/chat?alerta=${encodeURIComponent(id)}`} className="mt-4 inline-block min-h-11 underline">Consultar evidencia de este expediente</Link>
+      {alerta.cierre_motivo && <p className="mt-3">Cierre: {alerta.cierre_motivo}</p>}
 
       {alerta.cerrada_por_recompra && <p className="mt-4 rounded-doc border border-linea p-3">Recompra observada. Este episodio comercial está cerrado; los casos relacionados conservan su propio estado.</p>}
       {(alerta.relacionadas?.length ?? 0) > 0 && <section className="mt-6">
@@ -101,6 +107,10 @@ export default async function Expediente({ params }: PageProps<"/bandeja/[id]">)
 
       {paquete ? (
         <div className="mt-8 max-w-[68ch] space-y-8">
+          {["en_analisis", "error", "evidencia_insuficiente"].includes(alerta.estado) && <section className="border-l-4 border-kraft p-3">
+            <p>Esta es la versión anterior del paquete. El reanálisis aún no produjo una propuesta aprobable; revise el estado y la bitácora.</p>
+            {abierto && <AnalisisAgentes alertId={id} estado={alerta.estado} apiUrl={process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000"} />}
+          </section>}
           <p className="text-[20px] leading-snug font-medium text-pretty">{paquete.resumen}</p>
           <section>
             <h2 className="text-[15px] font-semibold tracking-[0.04em] text-tinta-3 uppercase">Qué pasó</h2>
@@ -215,7 +225,7 @@ export default async function Expediente({ params }: PageProps<"/bandeja/[id]">)
         </section>
       )}
 
-      {paquete && alerta.estado === "propuesta" && !alerta.cerrada_por_recompra && (
+      {paquete && alerta.estado === "propuesta" && abierto && (
         <Dictamen
           key={`${alerta.alert_id}:${paquete.version_paquete}`}
           version={paquete.version_paquete}
@@ -226,10 +236,16 @@ export default async function Expediente({ params }: PageProps<"/bandeja/[id]">)
         />
       )}
 
-      {comercial && paquete && alerta.estado === "propuesta" && !alerta.cerrada_por_recompra && (
+      {comercial && paquete && alerta.estado === "propuesta" && abierto && <PrepararOferta
+        key={`oferta:${paquete.version_paquete}`} alertId={id} version={paquete.version_paquete}
+        alternativas={paquete.alternativas.filter((a) => !!a.pasos?.length)} />}
+      {paquete && alerta.estado === "propuesta" && abierto && (
         <AnalisisAgentes alertId={alerta.alert_id} estado="nueva" apiUrl={process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000"} />
       )}
       {seguimiento && reloj && <SeguimientoCliente alertId={alerta.alert_id} fecha={reloj.fecha_simulada} datos={seguimiento} />}
+      <EjecucionPlan alertId={id} fecha={reloj.fecha_simulada} ejecuciones={ejecuciones ?? []} />
+      {abierto && (comercial || alerta.tipo === "mora_creciente") && !["en_analisis", "aprobada"].includes(alerta.estado) && <CerrarEpisodio alertId={id}
+        consultas={consultas.filter((q) => q.fecha_corte === reloj.fecha_simulada && q.parametros.cliente_id === alerta.entidad.entidad_id)} />}
       <section aria-labelledby="anexos-titulo" className="mt-12">
         <h2 id="anexos-titulo" className="text-[20px] font-semibold tracking-[-0.01em]">
           Anexos: cómo llegué aquí

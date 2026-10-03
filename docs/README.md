@@ -1,6 +1,8 @@
 # Documentación de Centinela
 
-Revisión del **2026-10-03**, basada en el código de `main` tras el merge `b555414`. Documenta lo implementado y separa las funciones pendientes de los requisitos originales del hackatón.
+Revisión del **2026-10-03** sobre `feat/churn-e2e`. Documenta requisitos obligatorios, referencias del kit, ampliaciones y validaciones pendientes.
+
+Entradas principales: [Cumplimiento del kit](cumplimiento-kit.md), [autoridad y planes de demo](autoridad-y-planes-demo.md) y [demo de cinco minutos](demo-cinco-minutos.md).
 
 ## Guías generales
 
@@ -20,7 +22,7 @@ Revisión del **2026-10-03**, basada en el código de `main` tras el merge `b555
 | Escenario | Alcance disponible | Documentación |
 |---|---|---|
 | Churn | Detección automática, investigación, tareas comerciales y seguimiento | [Guía](escenarios/churn/README.md), [datos y reglas](escenarios/churn/datos-y-reglas.md), [alcance y límites](escenarios/churn/alcance-y-limitaciones.md), [replay](escenarios/churn/evaluacion-kit.json) |
-| Mora | Evidencia SQL, propuesta y ejecución sandbox; sin detector automático | [Guía](escenarios/mora/README.md), [consultas y política](escenarios/mora/consultas-y-politica.md) |
+| Mora | Detector automático, evidencia CSV/PostgreSQL, propuesta, aprobación, tareas y cierre sandbox | [Guía](escenarios/mora/README.md), [consultas y política](escenarios/mora/consultas-y-politica.md) |
 | Descuentos | Control semanal PASA/NO PASA por vendedor, alerta al gerente, evaluación de beneficio con Claude y medidas de COM-POL-002 | [Guía](escenarios/descuentos/README.md) |
 | Pricing | Modelo CatBoost y optimizador ante nuevo costo; API/CLI | [Guía y evaluaciones](escenarios/pricing/README.md) |
 | Inventario | Modelo LightGBM, compras y reajustes de OC; pantalla/API/CLI | [Guía](escenarios/inventario/README.md) |

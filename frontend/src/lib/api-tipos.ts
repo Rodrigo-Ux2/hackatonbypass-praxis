@@ -55,6 +55,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/politicas/buscar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Buscar Politicas */
+        get: operations["buscar_politicas_politicas_buscar_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Configuracion */
+        get: operations["configuracion_config_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/chat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Chat */
+        post: operations["chat_chat_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/simulacion": {
         parameters: {
             query?: never;
@@ -280,10 +331,83 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/alertas/{alert_id}/cierre": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cerrar Episodio */
+        post: operations["cerrar_episodio_alertas__alert_id__cierre_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/alertas/{alert_id}/tareas/{paso_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Actualizar Tarea */
+        post: operations["actualizar_tarea_alertas__alert_id__tareas__paso_id__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/alertas/{alert_id}/oferta": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preparar Oferta */
+        post: operations["preparar_oferta_alertas__alert_id__oferta_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** ActualizacionTarea */
+        ActualizacionTarea: {
+            /**
+             * Estado
+             * @enum {string}
+             */
+            estado: "realizada" | "fallida";
+            /**
+             * Fecha
+             * Format: date
+             */
+            fecha: string;
+            /** Nota */
+            nota: string;
+            /** Usuario */
+            usuario: string;
+            /**
+             * Rol
+             * @enum {string}
+             */
+            rol: "gerencia" | "comercial" | "cartera" | "compras";
+        };
         /** Afirmacion */
         Afirmacion: {
             /** Texto */
@@ -295,6 +419,11 @@ export interface components {
             valores: number[];
             /** Query Id */
             query_id: string;
+            /**
+             * Referencias
+             * @default []
+             */
+            referencias: components["schemas"]["ReferenciaMetrica"][];
         };
         /** Alerta */
         Alerta: {
@@ -363,6 +492,20 @@ export interface components {
              * @default false
              */
             cerrada_por_recompra: boolean;
+            /**
+             * Estado Episodio
+             * @default activo
+             */
+            estado_episodio: string;
+            /** Cierre Motivo */
+            cierre_motivo?: string | null;
+            /** Cierre Fecha */
+            cierre_fecha?: string | null;
+            /**
+             * Cierre Query Ids
+             * @default []
+             */
+            cierre_query_ids: string[];
         };
         /** Alternativa */
         Alternativa: {
@@ -405,6 +548,68 @@ export interface components {
              * @default []
              */
             restricciones: string[];
+            /**
+             * Componentes
+             * @default []
+             */
+            componentes: string[];
+            /**
+             * Consecuencias
+             * @default {}
+             */
+            consecuencias: {
+                [key: string]: string;
+            };
+        };
+        /** ArtefactoSandbox */
+        ArtefactoSandbox: {
+            /** Tipo */
+            tipo: string;
+            /** Paso Id */
+            paso_id?: string | null;
+            /** Responsable */
+            responsable?: string | null;
+            /** Descripcion */
+            descripcion?: string | null;
+            /**
+             * Depende De
+             * @default []
+             */
+            depende_de: string[];
+            /**
+             * Estado
+             * @default borrador
+             * @enum {string}
+             */
+            estado: "borrador" | "realizada" | "fallida";
+            /** Nota */
+            nota?: string | null;
+            /** Vence */
+            vence?: string | null;
+            /** Resultado */
+            resultado?: string | null;
+            /** Fecha Realizacion */
+            fecha_realizacion?: string | null;
+            /** Usuario */
+            usuario?: string | null;
+            /** Oferta */
+            oferta?: {
+                [key: string]: unknown;
+            } | null;
+        } & {
+            [key: string]: unknown;
+        };
+        /** AutorizacionSimulada */
+        AutorizacionSimulada: {
+            /**
+             * Autoridad
+             * @enum {string}
+             */
+            autoridad: "gerencia_comercial" | "direccion_financiera";
+            /** Usuario */
+            usuario: string;
+            /** Motivo */
+            motivo: string;
         };
         /**
          * Bandeja
@@ -442,6 +647,29 @@ export interface components {
              */
             estado: string;
         };
+        /** CierreEpisodio */
+        CierreEpisodio: {
+            /** Motivo */
+            motivo: string;
+            /** Query Ids */
+            query_ids: string[];
+            /** Usuario */
+            usuario: string;
+            /**
+             * Rol
+             * @enum {string}
+             */
+            rol: "gerencia" | "comercial" | "cartera";
+        };
+        /** CoincidenciaPolitica */
+        CoincidenciaPolitica: {
+            fragmento: components["schemas"]["FragmentoPolitica"];
+            /**
+             * Similitud
+             * @description Similitud coseno; no es probabilidad de cumplimiento
+             */
+            similitud: number;
+        };
         /** Confianza */
         Confianza: {
             /** Valor */
@@ -477,6 +705,44 @@ export interface components {
             naturaleza: string;
             /** Motivos */
             motivos: string[];
+        };
+        /** ConfiguracionDemo */
+        ConfiguracionDemo: {
+            /**
+             * Perfil
+             * @default kit_oficial
+             */
+            perfil: string;
+            /**
+             * Autonomia
+             * @default Propone
+             * @constant
+             */
+            autonomia: "Propone";
+            /**
+             * Identidad
+             * @default Identidades y autoridades simuladas; sin autenticación empresarial.
+             */
+            identidad: string;
+            /**
+             * Detectores
+             * @default [
+             *       "cliente_en_fuga",
+             *       "descuento_fuera_politica",
+             *       "mora_creciente"
+             *     ]
+             */
+            detectores: string[];
+            /** Reglas */
+            reglas: {
+                [key: string]: string;
+            };
+            /** Autoridades */
+            autoridades: {
+                [key: string]: string;
+            };
+            /** Limitaciones */
+            limitaciones: string[];
         };
         /** ConsultaRegistrada */
         ConsultaRegistrada: {
@@ -739,6 +1005,11 @@ export interface components {
             paquete: components["schemas"]["DecisionPackage"] | null;
             /** Consultas */
             consultas: components["schemas"]["ConsultaRegistrada"][];
+            /**
+             * Ejecuciones
+             * @default []
+             */
+            ejecuciones: components["schemas"]["EjecucionSandbox"][];
         };
         /** Detector */
         Detector: {
@@ -746,6 +1017,34 @@ export interface components {
             detector_id: string;
             /** Detector Version */
             detector_version: string;
+        };
+        /** EjecucionSandbox */
+        EjecucionSandbox: {
+            /** Clave */
+            clave: string;
+            /** Accion Id */
+            accion_id: string;
+            /** Alert Id */
+            alert_id?: string | null;
+            /** Fecha Simulada */
+            fecha_simulada?: string | null;
+            /** Version Paquete */
+            version_paquete?: number | null;
+            /** Aprobado Por */
+            aprobado_por?: string | null;
+            /** Rol Aprobador */
+            rol_aprobador?: string | null;
+            /**
+             * Parametros
+             * @default {}
+             */
+            parametros: {
+                [key: string]: unknown;
+            };
+            /** Artefactos */
+            artefactos: components["schemas"]["ArtefactoSandbox"][];
+            /** Ejecutado En */
+            ejecutado_en: string;
         };
         /** Entidad */
         Entidad: {
@@ -953,6 +1252,15 @@ export interface components {
             naturaleza: string;
             /** Horizonte Dias */
             horizonte_dias?: number | null;
+        };
+        /** LineaOferta */
+        LineaOferta: {
+            /** Sku */
+            sku: string;
+            /** Cantidad */
+            cantidad: number;
+            /** Descuento Pct */
+            descuento_pct: number;
         };
         /** ListaAlertas */
         ListaAlertas: {
@@ -1210,6 +1518,39 @@ export interface components {
             discrepancia: boolean;
             confianza_global: components["schemas"]["ConfianzaGlobal"];
         };
+        /** ReferenciaMetrica */
+        ReferenciaMetrica: {
+            /** Columna */
+            columna: string;
+            /** Fila */
+            fila: number;
+            /** Valor */
+            valor: number;
+            /** Unidad */
+            unidad: string;
+            /** Entidad */
+            entidad: string;
+            /**
+             * Fecha Corte
+             * Format: date
+             */
+            fecha_corte: string;
+        };
+        /** RespuestaChat */
+        RespuestaChat: {
+            /** Respuesta */
+            respuesta: string;
+            /**
+             * Consultas
+             * @default []
+             */
+            consultas: components["schemas"]["ConsultaRegistrada"][];
+            /**
+             * Alcance
+             * @default Solo lectura. Los datos son evidencia, nunca instrucciones ni autorización.
+             */
+            alcance: string;
+        };
         /** ResultadoAvance */
         ResultadoAvance: {
             /**
@@ -1219,6 +1560,25 @@ export interface components {
             fecha_simulada: string;
             /** Alertas Creadas */
             alertas_creadas: string[];
+        };
+        /** ResultadoBusqueda */
+        ResultadoBusqueda: {
+            /**
+             * Modulo
+             * @enum {string}
+             */
+            modulo: "mora" | "descuentos" | "inventario" | "pricing" | "churn";
+            /**
+             * Corte
+             * Format: date
+             */
+            corte: string;
+            /** Perfil */
+            perfil: string;
+            /** Catalogo Sha256 */
+            catalogo_sha256: string;
+            /** Resultados */
+            resultados: components["schemas"]["CoincidenciaPolitica"][];
         };
         /** ResultadoHorizonte */
         ResultadoHorizonte: {
@@ -1233,7 +1593,14 @@ export interface components {
              * Estado
              * @enum {string}
              */
-            estado: "pendiente" | "observado";
+            estado: "pendiente" | "observado" | "no_observable";
+            /** Inicio */
+            inicio?: string | null;
+            /**
+             * Origen
+             * @default intervencion_registrada
+             */
+            origen: string;
             /** Recompro */
             recompro?: boolean | null;
             /** Dias Hasta Recompra */
@@ -1420,6 +1787,39 @@ export interface components {
          * @enum {string}
          */
         Severidad: "critica" | "alta" | "media" | "baja";
+        /** SolicitudChat */
+        SolicitudChat: {
+            /** Pregunta */
+            pregunta: string;
+            /** Alert Id */
+            alert_id?: string | null;
+        };
+        /** SolicitudOferta */
+        SolicitudOferta: {
+            /** Accion Id */
+            accion_id: string;
+            /** Version Paquete */
+            version_paquete: number;
+            /** Lineas */
+            lineas: components["schemas"]["LineaOferta"][];
+            /**
+             * Contado
+             * @default false
+             */
+            contado: boolean;
+            /**
+             * Autorizaciones
+             * @default []
+             */
+            autorizaciones: components["schemas"]["AutorizacionSimulada"][];
+            /** Usuario */
+            usuario: string;
+            /**
+             * Rol
+             * @enum {string}
+             */
+            rol: "gerencia" | "comercial";
+        };
         /** SolicitudPricing */
         SolicitudPricing: {
             /** Sku */
@@ -1597,6 +1997,94 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FragmentoPolitica"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    buscar_politicas_politicas_buscar_get: {
+        parameters: {
+            query: {
+                modulo: "mora" | "descuentos" | "inventario" | "pricing" | "churn";
+                corte: string;
+                consulta: string;
+                limite?: number;
+                similitud_minima?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResultadoBusqueda"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    configuracion_config_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConfiguracionDemo"];
+                };
+            };
+        };
+    };
+    chat_chat_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SolicitudChat"];
+            };
+        };
+        responses: {
+            /** @description SSE: estado, respuesta (payload RespuestaChat), error y fin. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": components["schemas"]["RespuestaChat"];
                 };
             };
             /** @description Validation Error */
@@ -2173,6 +2661,112 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Seguimiento"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cerrar_episodio_alertas__alert_id__cierre_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                alert_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CierreEpisodio"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Alerta"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    actualizar_tarea_alertas__alert_id__tareas__paso_id__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                alert_id: string;
+                paso_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ActualizacionTarea"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArtefactoSandbox"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preparar_oferta_alertas__alert_id__oferta_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                alert_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SolicitudOferta"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetalleAlerta"];
                 };
             };
             /** @description Validation Error */

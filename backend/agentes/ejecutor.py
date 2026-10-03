@@ -78,10 +78,16 @@ def ejecutar(almacen: Almacen, alerta: Alerta, alternativa: Alternativa, paramet
         clave=f'{clave}:v{paquete.version_paquete}'
     if clave in almacen.sandbox:  # idempotente por alerta y acción
         return almacen.sandbox[clave]
+    artefactos = _artefactos(alerta, alternativa, parametros, consultas)
+    for i, artefacto in enumerate(artefactos):
+        artefacto.setdefault('paso_id', f'{alternativa.accion_id}-{i}')
+        artefacto.setdefault('estado', 'borrador')
+        artefacto.setdefault('responsable', alternativa.responsable)
+        artefacto.setdefault('depende_de', [artefactos[i-1]['paso_id']] if i else [])
     resultado = {"clave": clave, "accion_id": alternativa.accion_id, 'alert_id':alerta.alert_id,
                  'fecha_simulada':str(almacen.fecha_simulada),
                  'version_paquete':almacen.paquetes[alerta.alert_id].version_paquete if alerta.alert_id in almacen.paquetes else None,
-                 "artefactos": _artefactos(alerta, alternativa, parametros, consultas),
+                 "artefactos": artefactos,
                  "ejecutado_en": datetime.now(timezone.utc).isoformat()}
     almacen.sandbox[clave] = resultado
     return resultado

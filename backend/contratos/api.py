@@ -8,6 +8,7 @@ from pydantic import BaseModel
 from contratos.alerta import Alerta
 from contratos.consulta import ConsultaRegistrada
 from contratos.paquete import DecisionPackage
+from contratos.ejecucion import EjecucionSandbox
 
 
 class EstadoSimulacion(BaseModel):
@@ -30,7 +31,7 @@ class DetalleAlerta(BaseModel):
     alerta: Alerta
     paquete: DecisionPackage | None
     consultas: list[ConsultaRegistrada]
-    ejecuciones: list[dict[str, Any]] = []
+    ejecuciones: list[EjecucionSandbox] = []
 
 
 class EventoBitacora(BaseModel):

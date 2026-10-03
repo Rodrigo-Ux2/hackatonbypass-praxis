@@ -71,10 +71,10 @@ def alternativas_retencion(consultas):
              ('borrador_contacto','Preparar contacto tras confirmar suministro.','Comercial')],
             ['No comprometer entregas sin disponibilidad confirmada.'],
             ['La cobertura actual no demuestra que un faltante histórico haya causado la inactividad.']))
-    if len(resultado)<3:
-        resultado.append(alternativa('revision_propuesta_comercial','Preparar una revisión de propuesta comercial.',
-            [('tarea','Confirmar con el cliente productos, cantidades y condiciones requeridas.','Comercial'),
-             ('tarea','Simular margen, descuento, disponibilidad y crédito antes de cotizar.','Comercial')],
-            ['Requiere datos de oferta y validación determinista antes de cualquier cotización.',
-             'No autoriza descuentos ni excepciones de cartera.'],['El beneficio de una oferta todavía no es cuantificable.']))
+    # El catálogo no se limita a las tres alternativas que presentará el Estratega.
+    resultado.append(alternativa('revision_propuesta_comercial','Preparar una revisión de propuesta comercial.',
+        [('tarea','Confirmar con el cliente productos, cantidades y condiciones requeridas.','Comercial'),
+         ('tarea','Simular margen, descuento, disponibilidad y crédito antes de cotizar.','Comercial')],
+        ['Requiere datos de oferta y validación determinista antes de cualquier cotización.',
+         'No autoriza descuentos ni excepciones de cartera.'],['El beneficio de una oferta todavía no es cuantificable.']))
     return resultado

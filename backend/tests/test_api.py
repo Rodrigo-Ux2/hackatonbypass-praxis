@@ -112,11 +112,14 @@ def test_analizar_y_aprobar_extremo_a_extremo(monkeypatch):
     assert cliente.get("/alertas/A-0001").json()["alerta"]["estado"] == "ejecutada"
 
 
-def test_analizar_dos_veces_es_conflicto(monkeypatch):
+def test_reanalizar_propuesta_genera_otra_version(monkeypatch):
     _con_orquestador_falso(monkeypatch)
     cliente.post("/alertas/A-0001/analizar")
+    version = almacen.paquetes['A-0001'].version_paquete
+    _con_orquestador_falso(monkeypatch)
     r = cliente.post("/alertas/A-0001/analizar")
-    assert r.status_code == 409 and r.json()["codigo"] == "transicion_invalida"
+    assert r.status_code == 202
+    assert almacen.paquetes['A-0001'].version_paquete == version + 1
 
 
 def test_decision_durante_el_analisis_es_conflicto(monkeypatch):

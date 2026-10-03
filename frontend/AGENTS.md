@@ -10,6 +10,6 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## Contexto de Centinela
 
-La documentación vigente está en [README del frontend](README.md), [PRODUCT.md](../PRODUCT.md) y [docs](../docs/README.md), revisados el 2026-10-03. Existen Bandeja, Detalle, seguimiento, Bitácora e Inventario; Chat, Configuración y la pantalla de pricing siguen pendientes. Los tipos de `src/lib/api-tipos.ts` se generan desde OpenAPI.
+La documentación vigente está en [README del frontend](README.md), [PRODUCT.md](../PRODUCT.md) y [docs](../docs/README.md), revisados el 2026-10-03. Existen Bandeja, Detalle, planes/ofertas versionadas, tareas, seguimiento, cierre, Bitácora, Inventario, Descuentos, Chat y Configuración; la pantalla de pricing sigue pendiente. La [matriz de cumplimiento](../docs/cumplimiento-kit.md) registra pruebas y pendientes reales. Los tipos de `src/lib/api-tipos.ts` se generan desde OpenAPI.
 
 El bloque de Next.js anterior lo mantiene el framework; no sustituye las guías funcionales del proyecto.

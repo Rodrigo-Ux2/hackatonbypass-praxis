@@ -24,6 +24,8 @@ def seleccionar(pregunta,cliente_id=None,claude=None):
     cliente=re.search(r'\bC\d{4}\b',pregunta,re.I)
     cid=cliente.group().upper() if cliente else cliente_id
     texto=pregunta.lower()
+    if any(x in texto for x in ('ayer', 'hoy', 'último', 'ultimo', 'pasado', 'semestre', 'trimestre')):
+        return ConsultaChat(consulta='fuera_catalogo')
     consulta=('regla_mora' if any(x in texto for x in ('mora','pago','cartera','cupo','saldo')) else
               'descuentos' if 'descuento' in texto else 'margen_linea' if 'margen' in texto else
               'resumen_ventas' if 'ventas' in texto else 'productos_habituales' if any(x in texto for x in ('stock','producto','cobertura')) and cid else
@@ -48,6 +50,10 @@ def consultar(plan,snapshot):
         return RespuestaChat(respuesta='No hay evidencia de ese cliente en el corte solicitado.')
     if plan.desde and plan.desde>snapshot.corte:
         raise ValueError('El inicio del período no puede superar el corte')
+    if plan.desde and plan.consulta not in ('resumen_ventas','margen_linea','historial_compras'):
+        return RespuestaChat(respuesta='Esta consulta usa ventanas propias al corte y no admite fecha inicial. Para un rango explícito consulte ventas, margen o historial de compras.')
+    if plan.consulta=='descuentos' and cid:
+        return RespuestaChat(respuesta='El control de descuentos es por vendedor y semana. Consulte sin filtro de cliente.')
     if plan.consulta in ('resumen_ventas','margen_linea'):
         grupos=defaultdict(lambda:[decimal(0),decimal(0),set()])
         for r in snapshot.lineas:
@@ -67,6 +73,10 @@ def consultar(plan,snapshot):
             return RespuestaChat(respuesta='Indique el identificador del cliente, por ejemplo C0061, o abra el chat desde un expediente.')
         if plan.consulta=='regla_mora':
             q=evidencia('regla_mora',snapshot.corte,[metricas(snapshot,cid)],{'cliente_id':cid})
+        elif plan.consulta=='historial_compras' and plan.desde:
+            filas=[{'fecha':fecha(p['fecha']),'pedido_id':p['pedido_id']} for p in snapshot.por_cliente[cid]
+                   if fecha(p['fecha'])>=plan.desde]
+            q=evidencia(plan.consulta,snapshot.corte,filas,{'cliente_id':cid,'desde':str(plan.desde)})
         else:q=snapshot.consulta(plan.consulta,cid or next(iter(snapshot.clientes),''))
     return RespuestaChat(respuesta=f'Resultado de {q.nombre.replace("_"," ")} al {q.fecha_corte}. '
         'Las cifras y el período están en la consulta adjunta. No constituyen una explicación causal.',consultas=[q])

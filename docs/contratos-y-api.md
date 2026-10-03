@@ -23,7 +23,7 @@ Fechas de negocio en ISO; horas de eventos con zona horaria. Moneda COP. Los con
 |---|---|---|
 | GET | `/simulacion` | Fecha actual y límites |
 | POST | `/simulacion/avanzar` | `dias` entre 1 y 31; barrido diario y posibles análisis automáticos |
-| POST | `/simulacion/evaluar` | Barrido de churn al corte actual; 503 sin fuente |
+| POST | `/simulacion/evaluar` | Barrido de churn, mora y descuentos al corte actual; 503 sin fuente |
 | POST | `/simulacion/reiniciar` | `dia` opcional; reinicia estado de demo, no ejecuta barrido |
 | GET | `/alertas` | Filtros `estado`, `bandeja`, `tipo`, `severidad`; orden por importe e importe agregado con deduplicación de exposición |
 | GET | `/alertas/{alert_id}` | Alerta, paquete si existe y consultas referenciadas |
@@ -33,6 +33,11 @@ Fechas de negocio en ISO; horas de eventos con zona horaria. Moneda COP. Los con
 | POST | `/alertas/{alert_id}/seguimientos` | Registro comercial de churn; respuesta 201 |
 | GET | `/bitacora` | Filtro opcional `alert_id`, eventos y verificación de integridad |
 | GET | `/eventos` | SSE del proceso de la API |
+| POST | `/chat` | Consultas permitidas, contexto opcional y respuesta SSE con evidencia |
+| GET | `/config` | Reglas, autoridades simuladas y autonomía Propone |
+| POST | `/alertas/{alert_id}/oferta` | Oferta validada y nueva versión de propuesta |
+| POST | `/alertas/{alert_id}/tareas/{paso_id}` | Registrar realización o fallo con dependencias |
+| POST | `/alertas/{alert_id}/cierre` | Cierre explícito con motivo y evidencia actual |
 | GET | `/descuentos/control` | `semana_fin` opcional; PASA/NO PASA por vendedor en una semana cerrada al reloj, con enlace al expediente |
 | POST | `/pricing/simular` | Costo nuevo, SKU y corte igual al reloj; registra evidencia y bitácora |
 | GET | `/politicas` | `modulo` y `corte` obligatorios; fragmentos vigentes con metadatos, huella y texto para embeddings |
@@ -55,7 +60,9 @@ La petición contiene usuario/rol declarados; no hay autenticación que los cert
 
 La envoltura de error incluye `codigo`, `mensaje` y `detalle`. Se usan 404 para entidades ausentes, 409 para conflictos de estado/corte/modelo y 422 para validación o falta de evidencia utilizable. Falta de credenciales, configuración o artefactos tiene respuestas 503 explícitas; esto no garantiza que toda falla de infraestructura se convierta en 503.
 
-SSE transmite creación/estado de alertas, pasos de agentes y registros de actividad según lo que emite el almacén. No hay eventos de chat, recuperación de eventos perdidos ni difusión entre procesos.
+SSE transmite creación/estado de alertas, pasos de agentes y registros de actividad según lo que emite el almacén. `POST /chat` tiene su propio flujo SSE (estado, respuesta, error y fin), con evidencia y sin operaciones de escritura. No hay recuperación de eventos perdidos ni difusión entre procesos.
+
+Contratos añadidos: `/config`; `POST /alertas/{id}/oferta` para una nueva versión con oferta validada; `POST /alertas/{id}/tareas/{paso_id}` para realización/fallo; `POST /alertas/{id}/cierre` para cierre con evidencia. `DetalleAlerta.ejecuciones` expone artefactos tipados. Las decisiones requieren versión vigente en expedientes con fuente y no pueden cambiar parámetros al aprobar.
 
 ## Actualizar un contrato
 

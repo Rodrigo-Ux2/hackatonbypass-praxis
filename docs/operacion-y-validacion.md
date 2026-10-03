@@ -98,7 +98,7 @@ Este comando no carga `.env`. Para la ubicación real de este workspace cambia e
 4. El detalle permite analizar, decidir y consultar evidencia. Churn añade seguimiento a 7/30/60 días. Revisa [contratos y API](contratos-y-api.md).
 5. Entrena y simula [pricing](escenarios/pricing/README.md), y entrena/consulta [inventario](escenarios/inventario/README.md), siguiendo los cortes de sus artefactos.
 
-La muestra de mora `A-0001` existe en el JSON de ejemplos, pero no se incorpora automáticamente al arrancar con fuente. `herramientas/probar_analisis.py` presupone que ese expediente ya existe en su almacén; no es un sembrador ni un recorrido listo para una base nueva. La prueba SQL de mora y los tests del grafo sirven para verificar sus piezas sin inventar un detector.
+Con fuente, mora genera episodios `M-…` automáticamente mediante evaluar/avanzar. A-0001 queda solo como muestra sin fuente. Los tres detectores usan CSV o vistas PostgreSQL. Siga la [demo integrada](demo-cinco-minutos.md) y la [matriz de pruebas](cumplimiento-kit.md).
 
 ## Comprobaciones
 
@@ -114,7 +114,7 @@ Para ejecutar las pruebas de PostgreSQL, carga el kit/vistas y usa `uv run --env
 
 Desde `frontend/`, ejecuta `corepack pnpm typecheck`, `corepack pnpm lint` y, para validar el empaquetado, `corepack pnpm build`. El build usa fuentes de Google a través de `next/font` y puede necesitar acceso de red.
 
-Última comprobación de código, durante la integración `b555414`: **142 pruebas aprobadas y 4 de Postgres omitidas**; typecheck, lint, lockfile y configuración Compose correctos. Se reprodujo el resultado de pricing con el artefacto existente después de unificar pandas. No se certificó un despliegue completo, un build del frontend, PostgreSQL real ni llamadas reales a Claude/JEV en esa comprobación. Esta actualización documental verifica enlaces, rutas y coherencia con el código; no cambia lógica.
+Los resultados actuales, exclusiones y comandos de PostgreSQL aislado están en [cumplimiento del kit](cumplimiento-kit.md). La suite de inventario quedó bloqueada por la DLL de LightGBM en Windows; no se relajó la política del equipo. No había claves de proveedores reales configuradas.
 
 ## Diagnóstico habitual
 
@@ -124,6 +124,6 @@ Desde `frontend/`, ejecuta `corepack pnpm typecheck`, `corepack pnpm lint` y, pa
 | Pricing/inventario responde 503 | Entrenar modelo y comprobar rutas/montajes; no basta con tener los CSV |
 | Pricing responde 409 | `fecha_corte` debe coincidir con el reloj |
 | Inventario rechaza un corte anterior | Entrenar un modelo para ese replay; no usar etiquetas del futuro |
-| Mora no tiene datos en modo CSV | Sus consultas requieren `DATABASE_URL` y vistas de PostgreSQL |
+| Mora no tiene datos en modo CSV | Verifique KIT_DIR y archivos de facturas/pagos al corte; PostgreSQL es opcional |
 | Modelo incompatible | El esquema de features o la huella no coincide; reentrenar con la versión actual |
 | API local no encuentra kit/modelo | Las rutas se resuelven desde el proceso, no desde el archivo `.env` |

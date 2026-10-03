@@ -144,7 +144,7 @@ def test_investigar_patron_sin_promesas_ni_dinero_duplicado():
     assert patron.impacto_esperado.monto_cop is None
     assert patron.pasos[1].depende_de == [patron.pasos[0].paso_id]
     assert any('superpuestas' in r for r in patron.restricciones)
-    assert all(q.parametros['formula_version'] == 'cliente-metricas-2' for q in consultas)
+    assert all(q.parametros['formula_version'] == 'cliente-metricas-3' for q in consultas)
 
 
 def test_precio_pagado_no_se_confunde_con_mezcla_barata():

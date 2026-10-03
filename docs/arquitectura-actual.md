@@ -1,13 +1,12 @@
 # Arquitectura actual
 
-Revisada el 2026-10-03 sobre `main` (`b555414`). El sistema combina detección por reglas, investigación con agentes y dos servicios de Machine Learning. Los tres recorridos comparten FastAPI y los contratos Pydantic, pero no tienen el mismo ciclo de aprobación.
+Revisada el 2026-10-03 en `feat/churn-e2e`. Consulte [cumplimiento](cumplimiento-kit.md) para las validaciones realizadas. El sistema combina detección por reglas, investigación con agentes y dos servicios de Machine Learning. Los tres recorridos comparten FastAPI y los contratos Pydantic, pero no tienen el mismo ciclo de aprobación.
 
 ```mermaid
 flowchart TD
     K[Kit sintético CSV o vistas PostgreSQL] --> C[Snapshot al corte]
-    C --> V[Reglas de churn]
+    C --> V[Reglas de churn, mora y descuentos]
     V --> A[Bandeja o Digest]
-    M[Expediente de mora existente] --> A
     A --> E[Consultas registradas e investigación]
     E --> G[Analista, verificador y Estratega]
     G --> D[JEV o respaldo Claude]
@@ -29,7 +28,7 @@ Pricing e inventario se ejecutan a petición. No generan alertas del Vigía, no 
 | Capa | Código | Comportamiento actual |
 |---|---|---|
 | Datos comerciales | `backend/datos/clientes.py`, `churn.py`, `descuentos.py` | Carga CSV o vistas; Snapshot, huella, ventanas y cohortes al corte |
-| Vigía | `backend/vigia/clientes.py`, `descuentos.py` | Churn: episodios, deduplicación, separación Bandeja/Digest y cierre por recompra. Descuentos: control semanal COM-POL-002 por vendedor, una alerta por semana que no pasa |
+| Vigía | `backend/vigia/clientes.py`, `descuentos.py`, `mora.py` | Churn: episodios, deduplicación, separación Bandeja/Digest y cierre por recompra. Descuentos: control semanal COM-POL-002 por vendedor, una alerta por semana que no pasa |
 | Investigación | `backend/agentes/consultas.py`, `investigacion.py` | Mora con SQL fijo; churn con catálogo acotado de consultas y rondas de investigación |
 | Agentes | `backend/agentes/grafo.py`, `roles.py`, `escenarios.py`, `descuentos.py` | Registrados `cliente_en_fuga`, `mora_creciente` y `descuento_fuera_politica`; en descuentos el Analista añade una evaluación de beneficio que no altera las medidas |
 | Políticas y cifras | `backend/conocimiento/`, `agentes/politicas.py`, `acciones.py`, `retencion.py`, `verificador.py` | Catálogo JSONL por módulo y vigencia, reglas de cobertura/margen, alternativas calculadas en Python, revisión de cifras del texto |
@@ -38,10 +37,10 @@ Pricing e inventario se ejecutan a petición. No generan alertas del Vigía, no 
 | Inventario | `backend/inventario/` | LightGBM global, validación temporal con exclusión de etiquetas futuras, planificación mensual |
 | Plataforma | `backend/plataforma/` | API, reloj, estado, cola de trabajos, bitácora, SSE y seguimiento |
 | Contratos | `backend/contratos/`, `backend/openapi.json` | Tipos de datos y API; frontend genera sus tipos desde OpenAPI |
-| Interfaz | `frontend/src/app`, `frontend/src/componentes` | Bandeja, detalle, dictamen, seguimiento, bitácora e inventario |
+| Interfaz | `frontend/src/app`, `frontend/src/componentes` | Bandeja, detalle, dictamen, ofertas, tareas, seguimiento, cierre, bitácora, inventario, descuentos, chat y configuración |
 | Infraestructura | `docker-compose.yml`, `infra/db/` | Postgres 17 con extensión vector, roles separados, vistas y migraciones |
 
-El frontend usa Next.js 16, React 19, Tailwind 4 y Recharts; no tiene shadcn/ui como dependencia. El backend incluye CatBoost y LightGBM. Las versiones resueltas se consultan en los lockfiles. Las [políticas JSONL](../knowledge/README.md) se validan y consultan por módulo/fecha mediante Python y `/politicas`; el CLI exporta texto preparado para embeddings. La extensión pgvector está instalada, pero no hay generación de embeddings, búsqueda vectorial ni integración de Langfuse.
+El frontend usa Next.js 16, React 19, Tailwind 4 y Recharts; no tiene shadcn/ui como dependencia. El backend incluye CatBoost y LightGBM. Las versiones resueltas se consultan en los lockfiles. Las [políticas JSONL](../knowledge/README.md) se validan y consultan por módulo/fecha mediante Python y `/politicas`; el CLI exporta texto preparado para embeddings. Hay generación de embeddings locales e indexación/búsqueda con pgvector; el grafo conserva todas las reglas obligatorias. Langfuse sigue pendiente.
 
 ## Reloj y modos de datos
 
@@ -59,7 +58,7 @@ La evidencia inicial llega a los agentes sin nombres personales. Churn permite s
 
 JEV evalúa la propuesta y extractos de política; si no está disponible, se intenta el respaldo Claude definido en `MODELO_RAPIDO`. Los nombres y estimaciones de costo son constantes del código, no descubrimiento dinámico ni certificación de precios vigentes del proveedor. Las puntuaciones no sustituyen los guardrails ni la decisión humana.
 
-El grafo se pausa antes de ejecutar. En churn, la aprobación verifica versión del paquete, fecha, huella de datos, parámetros y rol declarado. Editar una propuesta comercial cambia su versión y requiere aprobarla después. El Ejecutor genera tareas/borradores con idempotencia por alerta y acción. Un rechazo se conserva como contexto para otros análisis; no reentrena un modelo.
+El grafo se pausa antes de ejecutar. En los tres escenarios con fuente, la aprobación verifica versión del paquete, fecha, huella de datos, parámetros y rol declarado. Editar una propuesta comercial cambia su versión y requiere aprobarla después. El Ejecutor genera tareas/borradores con idempotencia por alerta, acción y versión para planes con pasos. Un rechazo se conserva como contexto para otros análisis; no reentrena un modelo.
 
 ## Persistencia y límites operativos
 
@@ -70,4 +69,4 @@ El grafo se pausa antes de ejecutar. En churn, la aprobación verifica versión 
 - La bitácora encadena huellas y permite verificar integridad; no es garantía de inmutabilidad frente a un administrador de la base. SSE usa suscriptores del proceso y no proporciona un bus entre réplicas.
 - Los roles y usuarios llegan en la petición. No hay autenticación empresarial que certifique esa identidad; el despliegue actual es de demostración.
 
-La memoria de rechazos, el seguimiento de churn y las simulaciones ML son mecanismos diferentes. El seguimiento observa recompra, venta y margen a 7/30/60 días, sin atribuir causalidad. [Estado y pendientes](estado-y-pendientes.md) detalla las piezas restantes.
+La memoria de rechazos, el seguimiento de churn y las simulaciones ML son mecanismos diferentes. El seguimiento observa recompra, venta y margen a 7/30/60 días, con horizontes fuera del dataset no observables y sin atribuir causalidad. [Estado y pendientes](estado-y-pendientes.md) detalla las piezas restantes.

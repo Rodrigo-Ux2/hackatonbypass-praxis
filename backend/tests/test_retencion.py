@@ -48,9 +48,11 @@ def test_futuro_no_cambia_features_ni_resultados(snapshot):
     assert snapshot.version==otro.version
 
 
-def test_compras_mismo_dia_no_crean_intervalos_cero(snapshot):
-    s=Snapshot(snapshot.corte,[*snapshot.pedidos,*snapshot.pedidos],snapshot.lineas,list(snapshot.clientes.values()))
-    assert s.actividad('C1')['intervalo_prom_dias']==7
+def test_compras_mismo_dia_cuentan_en_regla_oficial(snapshot):
+    otros=[{**p, 'pedido_id':p['pedido_id']+'-otro'} for p in snapshot.pedidos]
+    s=Snapshot(snapshot.corte,[*snapshot.pedidos,*otros],snapshot.lineas,list(snapshot.clientes.values()))
+    assert s.actividad('C1')['intervalo_prom_dias']==round(105/31,4)
+    assert s.actividad('C1')['intervalo_dias_distintos']==7
 
 
 def test_recompra_cierra_solo_episodio_comercial(snapshot):
@@ -76,7 +78,7 @@ def test_frontera_de_margen_y_contado():
     assert r['margen_pct']==25 and r['beneficio_recuperacion_cop'] is None
 
 
-def preparar_flujo(monkeypatch,snapshot):
+def preparar_flujo(monkeypatch,snapshot,planes=None):
     almacen=Almacen(ejemplos=False); almacen.fecha_simulada=snapshot.corte
     ident=barrer(almacen,snapshot)[0]; q=snapshot.consulta('actividad_cliente','C1')
     fake=ClaudeFalso({'PlanInvestigacion':[{'herramientas':['contexto_cartera','productos_habituales'],
@@ -87,8 +89,8 @@ def preparar_flujo(monkeypatch,snapshot):
             'riesgos_y_supuestos':['No hay información del contacto comercial.'],
             'evidencia_faltante':['Respuesta del cliente al contacto diagnóstico.']}],
         'RedaccionEstratega':[{'accion_recomendada':'contacto_diagnostico','resumen':'Solicitar contacto diagnóstico.',
-                              'riesgos':['El motivo no se conoce.']}],
-        'RespuestaDecisor':[{'accion_id':'contacto_diagnostico','probabilidad_accion':.8,'cumple_politica':True,
+                              'riesgos':['El motivo no se conoce.'], 'planes':planes or []}],
+        'RespuestaDecisor':[{'accion_id':'plan_1' if planes else 'contacto_diagnostico','probabilidad_accion':.8,'cumple_politica':True,
             'probabilidad_cumple':.9,'evidencia_suficiente':True,'probabilidad_evidencia':.8,
             'urgencia':'media','extractos_con_instrucciones':[]}]})
     fuente=lambda corte:snapshot

@@ -86,6 +86,8 @@ class Snapshot:
              "dias_sin_comprar": (self.corte-ultima).days if ultima else None,
               "veces_intervalo": (self.corte-ultima).days/media if media else None,
               "intervalo_dias_distintos": media_dias,
+              "incumple_regla_cadencia": len(fechas)>=10 and bool(media) and
+                  (self.corte-ultima).days*(len(fechas)-1)>3*(fechas[-1]-fechas[0]).days,
               "historial_suficiente": len(pedidos)>=10 and bool(media), "limitacion": LIMITACION}
         for n in (30,60,90):
             seleccion = [x for x in self.lineas_cliente[cid] if fecha(x['fecha'])>self.corte-timedelta(days=n)]

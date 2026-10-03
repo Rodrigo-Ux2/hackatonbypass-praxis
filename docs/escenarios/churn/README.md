@@ -11,7 +11,7 @@ Documentos de esta carpeta: [alcance y límites](alcance-y-limitaciones.md), [da
 1. `backend/datos/clientes.py` crea un Snapshot al corte desde CSV o vistas de solo lectura; excluye fechas posteriores. `backend/datos/churn.py` calcula ventanas y cohortes. `backend/vigia/clientes.py` produce alertas por cadencia o deterioro parcial.
 2. Un comprador regular con más de tres intervalos habituales sin compra puede ir a Bandeja; las señales exploratorias de deterioro van a Digest. La detección no produce una probabilidad de abandono.
 3. `backend/agentes/investigacion.py` entrega actividad, exposición, tres ventanas y coincidencias de cohortes. El agente puede pedir cartera, productos habituales, historial, mezcla, precios y mora previa. Cada consulta queda registrada con corte y huella.
-4. El Analista separa hecho e hipótesis. El Estratega elige hasta tres tareas del catálogo comercial. Ante causa desconocida, contacto e investigación tienen responsable, evidencia faltante y seguimiento; descuentos, crédito y disponibilidad se someten a sus políticas.
+4. El Analista separa hecho e hipótesis. El Estratega presenta de una a tres alternativas que pueden combinar acciones con dependencias del catálogo comercial. Ante causa desconocida, contacto e investigación tienen responsable, evidencia faltante y seguimiento; descuentos, crédito y disponibilidad se someten a sus políticas.
 5. Tras la aprobación humana, el Ejecutor crea borradores o tareas en sandbox. `backend/plataforma/seguimiento.py` observa recompra, ventas y margen a 7/30/60 días. Una recompra no demuestra que la acción la causó; un pedido aislado no cierra un episodio de deterioro parcial.
 
 ## Qué, consecuencias y acción
@@ -28,7 +28,7 @@ El monto de la alerta es **ventas históricas de referencia en riesgo**, no pér
 
 ## Resultado conocido y límites
 
-En el kit oficial al 2026-09-30 hubo 27 alertas por cadencia y 8 revisiones adicionales por deterioro parcial. C0061 fue el único caso de churn en Bandeja. Ninguna cohorte cumplió conjuntamente los umbrales; eso no descarta un problema colectivo fuera de esos criterios. Los ocho casos adicionales siguen comprando y requieren investigación. [Cifras y clientes](evaluacion-kit.json).
+En el kit oficial al 2026-09-30 hubo 33 alertas por cadencia y 7 revisiones adicionales por deterioro parcial. C0061 fue el único caso de churn en Bandeja. Ninguna cohorte cumplió conjuntamente los umbrales; eso no descarta un problema colectivo fuera de esos criterios. Los siete casos adicionales siguen comprando y requieren investigación. [Cifras y clientes](evaluacion-kit.json).
 
 El kit cubre un solo año; no permite confirmar estacionalidad anual. No registra causa de salida, reclamos, competencia, calidad del servicio ni resultado causal de una campaña. Ciudad, segmento, proveedor y estados de cancelación carecen de versiones históricas. El [alcance completo](alcance-y-limitaciones.md) clasifica cada fenómeno por cobertura y pendiente.
 
@@ -41,4 +41,4 @@ uv run python -m herramientas.evaluar_churn --kit ../data/Kit_Equipos --corte 20
 uv run pytest tests/test_churn_ampliado.py tests/test_retencion.py
 ```
 
-`infra/db/06_churn_dimensiones.sql` añade canal y proveedor a las vistas usadas en Postgres. En una base existente lo aplica el servicio de migraciones; hasta comprobar la base, el replay CSV es la validación disponible. Los umbrales exploratorios deben calibrarse antes de llevarlos a Bandeja. La configuración de CSV/Postgres y el resultado de comprobaciones de la integración están en [operación](../../operacion-y-validacion.md).
+`infra/db/06_churn_dimensiones.sql` añade canal y proveedor a las vistas usadas en Postgres. En una base existente lo aplica el servicio de migraciones; se verificaron las consultas con PostgreSQL 18 local aislado; el contraste multisemilla está en [cumplimiento](../../cumplimiento-kit.md). Los umbrales exploratorios deben calibrarse antes de llevarlos a Bandeja. La configuración de CSV/Postgres y el resultado de comprobaciones de la integración están en [operación](../../operacion-y-validacion.md).

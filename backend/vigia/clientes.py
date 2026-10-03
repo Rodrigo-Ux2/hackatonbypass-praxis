@@ -37,7 +37,7 @@ def detectar(snapshot):
     ahora=datetime.now(timezone.utc)
     for cid in sorted(snapshot.clientes):
         a=snapshot.actividad(cid)
-        if not a['historial_suficiente'] or a['veces_intervalo'] is None or a['veces_intervalo']<=3:
+        if not a['incumple_regla_cadencia']:
             if parcial:=_deterioro(snapshot,cid,ahora):
                 yield parcial
             continue
@@ -58,7 +58,7 @@ def detectar(snapshot):
                        'Compras irregulares: señal para revisión, no abandono confirmado.'),
             metricas=[Metrica(nombre=k,valor=a[k],unidad=u,umbral=t,query_id=q.query_id)
                       for k,u,t in [('dias_sin_comprar','días',None),('intervalo_prom_dias','días',None),
-                                    ('cv','coeficiente','< 0,5 para bandeja'),('veces_intervalo','veces','> 3')]],
+                                    ('cv','coeficiente','< 0,5 para bandeja'),('veces_intervalo','veces','> 3')] if a[k] is not None],
             evidence_refs=[snapshot.consulta(n,cid).query_id for n in CONSULTAS_CHURN],
             detector=Detector(detector_id='cadencia_cliente',detector_version='2.0'),
             fecha_simulada=snapshot.corte,estado='nueva',historial_estados=[CambioEstado(estado='nueva',actor='vigia',en=ahora)],
@@ -84,7 +84,7 @@ def barrer(almacen,snapshot):
     nuevas=[]
     # Una recompra cierra el episodio comercial sin cambiar el expediente de cartera.
     for a in list(almacen.alertas.values()):
-        if a.tipo!='cliente_en_fuga' or not a.episodio or a.cerrada_por_recompra: continue
+        if a.tipo!='cliente_en_fuga' or not a.episodio or a.estado_episodio not in ('activo','en_observacion'): continue
         if a.episodio.startswith('cliente_deterioro:'): continue
         if a.entidad.entidad_id not in snapshot.clientes: continue
         ultima=snapshot.actividad(a.entidad.entidad_id)['ultima_compra']
@@ -108,6 +108,7 @@ def barrer(almacen,snapshot):
         activa=next((prev for prev in almacen.alertas.values()
             if prev.tipo==a.tipo and prev.entidad.entidad_id==a.entidad.entidad_id
             and prev.episodio and prev.episodio.startswith('cliente_deterioro:')
+            and a.episodio.startswith('cliente_deterioro:')
             and prev.estado_episodio in ('activo','en_observacion')),None)
         if activa:
             a.alert_id=activa.alert_id; a.episodio=activa.episodio; a.clave_causa=activa.clave_causa

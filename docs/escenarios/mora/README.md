@@ -10,7 +10,7 @@ La [guía de consultas, reglas y evidencia](consultas-y-politica.md) explica las
 
 Existe una alerta **de ejemplo** `A-0001` para C0496 en `backend/plataforma/datos_ejemplo.json`, producida por `backend/herramientas/generar_datos_ejemplo.py`. Con `DATABASE_URL`, `backend/agentes/consultas.py` calcula evidencia real al corte sobre las vistas PostgreSQL. El registro en `backend/agentes/escenarios.py` conecta esas consultas, la política y las alternativas de `backend/agentes/acciones.py` con el grafo general.
 
-**Aún falta un Vigía de mora que cree nuevas alertas automáticamente al avanzar el reloj.** `backend/vigia/` solo contiene el barrido de clientes para churn. La muestra y las pruebas del grafo cubren análisis, propuesta, aprobación y ejecución sandbox sin afirmar que el detector de mora esté terminado. Una API nueva con fuente configurada arranca sin ejemplos: A-0001 no aparece automáticamente y el modo CSV no proporciona las consultas SQL de mora.
+`backend/vigia/mora.py` crea episodios automáticamente al evaluar o avanzar: vencimiento >15 días, saldo abierto >cupo o aumento del tiempo de pago >50%. `backend/datos/mora.py` proporciona evidencia equivalente para CSV y PostgreSQL. El período reciente es el último mes cerrado de factura con pagos observados; la base incluye los pagos de meses anteriores. Se registran períodos, conteos y fórmula; sin base positiva el deterioro es insuficiente. La API comienza sin ejemplos cuando hay fuente y crea IDs `M-…` mediante el detector.
 
 ## Recorrido
 
@@ -34,6 +34,6 @@ Los montos de las alternativas son saldos del tramo o exceso sobre cupo. No son 
 
 ## Verificación y límites
 
-El caso C0496 ilustra el kit al 2026-09-30: saldo vencido de **$48.647.744 COP**, **14,1%** del vencido total; saldo abierto **$89.461.493** frente a cupo **$79.000.000**. La tendencia de facturas ya pagadas sube de **29,9 días** (octubre de 2025) a **65,9 días** (julio de 2026). El máximo atraso de una factura abierta es **34 días**. Son referencias de la prueba SQL `backend/tests/test_consultas_db.py`, que requiere Postgres y se omite si no está disponible. El JSON de ejemplo muestra 29,8 para octubre: esa diferencia sigue pendiente de conciliación y no se presenta como una consulta nueva.
+El caso C0496 ilustra el kit al 2026-09-30: saldo vencido de **$48.647.744 COP**, **14,1%** del vencido total; saldo abierto **$89.461.493** frente a cupo **$79.000.000**. La tendencia de facturas ya pagadas sube de **29,9 días** (octubre de 2025) a **65,9 días** (julio de 2026). El máximo atraso de una factura abierta es **34 días**. Son referencias de la prueba SQL `backend/tests/test_consultas_db.py`, que requiere Postgres y se omite si no está disponible. El JSON de ejemplo está conciliado con 29,9 para octubre; no se presenta como una consulta nueva.
 
 La tendencia mensual usa solo facturas **pagadas**: las recientes todavía abiertas pueden hacer que el promedio parezca mejorar. Por eso se cruza con antigüedad y saldo abierto. El kit no incluye el motivo por el que el cliente paga tarde, acuerdos anteriores completos ni efecto real de una intervención.

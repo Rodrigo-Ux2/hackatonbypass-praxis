@@ -2,19 +2,19 @@
 
 Aplicación para detectar deterioro comercial, investigar alertas con evidencia y preparar decisiones humanas sobre los datos sintéticos de Distribuidora Andina. Incluye simulación de precios y planificación de inventario. Hackatón By Paseo · octubre de 2026.
 
-Estado revisado el **2026-10-03**, después de integrar pricing e inventario en `main` (`b555414`). La entrada a toda la documentación es [docs/README.md](docs/README.md).
+Estado revisado el **2026-10-03** en `feat/churn-e2e`. Consulte [cumplimiento y pruebas](docs/cumplimiento-kit.md), [autoridades simuladas](docs/autoridad-y-planes-demo.md) y [demo de cinco minutos](docs/demo-cinco-minutos.md). La entrada general es [docs/README.md](docs/README.md).
 
 ## Funciones disponibles
 
 | Escenario | Implementado | Acceso y límite principal |
 |---|---|---|
 | [Churn](docs/escenarios/churn/README.md) | Detector de cadencia y deterioro parcial, cohortes, investigación con agentes, propuesta, aprobación y seguimiento | Bandeja/Detalle; señales exploratorias en Digest. No confirma abandono ni causalidad. |
-| [Mora](docs/escenarios/mora/README.md) | Consultas de cartera, catálogo de acciones y grafo de agentes | Expediente de ejemplo y consultas PostgreSQL; falta detector automático. |
+| [Mora](docs/escenarios/mora/README.md) | Consultas de cartera, catálogo de acciones y grafo de agentes | Barrido automático de vencimiento, cupo y deterioro del pago; CSV/PostgreSQL, Bandeja y Detalle. |
 | [Descuentos](docs/escenarios/descuentos/README.md) | Control semanal PASA/NO PASA por vendedor con COM-POL-002, alerta al gerente, evaluación de beneficio con Claude y medidas fijadas por la política | Pantalla `/descuentos`, Bandeja/Detalle y API. La evaluación de beneficio es contexto: no cambia el resultado ni las medidas. |
 | [Pricing](docs/escenarios/pricing/README.md) | CatBoost global, simulación ante nuevo costo, margen mínimo y estado VIABLE/INVIABLE | API y CLI; sin pantalla ni detector automático. La elasticidad fuera del soporte es un supuesto explícito. |
 | [Inventario](docs/escenarios/inventario/README.md) | LightGBM global, pronóstico mensual y propuestas de compra/reajuste de OC | Pantalla `/inventario`, API y CLI; no modifica órdenes ni evalúa proveedores con JEV. |
 
-La interfaz tiene Bandeja, Detalle, seguimiento comercial, Bitácora, Inventario y Descuentos. Chat, Configuración, RAG de políticas y detectores automáticos de los demás escenarios siguen [pendientes](docs/estado-y-pendientes.md). Los tipos de alerta y las muestras no equivalen a detectores implementados.
+La interfaz tiene Bandeja, Detalle, planes y ofertas versionadas, tareas, seguimiento, cierre, Bitácora, Inventario, Descuentos, Chat y Configuración. Churn, mora y descuentos recorren el flujo de evidencia y decisión humana. Las políticas admiten catálogo y pgvector. Consulte los [pendientes de validación y ampliación](docs/estado-y-pendientes.md).
 
 ## Arranque con Docker Compose
 
@@ -34,20 +34,20 @@ Abre la aplicación en [localhost:3000](http://localhost:3000) y la API en [loca
 
 **El catálogo de políticas también es requisito de arranque.** El directorio configurado en `POLITICAS_DIR` debe existir y contener JSONL válido antes de iniciar la API: los agentes cargan el catálogo durante la importación, por lo que una ruta ausente o inválida puede impedir el arranque, en vez de limitarse a que `/politicas` responda 503. Docker Compose monta el catálogo predeterminado; valida cualquier catálogo alternativo antes de desplegarlo.
 
-Para desarrollo local, modo CSV sin Postgres, variables y solución de errores, sigue [Operación y validación](docs/operacion-y-validacion.md). Con una fuente configurada, una simulación nueva comienza sin alertas en 2025-10-01; sin fuente, se cargan los ejemplos al 2026-09-30. El análisis con agentes necesita una fuente y `ANTHROPIC_API_KEY`; mora necesita además PostgreSQL.
+Para desarrollo local, modo CSV sin Postgres, variables y solución de errores, sigue [Operación y validación](docs/operacion-y-validacion.md). Con una fuente configurada, una simulación nueva comienza sin alertas en 2025-10-01; sin fuente, se cargan los ejemplos al 2026-09-30. Los tres escenarios admiten CSV o PostgreSQL. El análisis con agentes necesita una fuente y `ANTHROPIC_API_KEY`; el chat básico usa el catálogo local cuando no hay modelo.
 
 ## Estructura
 
 | Ruta | Responsabilidad |
 |---|---|
-| `backend/datos/`, `backend/vigia/` | Snapshots al corte, reglas y barrido de churn |
+| `backend/datos/`, `backend/vigia/` | Snapshots al corte, reglas y barrido de churn, mora y descuentos |
 | `backend/agentes/` | Investigación, verificación, propuestas, JEV con respaldo y ejecución sandbox |
 | `backend/pricing/`, `backend/inventario/` | Modelos globales y cálculos de decisión determinísticos |
 | `backend/contratos/` | Modelos Pydantic; fuente de los contratos publicados |
 | `backend/plataforma/` | FastAPI, reloj, persistencia opcional, trabajos, SSE y bitácora |
 | `backend/herramientas/` | Entrenamiento, simulación, replay, migración y exportación de OpenAPI |
 | `frontend/` | Next.js 16, React 19, Tailwind 4 y Recharts |
-| `infra/db/` | Inicialización, roles y vistas PostgreSQL; scripts `01` a `07` |
+| `infra/db/` | Inicialización, roles y vistas PostgreSQL; scripts `01` a `08` |
 | `docs/` | Arquitectura, datos, contratos, operación y escenarios |
 
 ## Desarrollo y comprobaciones

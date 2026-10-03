@@ -12,7 +12,7 @@ Interfaz Next.js 16 (App Router) con React 19, Tailwind 4 y Recharts. Contexto a
 | `/bitacora` | Eventos e integridad de la cadena |
 | `/inventario` | Pronóstico/plan mensual, filtros y reajustes de OC; 20 combinaciones por página |
 
-La navegación incluye Bandeja, Bitácora e Inventario. Chat, Configuración y una pantalla de pricing no están implementados. Inventario necesita un artefacto entrenado; muestra el error del backend cuando falta, sin predicciones de muestra.
+La navegación incluye Bandeja, Bitácora, Inventario, Descuentos, Chat (`/chat`) y Configuración (`/config`). El expediente permite revisar versiones y ofertas, aprobar artefactos sandbox, registrar tareas y cerrar episodios con evidencia. La pantalla de pricing sigue pendiente. Inventario necesita un artefacto entrenado; muestra el error del backend cuando falta, sin predicciones de muestra.
 
 ## Ejecutar y verificar
 

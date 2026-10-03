@@ -15,13 +15,14 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.sse import EventSourceResponse, ServerSentEvent
 
-from agentes.ejecutor import AccionNoPermitida
+from agentes.ejecutor import AccionNoPermitida, validar as validar_accion
 from agentes.orquestador import crear_orquestador
 from contratos.alerta import Alerta, Bandeja, EstadoAlerta, Severidad, TipoAlerta
 from contratos.descuentos import ControlSemanal
 from contratos.api import Bitacora, DetalleAlerta, Error, EstadoSimulacion, ListaAlertas, ResultadoAvance
 from contratos.paquete import DecisionHumana
 from contratos.oferta import SolicitudOferta
+from contratos.ejecucion import ArtefactoSandbox
 from contratos.pricing import ResultadoPricing, SolicitudPricing
 from contratos.seguimiento import SeguimientoEntrada, Seguimiento, Seguimientos, CierreEpisodio, ActualizacionTarea
 from plataforma.trabajos import procesar_uno
@@ -141,7 +142,12 @@ def simular_pricing(solicitud: SolicitudPricing):
 
 
 def _barrer_todo(snapshot):
-    return [*barrer(almacen, snapshot), *vigia_descuentos.barrer(almacen, snapshot), *vigia_mora.barrer(almacen, snapshot)]
+    nuevas = [*barrer(almacen, snapshot), *vigia_descuentos.barrer(almacen, snapshot), *vigia_mora.barrer(almacen, snapshot)]
+    from vigia.clientes import relacionar
+    for alerta in almacen.alertas.values():
+        if alerta.tipo == 'cliente_en_fuga' and alerta.entidad.entidad_id in snapshot.clientes:
+            alerta.relacionadas = relacionar(alerta, almacen.alertas.values(), snapshot)
+    return nuevas
 
 
 @app.get('/descuentos/control', response_model=ControlSemanal, responses=RESPUESTAS_ERROR)
@@ -198,9 +204,10 @@ def evaluar_corte(tareas: BackgroundTasks):
 def reiniciar(dia: date | None = None) -> EstadoSimulacion:
     if dia and not FECHA_INICIO <= dia <= FECHA_FIN:
         raise HTTPException(422, ("fuera_de_rango", f"El día debe estar entre {FECHA_INICIO} y {FECHA_FIN}"))
-    if orquestador is not None:
-        orquestador.reiniciar()
-    almacen.reiniciar(dia)
+    try:
+        almacen.reiniciar(dia)
+    except TransicionInvalida as exc:
+        raise HTTPException(409, ('trabajo_activo', str(exc))) from exc
     return _estado_simulacion()
 
 
@@ -232,6 +239,9 @@ def detalle_alerta(alert_id: str) -> DetalleAlerta:
     alerta = _alerta_o_404(alert_id)
     paquete = almacen.paquetes.get(alert_id)
     ids = set(alerta.evidence_refs) | set(alerta.impacto.query_ids) | {m.query_id for m in alerta.metricas} | set(alerta.cierre_query_ids)
+    # Las consultas de chat contextual también pueden sustentar el cierre explícito.
+    ids |= {q for e in almacen.bitacora if e.alert_id == alert_id and e.tipo == 'chat_consultado'
+            for q in e.datos.get('query_ids', [])}
     if paquete:
         ids |= {a.query_id for a in paquete.afirmaciones} | set(paquete.causa.query_ids)
         ids |= {q for alt in paquete.alternativas for q in alt.impacto_esperado.query_ids}
@@ -278,6 +288,21 @@ def analizar(alert_id: str, tareas: BackgroundTasks) -> Alerta:
                 alerta.impacto.monto_cop=None
             alerta.evidence_refs=[q.query_id for q in qs]
             for q in qs: almacen.consultas[q.query_id]=q
+        elif alerta.tipo == 'descuento_fuera_politica':
+            from datos.descuentos import control_semanal, evidencia_vendedor
+            fin = vigia_descuentos.semana_de(alerta)
+            control = control_semanal(snapshot, fin)
+            fila = next((v for v in control['vendedores'] if v['vendedor_id'] == alerta.entidad.entidad_id), None) if control else None
+            if fila is None:
+                raise HTTPException(409, ('sin_evidencia', 'No hay control vigente para este vendedor'))
+            qs = evidencia_vendedor(snapshot, alerta.entidad.entidad_id, fin)
+            actual = vigia_descuentos._alerta(fila, control, qs, snapshot, datetime.now(timezone.utc))
+            for campo in ('titulo', 'metricas', 'impacto', 'evidence_refs', 'confianza'):
+                setattr(alerta, campo, getattr(actual, campo))
+            if fila['resultado'] == 'PASA':
+                alerta.estado_episodio = 'en_observacion'
+                alerta.titulo = f'{alerta.entidad.entidad_id}: el control actualizado pasa; revisar el cierre'
+            for q in qs: almacen.consultas[q.query_id] = q
     almacen.cambiar_estado(alert_id, EstadoAlerta.en_analisis, "orquestador")
     programar('analizar', alert_id, tareas)
     return alerta
@@ -286,10 +311,29 @@ def analizar(alert_id: str, tareas: BackgroundTasks) -> Alerta:
 @app.post("/alertas/{alert_id}/decision", response_model=Alerta, responses=RESPUESTAS_ERROR)
 @atomico
 def decidir(alert_id: str, decision: DecisionHumana, tareas: BackgroundTasks) -> Alerta:
-    _alerta_o_404(alert_id)
+    alerta = _alerta_o_404(alert_id)
     paquete = almacen.paquetes.get(alert_id)
+    if alerta.estado != EstadoAlerta.propuesta or paquete is None:
+        raise HTTPException(409, ('transicion_invalida', 'Solo se decide sobre una propuesta disponible'))
+    if alerta.estado_episodio not in ('activo', 'en_observacion'):
+        raise HTTPException(409, ('episodio_cerrado', 'El episodio está cerrado'))
+    if (alerta.data_version or decision.version_paquete is not None) and decision.version_paquete != paquete.version_paquete:
+        raise HTTPException(409, ('version_obsoleta', 'Revise la versión vigente de la propuesta'))
+    roles = {r for a in paquete.alternativas for r in a.roles_permitidos} or {'gerencia', 'cartera'}
+    if decision.rol not in roles:
+        raise HTTPException(409, ('accion_no_permitida', 'El rol no puede decidir este plan'))
     if decision.accion_id and paquete and decision.accion_id not in {a.accion_id for a in paquete.alternativas}:
         raise HTTPException(409, ("accion_no_permitida", f"La acción {decision.accion_id} no está entre las alternativas"))
+    if decision.decision != 'rechazar':
+        alternativa = next(a for a in paquete.alternativas if a.accion_id == decision.accion_id)
+        try:
+            validar_accion(alternativa, decision.parametros if decision.parametros is not None else alternativa.parametros)
+            if alternativa.roles_permitidos and decision.rol not in alternativa.roles_permitidos:
+                raise AccionNoPermitida('El rol no está habilitado para esta alternativa')
+            if decision.decision == 'aprobar' and decision.parametros is not None and decision.parametros != alternativa.parametros:
+                raise AccionNoPermitida('Guarde los cambios como una nueva versión antes de aprobar')
+        except AccionNoPermitida as exc:
+            raise HTTPException(409, ('accion_no_permitida', str(exc))) from exc
     reanudar = orquestador is not None and orquestador.en_pausa(alert_id)
     alerta = almacen.alertas[alert_id]
     if alerta.data_version and decision.decision != 'rechazar' and not reanudar:
@@ -382,7 +426,7 @@ def cerrar_episodio(alert_id: str, entrada: CierreEpisodio):
     return alerta
 
 
-@app.post('/alertas/{alert_id}/tareas/{paso_id}', response_model=dict)
+@app.post('/alertas/{alert_id}/tareas/{paso_id}', response_model=ArtefactoSandbox)
 @atomico
 def actualizar_tarea(alert_id: str, paso_id: str, entrada: ActualizacionTarea):
     alerta=_alerta_o_404(alert_id)

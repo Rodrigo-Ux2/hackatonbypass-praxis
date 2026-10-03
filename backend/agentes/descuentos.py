@@ -34,6 +34,8 @@ def _paso(ident, i, tipo, descripcion, responsable):
 def alternativas_descuentos(consultas):
     control_q = por_nombre(consultas, 'control_descuentos_semana')
     c = filas(control_q)[0]
+    if c['resultado'] == 'PASA':
+        return []  # Un reanálisis nunca mantiene medidas de un incumplimiento que desapareció.
     patron = filas(por_nombre(consultas, 'patron_comun_precio'))
     v = c['vendedor_id']; semana = f"del {c['semana_inicio']} al {c['semana_fin']}"
     obligatorios = [

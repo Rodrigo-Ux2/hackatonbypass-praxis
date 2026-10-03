@@ -17,6 +17,7 @@ export function SeguimientoCliente({ alertId, fecha, datos }: {
     <ul className="mt-3 space-y-2">
       {datos.resultados?.map((r) => <li key={r.horizonte_dias}>
         A {r.horizonte_dias} días · {formatoFechaCorta(r.fecha_horizonte)}: {r.estado === "pendiente" ? "Pendiente de observar" :
+          r.estado === "no_observable" ? "No observable: fuera del período del dataset" :
           `${r.recompro ? "Recompra observada" : "Sin recompra observada"} · ventas ${formatoPesos(r.ventas_cop)} · margen ${formatoPesos(r.margen_cop)}`}
       </li>)}
       {datos.registros?.map((r) => <li key={r.seguimiento_id}>{formatoFechaCorta(r.fecha)} · {r.nota}</li>)}

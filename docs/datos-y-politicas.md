@@ -40,7 +40,7 @@ Los módulos rechazan varias clases de datos incompletos o incompatibles. No exi
 
 ## Políticas
 
-La fuente son los tres JSONL individuales de `knowledge/Vectorizable`, con 43 fragmentos, validados por `backend/conocimiento/catalogo.py`. [politicas.py](../backend/agentes/politicas.py) los adapta a los agentes, conservando ID y huella. Se selecciona la última versión documental vigente por módulo y fecha. `/politicas` permite consultarlos; no hay búsqueda vectorial implementada. Consulta la [guía de consumo y exportación](../knowledge/README.md).
+La fuente son los tres JSONL individuales de `knowledge/Vectorizable`, con 43 fragmentos, validados por `backend/conocimiento/catalogo.py`. [politicas.py](../backend/agentes/politicas.py) los adapta a los agentes, conservando ID y huella. Se selecciona la última versión documental vigente por módulo y fecha. `/politicas` permite consultarlos; la recuperación opcional usa embeddings locales y pgvector, conservando las reglas obligatorias. Consulta la [guía de consumo y exportación](../knowledge/README.md).
 
 | Política | Uso |
 |---|---|
@@ -80,4 +80,4 @@ Los ID conocidos del kit son ejemplos de evaluación, nunca reglas del detector.
 | A-0006 | Precio fuera de lista, P0097 | Anomalía de precio de ejemplo. El control de descuentos la detecta como descuento efectivo sobre el tope en los cuatro vendedores de Occidente y la marca como patrón común de precio |
 | A-0007 | Cartera vencida, C0063 | Ejemplo de saldo/atraso; no tiene escenario propio registrado en el grafo |
 
-Hay una diferencia pendiente entre el ejemplo de mora (29,8 días para octubre de 2025) y la referencia de la prueba SQL (29,9). Conserva la procedencia de cada cifra; no presentes el JSON de muestra como resultado recién consultado. Los valores y ventanas originales de los planes retirados no sustituyen los cálculos vigentes.
+El ejemplo de mora y la prueba SQL coinciden en 29,9 días para octubre de 2025. Conserva la procedencia de cada cifra; no presentes el JSON de muestra como resultado recién consultado. Los valores y ventanas originales de los planes retirados no sustituyen los cálculos vigentes.

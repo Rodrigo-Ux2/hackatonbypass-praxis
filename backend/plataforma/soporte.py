@@ -6,7 +6,7 @@ from fastapi.sse import EventSourceResponse, ServerSentEvent
 from agentes.chat import seleccionar, consultar
 from agentes.modelos import ClaudeAnthropic
 from agentes.errores import FalloAgente
-from contratos.chat import SolicitudChat, ConfiguracionDemo
+from contratos.chat import SolicitudChat, ConfiguracionDemo, RespuestaChat
 
 router=APIRouter()
 
@@ -26,7 +26,8 @@ def configuracion():
             'Las identidades declaradas no prueban autoridad real.'])
 
 
-@router.post('/chat',response_class=EventSourceResponse)
+@router.post('/chat',response_class=EventSourceResponse,
+    responses={200: {'model': RespuestaChat, 'description': 'SSE: estado, respuesta (payload RespuestaChat), error y fin.'}})
 def chat(solicitud:SolicitudChat):
     from plataforma import app as api
     with api.almacen.transaccion():
@@ -57,4 +58,4 @@ def chat(solicitud:SolicitudChat):
         except Exception:
             yield ServerSentEvent(event='error',data={'mensaje':'No se pudo consultar la fuente. Revise su disponibilidad.'})
         yield ServerSentEvent(event='fin',data={})
-    return EventSourceResponse(eventos())
+    return eventos()

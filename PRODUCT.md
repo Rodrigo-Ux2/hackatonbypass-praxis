@@ -10,11 +10,11 @@ web
 
 ## Stack
 
-Next.js 16, React 19, Tailwind 4 y Recharts. Backend Python con FastAPI, Pydantic y LangGraph; PostgreSQL con extensión pgvector disponible. Pricing usa CatBoost e inventario LightGBM. Las políticas se consumen desde un catálogo JSONL por módulo y vigencia; no hay búsqueda vectorial ni shadcn/ui implementados.
+Next.js 16, React 19, Tailwind 4 y Recharts. Backend Python con FastAPI, Pydantic y LangGraph; PostgreSQL con extensión pgvector disponible. Pricing usa CatBoost e inventario LightGBM. Las políticas se consumen desde un catálogo JSONL por módulo y vigencia; hay recuperación opcional con embeddings locales y pgvector; no se usa shadcn/ui.
 
 ## Users
 
-- Gerencia: revisa exposición y decisiones pendientes.
+- Gerencia: CFO simulado que revisa, edita, aprueba o rechaza planes sandbox; no concede excepciones implícitas.
 - Comercial: investiga interrupción/deterioro de compras, decide tareas y registra seguimiento.
 - Cartera: revisa saldo, antigüedad y alternativas financieras de un expediente.
 - Compras: consulta demanda mensual, cobertura y reajustes propuestos por SKU/bodega.
@@ -32,14 +32,14 @@ La Bandeja funciona como un expediente de comité: problema, hechos, hipótesis,
 
 Datos sintéticos de 2025-10-01 a 2026-09-30, en COP. La API con fuente empieza sin alertas en el primer día; el modo de ejemplos muestra expedientes al cierre del kit. El estado persistido puede recuperar otro corte.
 
-Recorrido implementado: Bandeja/Digest → Detalle → análisis y evidencia → decisión → Bitácora; churn añade seguimiento. Inventario tiene filtros de fecha, horizonte, SKU y bodega. Chat y Configuración son pendientes. El reto original plantea demo de cinco minutos y pitch de tres; no son prestaciones verificadas del software.
+Recorrido implementado: Bandeja/Digest → Detalle → análisis y evidencia → decisión → Bitácora; churn añade seguimiento. Inventario tiene filtros de fecha, horizonte, SKU y bodega. Chat consulta evidencia por streaming y Configuración muestra reglas oficiales y autonomía Propone. El detalle permite ofertas versionadas, tareas y cierre con evidencia. El reto original plantea demo de cinco minutos y pitch de tres; no son prestaciones verificadas del software.
 
 ## Capabilities and Constraints
 
 | Función | Estado |
 |---|---|
 | Churn | Detector automático de cadencia/deterioro, cohortes, agentes y seguimiento |
-| Mora | Grafo y consultas SQL; falta detector y carga automática del ejemplo con fuente |
+| Mora | Detector automático de mora/cupo/deterioro, evidencia CSV/PostgreSQL, grafo y sandbox |
 | Pricing | Simulación de precios con margen mínimo, demanda y confianza; sin alerta ni aprobación propia |
 | Inventario | Forecasting y compras/reajustes sugeridos; sin emitir órdenes |
 | Ejecución | Solo tareas/borradores sandbox del flujo de alertas |

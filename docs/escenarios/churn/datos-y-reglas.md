@@ -18,7 +18,7 @@ En Postgres, el agente solo lee vistas `v_*`; `infra/db/06_churn_dimensiones.sql
 
 ## Detección individual
 
-**Cadencia original.** Usa días distintos de compra para evitar intervalos cero cuando hubo varios pedidos en un día. Requiere al menos 10 días de compra y `días sin comprar / intervalo medio > 3`. CV < 0,5 identifica hábito regular para Bandeja; patrones más irregulares quedan en Digest. No se interpreta el CV como probabilidad.
+**Cadencia oficial.** Requiere al menos diez pedidos no cancelados, incluidos pedidos distintos del mismo día. El intervalo es `(última fecha − primera fecha)/(n−1)`; todas las compras en un día implican historia insuficiente. La ausencia debe superar estrictamente tres intervalos: se compara `ausencia × (n−1) > 3 × duración` antes de redondear. CV < 0,5 prioriza Bandeja; los patrones irregulares o con CV ausente quedan en Digest sin eliminar incumplimientos oficiales. CV no es una probabilidad. La [variante por días distintos](../../cumplimiento-kit.md) es una alternativa futura que requiere evaluación comercial.
 
 **Deterioro parcial.** Compara tres ventanas completas de 28 días (antigua, intermedia, reciente), con al menos cinco pedidos en cada ventana base y detalle de los pedidos. La base económica es la media de las dos primeras. Se comprueba:
 

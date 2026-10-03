@@ -158,7 +158,7 @@ def crear_grafo(dep: Dependencias):
             if fallo.codigo != "respuesta_invalida":
                 raise
             return {**base, "analisis": None, "fallas_analisis": [fallo.mensaje]}
-        return {**base, "analisis": respuesta.datos.model_dump(), "fallas_analisis": [], "uso": [_uso(respuesta)]}
+        return {**base, "analisis": respuesta.datos.model_dump(mode='json'), "fallas_analisis": [], "uso": [_uso(respuesta)]}
 
     def verificar_analisis_nodo(estado: EstadoGrafo) -> dict[str, Any]:
         if estado.get("analisis") is None:
@@ -247,6 +247,13 @@ def crear_grafo(dep: Dependencias):
 
     def empaquetar(estado: EstadoGrafo) -> dict[str, Any]:
         alerta, escenario = alerta_de(estado), escenario_de(estado)
+        if alerta.estado != EstadoAlerta.en_analisis or alerta.estado_episodio not in ('activo', 'en_observacion'):
+            raise FalloAgente('contexto_obsoleto', 'El episodio cambió durante la investigación')
+        if alerta.data_version and alerta.fecha_simulada != dep.almacen.fecha_simulada:
+            raise FalloAgente('contexto_obsoleto', 'El reloj cambió durante la investigación; vuelva a analizar')
+        fuente = getattr(dep.evidencia, 'fuente', None)
+        if alerta.data_version and fuente and fuente(alerta.fecha_simulada).version != alerta.data_version:
+            raise FalloAgente('contexto_obsoleto', 'Los datos cambiaron durante la investigación; vuelva a analizar')
         analisis, redaccion, crudo = estado["analisis"], estado["redaccion"], estado.get("decisor")
         sospechosos = set(crudo["extractos_con_instrucciones"]) if crudo else set()
         respuesta_decisor = None
@@ -329,6 +336,10 @@ def crear_grafo(dep: Dependencias):
         try:
             if alternativa is None:
                 raise ejecutor.AccionNoPermitida(f"La acción {decision.accion_id} no está entre las alternativas")
+            if decision.decision != TipoDecision.aprobar or alerta.estado != EstadoAlerta.aprobada:
+                raise ejecutor.AccionNoPermitida('Se necesita una aprobación humana registrada')
+            if parametros != alternativa.parametros:
+                raise ejecutor.AccionNoPermitida('Los parámetros deben coincidir con la versión aprobada')
             ejecutor.validar(alternativa, parametros)
             if alerta.data_version:
                 paquete=dep.almacen.paquetes[alerta.alert_id]
@@ -346,6 +357,9 @@ def crear_grafo(dep: Dependencias):
             dep.almacen.registrar("accion_bloqueada", alerta.alert_id, {"accion_id": decision.accion_id, "motivo": str(error)})
             return {"resultado": {"bloqueada": str(error)}}
         resultado = ejecutor.ejecutar(dep.almacen, alerta, alternativa, parametros, consultas_de(estado))
+        resultado['aprobado_por'] = decision.usuario
+        resultado['rol_aprobador'] = decision.rol
+        resultado['parametros'] = parametros
         dep.almacen.cambiar_estado(alerta.alert_id, EstadoAlerta.ejecutada, "ejecutor")
         dep.almacen.registrar("accion_ejecutada", alerta.alert_id, resultado)
         return {"resultado": resultado}

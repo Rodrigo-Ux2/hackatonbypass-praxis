@@ -174,7 +174,10 @@ def _analisis(consultas, clasificacion="beneficio_aparente", cifra=None):
             "causa": {"texto": "Descuentos por encima del tope del segmento.", "confianza": "alta",
                       "query_ids": [control.query_id]},
             "afirmaciones": [{"texto": f"Tuvo {c['lineas_fuera_politica']} líneas fuera de política.",
-                              "valores": [c["lineas_fuera_politica"]], "query_id": control.query_id}],
+                              "valores": [c["lineas_fuera_politica"]], "query_id": control.query_id,
+                              "referencias": [{"columna": "lineas_fuera_politica", "fila": 0,
+                                "valor": c["lineas_fuera_politica"], "unidad": "cantidad",
+                                "entidad": c["vendedor_id"], "fecha_corte": str(control.fecha_corte)}]}],
             "riesgos_y_supuestos": ["La comparación con pares no prueba causalidad."],
             "evaluacion_beneficio": {"clasificacion": clasificacion, "query_ids": [beneficio.query_id],
                                      "justificacion": f"Sus ventas crecieron más que las de sus pares en {n} líneas."}}
@@ -206,7 +209,7 @@ def test_claude_evalua_el_beneficio_pero_no_cambia_las_medidas(datos):
     assert "COM-POL-002" in claude.llamadas[0]["mensajes"][0]["content"]
     for a in paquete.alternativas:
         assert any("facultad de cotizar sin revisión previa" in p.descripcion for p in a.pasos)
-    decision = DecisionHumana(decision="aprobar", accion_id="aplicar_politica_descuentos", **GERENCIA)
+    decision = DecisionHumana(decision="aprobar", accion_id="aplicar_politica_descuentos", version_paquete=1, **GERENCIA)
     almacen.decidir(ident, decision)
     orquestador.reanudar(ident, decision)
     artefactos = almacen.sandbox[f"{ident}:aplicar_politica_descuentos:v1"]["artefactos"]
