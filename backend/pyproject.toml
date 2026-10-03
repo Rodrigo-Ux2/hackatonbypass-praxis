@@ -3,7 +3,13 @@ name = "centinela-backend"
 version = "0.1.0"
 requires-python = ">=3.12"
 dependencies = [
+    "anthropic>=1.11.0",
+    "duckdb>=1.5.6",
     "fastapi>=0.142.2",
+    "langgraph>=1.2.12",
+    "numpy>=2.5.3",
+    "pandas>=3.0.6",
+    "psycopg[binary]>=3.3.6",
     "pydantic>=2.13.5",
     "uvicorn[standard]>=0.54.0",
 ]

@@ -5,6 +5,7 @@ Sistema de agentes que vigila los datos de una distribuidora, detecta problemas 
 - Plan de implementación y contratos: `docs/plan-implementacion.md`
 - Diagrama del MVP (importable en draw.io): `diagrama_mvp.mmd`
 - Contexto de producto para diseño: `PRODUCT.md`
+- Módulo de precios y descuentos (detectores, modelo de precio, agentes): `docs/modulo-precios.md`
 
 ## Qué hay en esta base
 
@@ -16,6 +17,7 @@ Sistema de agentes que vigila los datos de una distribuidora, detecta problemas 
 | `backend/openapi.json` | Esquema exportado del que el frontend genera sus tipos |
 | `frontend/` | Next.js 16: Bandeja, Detalle con anexos y Dictamen (aprobar/rechazar con sello), Bitácora |
 | `infra/db/` | Carga automática del kit en Postgres + pgvector y rol `centinela_ro` de solo lectura sobre las vistas `v_*` |
+| `backend/precios/` | Dominio de precios y descuentos: detectores, consultas con nombre, modelo de precio, grafo de agentes y guardrails (`docs/modulo-precios.md`) |
 
 Todavía no existen (cada responsable los crea en su rama): Vigía, Orquestador y agentes, Chat, Configuración, reloj sobre la base de datos.
 

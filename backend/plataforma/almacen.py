@@ -7,6 +7,7 @@ ponytail: todo vive en memoria y se pierde al reiniciar; Plataforma lo reemplaza
 import asyncio
 import hashlib
 import json
+import os
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
@@ -16,7 +17,8 @@ from contratos.api import EventoBitacora
 from contratos.consulta import ConsultaRegistrada
 from contratos.paquete import DecisionHumana, DecisionPackage, TipoDecision
 
-DATOS_EJEMPLO = Path(__file__).with_name("datos_ejemplo.json")
+# CENTINELA_DATOS permite cargar otro archivo con el mismo formato (p. ej. herramientas/generar_datos_precios.py)
+DATOS_EJEMPLO = Path(os.environ.get("CENTINELA_DATOS") or Path(__file__).with_name("datos_ejemplo.json"))
 FECHA_INICIO = date(2025, 10, 1)
 FECHA_FIN = date(2026, 9, 30)
 HUELLA_INICIAL = "0" * 64
