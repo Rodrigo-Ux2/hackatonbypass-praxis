@@ -73,3 +73,10 @@ export async function simularPrecio(solicitud: components["schemas"]["SolicitudP
     return { ok: false, mensaje };
   }
 }
+
+export async function marcarRevisada(alertId: string, nota: string, informeGeneradoEn: string): Promise<ResultadoAccion> {
+  return ejecutar(() => api(`/alertas/${encodeURIComponent(alertId)}/revisada`, {
+    method: "POST", body: JSON.stringify({ usuario: "cfo.demo", rol: "gerencia", nota: nota || null,
+      informe_generado_en: informeGeneradoEn }),
+  }));
+}

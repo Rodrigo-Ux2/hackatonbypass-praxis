@@ -29,13 +29,15 @@ from contratos.paquete import DecisionHumana
 from contratos.oferta import SolicitudOferta
 from contratos.ejecucion import ArtefactoSandbox
 from contratos.pricing import ResultadoPricing, SolicitudPricing
-from contratos.seguimiento import SeguimientoEntrada, Seguimiento, Seguimientos, CierreEpisodio, ActualizacionTarea
+from contratos.seguimiento import (SeguimientoEntrada, Seguimiento, Seguimientos, CierreEpisodio, ActualizacionTarea,
+                                   RevisionNotificacion)
 from plataforma.trabajos import procesar_uno
 from datos.clientes import fuente_configurada
 from vigia.clientes import barrer
 from vigia import descuentos as vigia_descuentos
 from vigia import margen as vigia_margen
 from vigia import quiebre as vigia_quiebre
+from vigia import bajo_costo as vigia_bajo_costo
 from plataforma.almacen import FECHA_FIN, FECHA_INICIO, Almacen, TransicionInvalida
 from vigia import DatosNoDisponibles, crear_monitor, crear_vigia
 from plataforma.inventario import router as inventario_router
@@ -159,11 +161,34 @@ def simular_pricing(solicitud: SolicitudPricing):
     return resultado
 
 
+def _despachar(nuevas, tareas):
+    """Las alertas de Bandeja con agentes pasan a análisis; las notificaciones de venta bajo costo del día reciben
+    su informe redactado por Claude en segundo plano (la plantilla ya está guardada)."""
+    for ident in nuevas:
+        alerta = almacen.alertas[ident]
+        if orquestador and alerta.bandeja == 'bandeja' and orquestador.soporta(alerta):
+            almacen.cambiar_estado(ident, EstadoAlerta.en_analisis, 'vigia')
+            programar('analizar', ident, tareas)
+    _despachar_informes(tareas)
+
+
+def _despachar_informes(tareas):
+    if not os.getenv('ANTHROPIC_API_KEY'):
+        return
+    for alerta in almacen.alertas.values():
+        if (alerta.tipo == 'venta_bajo_costo' and alerta.informe and alerta.informe.generado_por == 'plantilla'
+                and not alerta.informe.redaccion_intentada and alerta.estado_episodio != 'cerrado'):
+            almacen.encolar('informar', alerta.alert_id, {'version': alerta.informe.generado_en.isoformat()})
+            if not almacen.persistente:
+                tareas.add_task(procesar_uno, almacen, orquestador)
+
+
 def _barrer_todo(snapshot):
     # La mora la detecta el Vigía SQL (vigia/mora.py) al avanzar el reloj; aquí churn, descuentos, margen y quiebre.
     # Margen va después de descuentos: enlaza el precio fuera de lista con los expedientes de cada vendedor.
     nuevas = [*barrer(almacen, snapshot), *vigia_descuentos.barrer(almacen, snapshot),
-              *vigia_margen.barrer(almacen, snapshot), *vigia_quiebre.barrer(almacen, snapshot)]
+              *vigia_margen.barrer(almacen, snapshot), *vigia_quiebre.barrer(almacen, snapshot),
+              *vigia_bajo_costo.barrer(almacen, snapshot)]
     from vigia.clientes import relacionar
     for alerta in almacen.alertas.values():
         if alerta.tipo == 'cliente_en_fuga' and alerta.entidad.entidad_id in snapshot.clientes:
@@ -263,14 +288,6 @@ def riesgo_abastecimiento() -> ControlAbastecimiento:
     return ControlAbastecimiento(**{**control, 'filas': filas})
 
 
-def _analizar_nuevas(nuevas: list[str], tareas: BackgroundTasks) -> None:
-    for ident in nuevas:
-        alerta = almacen.alertas[ident]
-        if orquestador and alerta.bandeja == 'bandeja' and orquestador.soporta(alerta):
-            almacen.cambiar_estado(ident, EstadoAlerta.en_analisis, 'vigia')
-            programar('analizar', ident, tareas)
-
-
 @app.post("/simulacion/avanzar", response_model=ResultadoAvance, responses=RESPUESTAS_ERROR)
 @atomico
 def avanzar(tareas: BackgroundTasks, dias: int = Query(1, ge=1, le=31)) -> ResultadoAvance:
@@ -286,7 +303,7 @@ def avanzar(tareas: BackgroundTasks, dias: int = Query(1, ge=1, le=31)) -> Resul
     if fuente:
         for dia in range(1, (fecha - inicio).days + 1):
             nuevas.extend(_barrer_todo(fuente(inicio + timedelta(days=dia))))
-    _analizar_nuevas(nuevas, tareas)
+    _despachar(nuevas, tareas)
     return ResultadoAvance(fecha_simulada=fecha, alertas_creadas=nuevas)
 
 
@@ -296,7 +313,18 @@ def evaluar_corte(tareas: BackgroundTasks):
     if fuente is None:
         raise HTTPException(503, ('sin_fuente', 'Configure DATABASE_URL o CENTINELA_DATOS=csv y KIT_DIR'))
     nuevas = _barrer_todo(fuente(almacen.fecha_simulada))
-    _analizar_nuevas(nuevas, tareas)
+    _despachar(nuevas, tareas)
+    return ResultadoAvance(fecha_simulada=almacen.fecha_simulada, alertas_creadas=nuevas)
+
+
+@app.post('/ventas/evaluar', response_model=ResultadoAvance, responses=RESPUESTAS_ERROR)
+@atomico
+def evaluar_ventas(tareas: BackgroundTasks):
+    """Invocar tras facturar en la fuente: evalúa pérdidas al reloj actual sin esperar al barrido general ni a Claude."""
+    if fuente is None:
+        raise HTTPException(503, ('sin_fuente', 'Configure DATABASE_URL o CENTINELA_DATOS=csv y KIT_DIR'))
+    nuevas = vigia_bajo_costo.barrer(almacen, fuente(almacen.fecha_simulada))
+    _despachar_informes(tareas)
     return ResultadoAvance(fecha_simulada=almacen.fecha_simulada, alertas_creadas=nuevas)
 
 
@@ -328,7 +356,8 @@ def listar_alertas(
     alertas.sort(key=lambda a: a.impacto.monto_cop or 0, reverse=True)
     exposiciones = {}
     for a in alertas:
-        if a.estado_episodio in ('activo','en_observacion') and not a.cerrada_por_recompra:
+        if (a.estado_episodio in ('activo','en_observacion') and not a.cerrada_por_recompra
+                and a.impacto.tipo_impacto != 'perdida_realizada'):
             clave = a.impacto.exposicion_id or a.alert_id
             exposiciones[clave] = max(exposiciones.get(clave, 0), a.impacto.monto_cop or 0)
     return ListaAlertas(total_en_riesgo_cop=sum(exposiciones.values()), alertas=alertas)
@@ -515,6 +544,28 @@ def registrar_seguimiento(alert_id: str, entrada: SeguimientoEntrada):
 def obtener_seguimiento(alert_id: str):
     _alerta_o_404(alert_id)
     return Seguimientos(registros=almacen.seguimientos.get(alert_id, []))
+
+
+@app.post('/alertas/{alert_id}/revisada', response_model=Alerta, responses={**RESPUESTAS_ERROR, 403: {'model': Error}})
+@atomico
+def marcar_revisada(alert_id: str, entrada: RevisionNotificacion):
+    """Acusa recibo de la versión consultada; no recupera la pérdida ni ejecuta medidas sobre el vendedor."""
+    alerta = _alerta_o_404(alert_id)
+    if alerta.tipo != 'venta_bajo_costo':
+        raise HTTPException(409, ('dominio_incorrecto', 'Solo las notificaciones de venta bajo costo se marcan como revisadas'))
+    if entrada.rol != 'gerencia':
+        raise HTTPException(403, ('rol_no_permitido', 'La notificación es para la gerencia'))
+    if entrada.informe_generado_en and (alerta.informe is None or entrada.informe_generado_en != alerta.informe.generado_en):
+        raise HTTPException(409, ('informe_actualizado', 'El informe cambió; revise la versión actual antes de marcarla como revisada'))
+    if alerta.estado_episodio == 'cerrado':
+        return alerta
+    alerta.estado_episodio = 'cerrado'
+    alerta.cierre_fecha = almacen.fecha_simulada
+    alerta.cierre_motivo = entrada.nota or 'Revisada por la gerencia'
+    alerta.cierre_query_ids = list(alerta.evidence_refs)
+    almacen.registrar('notificacion_revisada', alert_id, entrada.model_dump(mode='json'))
+    almacen.publicar('notificacion_revisada', {'alert_id': alert_id})
+    return alerta
 
 
 @app.post('/alertas/{alert_id}/cierre', response_model=Alerta)

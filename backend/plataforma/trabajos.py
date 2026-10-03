@@ -8,11 +8,11 @@ log=logging.getLogger(__name__)
 
 
 def procesar_uno(almacen,orquestador):
-    if orquestador is None: return False
     ahora=datetime.now(timezone.utc)
     with almacen.transaccion():
-        trabajo=next((t for t in almacen.trabajos.values() if t['estado']=='pendiente' or
-                     (t['estado']=='ejecutando' and datetime.fromisoformat(t['lease_hasta'])<ahora)),None)
+        trabajo=next((t for t in almacen.trabajos.values() if (orquestador is not None or t['tipo']=='informar')
+                     and (t['estado']=='pendiente' or
+                     (t['estado']=='ejecutando' and datetime.fromisoformat(t['lease_hasta'])<ahora))),None)
         if trabajo is None: return False
         if trabajo['intentos']>=3:
             trabajo['estado']='error'; almacen.registrar('trabajo_agotado',trabajo['alert_id'],{'id':trabajo['id']})
@@ -21,7 +21,10 @@ def procesar_uno(almacen,orquestador):
         trabajo['lease_hasta']=(ahora+timedelta(minutes=15)).isoformat()
         ident=trabajo['id']; aid=trabajo['alert_id']; tipo=trabajo['tipo']; datos=trabajo['datos']
     try:
-        if tipo=='analizar':
+        if tipo=='informar':
+            from agentes.informe import informar
+            informar(almacen, aid)
+        elif tipo=='analizar':
             if almacen.alertas[aid].estado in ('en_analisis','error'):
                 orquestador.analizar(aid)
         else:

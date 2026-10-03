@@ -10,9 +10,10 @@ from agentes.errores import FalloAgente
 
 MODELO_RAZONAR = "claude-sonnet-5-5"
 MODELO_RAPIDO = "claude-haiku-4-5"
+MODELO_INFORME = "claude-opus-5-5"  # informes en lenguaje natural para el gerente
 # USD por millón de tokens (entrada, salida), tarifas públicas de la API.
-PRECIOS = {MODELO_RAZONAR: (2.0, 10.0), MODELO_RAPIDO: (1.0, 5.0)}
-# Respaldo del servidor ante rechazos de seguridad; en Sonnet 5.5 se admite solo la forma "default".
+PRECIOS = {MODELO_RAZONAR: (2.0, 10.0), MODELO_RAPIDO: (1.0, 5.0), MODELO_INFORME: (4.0, 20.0)}
+# Respaldo del servidor ante rechazos de seguridad (Sonnet 5.5 y Opus 5.5); en Sonnet 5.5 se admite solo la forma "default".
 RESPALDO: dict[str, Any] = {"betas": ["server-side-fallback-2026-07-01"], "fallbacks": "default"}
 
 T = TypeVar("T", bound=pydantic.BaseModel)
@@ -44,7 +45,7 @@ class ClaudeAnthropic:
 
     def estructurado(self, *, modelo: str, sistema: str, mensajes: list[dict[str, Any]],
                      esquema: type[T], max_tokens: int = 16000) -> Respuesta[T]:
-        extra = RESPALDO if modelo == MODELO_RAZONAR else {}
+        extra = RESPALDO if modelo in (MODELO_RAZONAR, MODELO_INFORME) else {}
         try:
             respuesta = self._cliente.beta.messages.parse(
                 model=modelo, max_tokens=max_tokens, system=sistema, messages=mensajes,

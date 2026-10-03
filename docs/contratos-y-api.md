@@ -6,7 +6,7 @@ Fuente de verdad: [modelos Pydantic](../backend/contratos/) y [OpenAPI exportado
 
 | Archivo | Función |
 |---|---|
-| `alerta.py` | Tipos, estados, entidad, impacto, métricas, detector y episodio; Alerta 2.0 |
+| `alerta.py` | Tipos, estados, entidad, impacto, métricas, detector y episodio; Alerta 2.1 con `InformeGerente` opcional y tipo de impacto `perdida_realizada` |
 | `consulta.py` | Evidencia registrada: consulta, corte, parámetros y resultados |
 | `paquete.py` | Causa, afirmaciones, alternativas, recomendación, verificación, trazas, evaluación de beneficio opcional y decisión humana |
 | `seguimiento.py` | Registro comercial y observaciones posteriores |
@@ -24,8 +24,10 @@ Fechas de negocio en ISO; horas de eventos con zona horaria. Moneda COP. Los con
 | Método | Ruta | Comportamiento |
 |---|---|---|
 | GET | `/simulacion` | Fecha actual y límites |
-| POST | `/simulacion/avanzar` | `dias` entre 1 y 31; barrido diario de churn, descuentos, margen y quiebre, Vigía SQL de cartera y verificación de resultado en el día final, y análisis automático de las alertas nuevas de Bandeja. 503 `datos_no_disponibles` si el Vigía o la base no responden: el reloj no avanza |
-| POST | `/simulacion/evaluar` | Barrido de churn, descuentos, margen y quiebre al corte actual; 503 sin fuente. La mora la detecta el Vigía SQL al avanzar |
+| POST | `/simulacion/avanzar` | `dias` entre 1 y 31; barrido diario de churn, descuentos, margen, quiebre y ventas bajo costo, Vigía SQL de cartera y verificación de resultado en el día final, y análisis automático de las alertas nuevas de Bandeja. 503 `datos_no_disponibles` si el Vigía o la base no responden: el reloj no avanza |
+| POST | `/simulacion/evaluar` | Barrido de churn, descuentos, margen, quiebre y ventas bajo costo al corte actual; 503 sin fuente. La mora la detecta el Vigía SQL al avanzar |
+| POST | `/ventas/evaluar` | Evalúa solo ventas bajo costo en la fuente al reloj actual; emite notificaciones y programa informes sin esperar a Claude. Idempotente si no cambian las ventas |
+| POST | `/alertas/{alert_id}/revisada` | Gerencia da por recibida una notificación de venta bajo costo; usuario, rol, nota opcional y `informe_generado_en` opcional (409 si la versión cambió) |
 | POST | `/simulacion/reiniciar` | `dia` opcional; reinicia estado de demo, no ejecuta barrido; con día inicial descarta las alertas de ejemplo posteriores |
 | GET | `/alertas` | Filtros `estado`, `bandeja`, `tipo`, `severidad`; orden por importe e importe agregado con deduplicación de exposición |
 | GET | `/alertas/{alert_id}` | Alerta, paquete si existe, consultas referenciadas, `ejecuciones` y `verificaciones` (resultado a 7, 30 y 60 días de la ejecución, para cartera y churn) |
@@ -66,6 +68,8 @@ La petición contiene usuario/rol declarados; no hay autenticación que los cert
 La envoltura de error incluye `codigo`, `mensaje` y `detalle`. Se usan 404 para entidades ausentes, 409 para conflictos de estado/corte/modelo y 422 para validación o falta de evidencia utilizable. Falta de credenciales, configuración o artefactos tiene respuestas 503 explícitas; esto no garantiza que toda falla de infraestructura se convierta en 503.
 
 SSE transmite creación/estado de alertas, pasos de agentes y registros de actividad según lo que emite el almacén. `POST /chat` tiene su propio flujo SSE (estado, respuesta, error y fin), con evidencia y sin operaciones de escritura. No hay recuperación de eventos perdidos ni difusión entre procesos.
+
+Ventas bajo costo emite `notificacion` con `alert_id`, vendedor, fecha, pérdida del día, acumulado y gravedad; `informe_actualizado` al terminar la redacción y `notificacion_revisada` al acusar recibo. El informe permanece en el detalle aunque se pierda el aviso SSE. `total_en_riesgo_cop` excluye `perdida_realizada`: es pérdida facturada, no exposición futura. Los consumidores de Alerta 2.1 deben reconocer ese nuevo valor del enum.
 
 Contratos añadidos: `/config`; `POST /alertas/{id}/oferta` para una nueva versión con oferta validada; `POST /alertas/{id}/tareas/{paso_id}` para realización/fallo; `POST /alertas/{id}/cierre` para cierre con evidencia. `DetalleAlerta.ejecuciones` expone artefactos tipados. Las decisiones requieren versión vigente en expedientes con fuente y no pueden cambiar parámetros al aprobar.
 

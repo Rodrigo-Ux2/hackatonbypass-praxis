@@ -14,17 +14,19 @@ export default async function MemorandoDelDia() {
   ]);
   const rutinarios = agruparDigest(digest.alertas.filter((a) => porDecidir(a.estado) && !esDeCartera(a)));
   const vencidoRutinario = rutinarios.reduce((total, g) => total + (g.vencido ?? 0), 0);
-  const pendientes = lista.alertas.filter((a) => porDecidir(a.estado) && !a.cerrada_por_recompra);
+  const pendientes = lista.alertas.filter((a) => porDecidir(a.estado) && !a.cerrada_por_recompra && a.estado_episodio !== "cerrado");
   // La cartera rutinaria solo vive en su pestaña: aquí el aviso, con el vencido contado una vez por cliente.
   const carteraRutinaria = agruparDigest(digest.alertas.filter((a) => porDecidir(a.estado) && esDeCartera(a)));
   const vencidoCartera = carteraRutinaria.reduce((total, g) => total + (g.vencido ?? 0), 0);
   const exposiciones = new Map<string, number>();
-  pendientes.forEach((a) => {
+  pendientes.filter((a) => a.impacto.tipo_impacto !== "perdida_realizada").forEach((a) => {
     // Las alertas de cartera no traen exposicion_id: el vencido de un cliente se cuenta una sola vez.
     const clave = a.impacto.exposicion_id ?? (esDeCartera(a) ? `cartera:${a.entidad.entidad_id}` : a.alert_id);
     exposiciones.set(clave, Math.max(exposiciones.get(clave) ?? 0, a.impacto.monto_cop ?? 0));
   });
   const enRiesgo = [...exposiciones.values()].reduce((total, monto) => total + monto, 0);
+  const perdidas = pendientes.filter((a) => a.impacto.tipo_impacto === "perdida_realizada")
+    .reduce((total, a) => total + (a.impacto.monto_cop ?? 0), 0);
   const claves = pendientes.slice(0, 3);
 
   return (
@@ -43,11 +45,14 @@ export default async function MemorandoDelDia() {
           "No hay expedientes esperando decisión."
         ) : (
           <>
-            {pendientes.length} expedientes esperan decisión, con{" "}
-            <span className="cifra whitespace-nowrap">{formatoPesos(enRiesgo)}</span> comprometidos.
+            {pendientes.length} expedientes esperan revisión{enRiesgo > 0 ? <>, con{" "}
+              <span className="cifra whitespace-nowrap">{formatoPesos(enRiesgo)}</span> comprometidos.</> : "."}
           </>
         )}
       </h1>
+      {perdidas > 0 && <p className="mt-3 text-[17px] text-rechazo">
+        {formatoPesos(perdidas)} de pérdidas facturadas por ventas bajo costo esperan revisión del gerente.
+      </p>}
       {carteraRutinaria.length > 0 && (
         <p className="mt-3 text-[16px] text-pretty">
           Cartera: además, {carteraRutinaria.length}{" "}
