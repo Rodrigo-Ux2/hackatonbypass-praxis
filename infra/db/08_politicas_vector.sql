@@ -1,5 +1,13 @@
 -- Independiente del kit; ejecutar con el rol de migraciones. Runtime sin DDL.
 CREATE EXTENSION IF NOT EXISTS vector WITH SCHEMA public;
+-- Volúmenes creados antes de fijar el esquema en 01_cargar_kit.sh tienen la extensión en "centinela"; ningún objeto
+-- del kit la usa, así que se mueve a public para que existan public.vector y sus operadores.
+DO $$
+BEGIN
+    IF (SELECT extnamespace::regnamespace::text FROM pg_extension WHERE extname = 'vector') <> 'public' THEN
+        ALTER EXTENSION vector SET SCHEMA public;
+    END IF;
+END $$;
 CREATE SCHEMA IF NOT EXISTS centinela_conocimiento;
 
 CREATE TABLE IF NOT EXISTS centinela_conocimiento.indice (

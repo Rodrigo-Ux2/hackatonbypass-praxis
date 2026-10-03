@@ -39,15 +39,18 @@ Servicios: `db`, `migraciones`, `api` y `web`. API en 8000; frontend en 3000. Un
 
 | Script | Resultado |
 |---|---|
-| `01_cargar_kit.sh` | Carga tablas/vistas del kit, instala vector y crea el rol de lectura |
+| `01_cargar_kit.sh` | Carga tablas/vistas del kit, instala vector en `public` y crea el rol de lectura |
 | `02_vistas_agentes.sql` | Proyecciones para consultas de mora |
 | `03_vistas_clientes.sql` | Proyecciones para Snapshot comercial |
 | `04_plataforma.sql` | Estado, auditoría y archivo de simulaciones |
 | `05_rol_aplicacion.sh` | Rol de escritura de aplicación separado |
 | `06_churn_dimensiones.sql` | Canal y proveedor en vistas comerciales |
 | `07_vistas_pricing.sql` | Ocho proyecciones de pricing |
+| `08_politicas_vector.sql` | Esquema `centinela_conocimiento` para políticas con pgvector |
 
-El servicio `migraciones` reaplica `04`, `06`, `07` y prepara checkpoints. **No** recrea roles ni reaplica `02`, `03` o `05` en volúmenes antiguos que nunca los tuvieron: esos casos requieren migración administrativa específica.
+El servicio `migraciones` reaplica `02`, `03`, `04`, `06`, `07` y `08` y prepara checkpoints. Los scripts son idempotentes y el orden no importa entre `03` y `06` (definen las mismas vistas), así que `docker compose run --rm migraciones` pone al día un volumen creado antes de cualquiera de ellos. `08` mueve pgvector a `public` si un volumen antiguo lo tenía en `centinela`. Solo `01` y `05` corren únicamente al crear el volumen: el rol `centinela_app` de un volumen antiguo se crea a mano, y solo hace falta con `APP_DATABASE_URL`.
+
+Si una vista falta, la API responde 503 `datos_no_disponibles` con la causa y la indicación de migrar, en vez de un 500.
 
 Los pesos se entrenan fuera de las peticiones y se montan desde `backend/artifacts` en `/app/artifacts`, solo lectura. Inventario lee `/kit`; pricing usa PostgreSQL en este Compose. Cambiar una contraseña del `.env` no altera un rol ya creado en el volumen.
 

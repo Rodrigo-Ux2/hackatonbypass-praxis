@@ -1,6 +1,7 @@
 import json
 from datetime import date, timedelta
 
+import psycopg
 from fastapi.testclient import TestClient
 
 from agentes.orquestador import Orquestador
@@ -189,6 +190,19 @@ def test_si_el_vigia_no_alcanza_la_base_el_reloj_no_avanza(monkeypatch):
     cliente.post("/simulacion/reiniciar", params={"dia": "2026-07-12"})
     r = cliente.post("/simulacion/avanzar")
     assert r.status_code == 503 and r.json()["codigo"] == "datos_no_disponibles"
+    assert cliente.get("/simulacion").json()["fecha_simulada"] == "2026-07-12"
+
+
+def test_vista_faltante_en_la_fuente_responde_503_con_la_migracion_y_no_avanza(monkeypatch):
+    def sin_vista(corte):
+        raise psycopg.errors.UndefinedTable('relation "centinela.v_eventos_pedidos" does not exist')
+    monkeypatch.setattr(aplicacion, "vigia", None)
+    monkeypatch.setattr(aplicacion, "monitor", None)
+    monkeypatch.setattr(aplicacion, "fuente", sin_vista)
+    cliente.post("/simulacion/reiniciar", params={"dia": "2026-07-12"})
+    r = cliente.post("/simulacion/avanzar")
+    assert r.status_code == 503 and r.json()["codigo"] == "datos_no_disponibles"
+    assert "UndefinedTable" in r.json()["mensaje"] and "migraciones" in r.json()["mensaje"]
     assert cliente.get("/simulacion").json()["fecha_simulada"] == "2026-07-12"
 
 

@@ -1,5 +1,6 @@
 """API pública de Centinela (plan, sección 6.3). Datos de ejemplo más las alertas que crea el Vigía al avanzar el reloj."""
 
+import logging
 import os
 import threading
 import uuid
@@ -9,6 +10,7 @@ from datetime import datetime, timedelta, timezone
 from collections.abc import AsyncIterable
 from datetime import date
 
+import psycopg
 from fastapi import BackgroundTasks, FastAPI, HTTPException, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
@@ -101,6 +103,16 @@ async def _http_error(_: Request, exc: HTTPException) -> JSONResponse:
 async def _validation_error(_: Request, exc: RequestValidationError) -> JSONResponse:
     detalle = [{"campo": ".".join(map(str, e["loc"])), "mensaje": e["msg"]} for e in exc.errors()]
     return _error(422, "validacion", "La solicitud no cumple el contrato", detalle)
+
+
+@app.exception_handler(psycopg.Error)
+async def _base_no_disponible(_: Request, exc: psycopg.Error) -> JSONResponse:
+    """Fuente o persistencia en PostgreSQL: 503 con causa, no un 500 mudo. Los endpoints @atomico ya revirtieron."""
+    logging.getLogger(__name__).exception("Error de PostgreSQL al atender la solicitud")
+    mensaje = f"No se pudo consultar la base de datos ({exc.__class__.__name__})"
+    if isinstance(exc, (psycopg.errors.UndefinedTable, psycopg.errors.UndefinedObject, psycopg.errors.UndefinedColumn)):
+        mensaje += ". Falta un objeto del esquema: aplique las migraciones con docker compose run --rm migraciones"
+    return _error(503, "datos_no_disponibles", mensaje)
 
 
 def _alerta_o_404(alert_id: str) -> Alerta:

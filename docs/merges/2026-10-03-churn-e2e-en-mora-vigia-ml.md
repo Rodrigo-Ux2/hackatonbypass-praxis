@@ -81,7 +81,7 @@ Se mantuvo el Vigía SQL de esta rama porque cubre más de lo que pide FIN-POL-0
 ## Verificación
 
 - Backend: `uv run pytest -q` da 231 passed y 20 skipped. Los skipped necesitan Postgres o bases dedicadas.
-- Con Postgres local: `test_vigia_db.py` y `test_consultas_db.py` dan 11 passed y 1 failed. La falla es `test_dimensiones_churn_desde_vistas_solo_lectura`: la vista `centinela.v_eventos_pedidos` no existe en el volumen local, porque `infra/db/03` y `06` de `churn-e2e` solo corren con un volumen vacío. Es un problema del entorno y no del código. Se arregla con las migraciones (`docker compose up migraciones`) o con `docker compose down -v`.
+- Con Postgres local: `test_vigia_db.py` y `test_consultas_db.py` dan 11 passed y 1 failed. La falla es `test_dimensiones_churn_desde_vistas_solo_lectura`: la vista `centinela.v_eventos_pedidos` no existe en el volumen local, porque `infra/db/03` y `06` de `churn-e2e` solo corren con un volumen vacío. Es un problema del entorno. Corrección posterior: `docker compose down -v` tampoco servía, porque un volumen nuevo fallaba en `infra/db/08` (pgvector quedaba en el esquema `centinela`) y las migraciones no aplicaban `02` ni `03`. Ambos se corrigieron en un commit siguiente; ahora basta `docker compose run --rm migraciones`.
 - Smoke de la API (Vigía SQL más barridos CSV): reiniciar en 2026-07-01 y avanzar 8 días crea `A-0001 mora_creciente` para C0496 el 2026-07-09 en Bandeja, junto con alertas de churn, cartera vencida, sobrecupo y descuentos. El detalle trae `verificaciones` y `ejecuciones`. Con la base caída, avanzar responde 503 `datos_no_disponibles` y el reloj no se mueve.
 - Frontend: `pnpm typecheck`, `pnpm lint` y `pnpm build` pasan.
 
