@@ -2,10 +2,11 @@
 
 from datetime import date, datetime
 from enum import StrEnum
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
-VERSION_ALERTA = "2.0"
+VERSION_ALERTA = "2.1"
 
 
 class TipoAlerta(StrEnum):
@@ -61,6 +62,7 @@ class TipoImpacto(StrEnum):
     en_riesgo = "en_riesgo"
     recuperable = "recuperable"
     capital_inmovilizado = "capital_inmovilizado"
+    perdida_realizada = "perdida_realizada"
 
 
 class NivelConfianza(StrEnum):
@@ -137,6 +139,23 @@ class CambioEstado(BaseModel):
     en: datetime
 
 
+class InformeGerente(BaseModel):
+    """Notificación para el gerente: los hechos los calcula el código; Claude solo los redacta (o una plantilla)."""
+    titular: str
+    que_paso: str
+    quien: str
+    gravedad: str
+    aporte_del_vendedor: str
+    que_hacer: list[str]
+    generado_por: Literal["claude", "plantilla"]
+    modelo: str | None = None
+    generado_en: datetime
+    redaccion_intentada: bool = False
+    cifras_verificadas: int = 0
+    costo_usd: float = 0
+    query_ids: list[str] = []
+
+
 class Alerta(BaseModel):
     version_schema: str = VERSION_ALERTA
     alert_id: str
@@ -165,3 +184,4 @@ class Alerta(BaseModel):
     cierre_motivo: str | None = None
     cierre_fecha: date | None = None
     cierre_query_ids: list[str] = []
+    informe: InformeGerente | None = Field(default=None, description="Mini informe para el gerente (ventas bajo costo)")

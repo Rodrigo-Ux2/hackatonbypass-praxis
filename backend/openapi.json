@@ -667,6 +667,65 @@
         }
       }
     },
+    "/ventas/evaluar": {
+      "post": {
+        "summary": "Evaluar Ventas",
+        "description": "Invocar tras facturar en la fuente: evalúa pérdidas al reloj actual sin esperar al barrido general ni a Claude.",
+        "operationId": "evaluar_ventas_ventas_evaluar_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultadoAvance"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/simulacion/reiniciar": {
       "post": {
         "summary": "Reiniciar",
@@ -1220,6 +1279,96 @@
         }
       }
     },
+    "/alertas/{alert_id}/revisada": {
+      "post": {
+        "summary": "Marcar Revisada",
+        "description": "Acusa recibo de la versión consultada; no recupera la pérdida ni ejecuta medidas sobre el vendedor.",
+        "operationId": "marcar_revisada_alertas__alert_id__revisada_post",
+        "parameters": [
+          {
+            "name": "alert_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Alert Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RevisionNotificacion"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Alerta"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
     "/alertas/{alert_id}/cierre": {
       "post": {
         "summary": "Cerrar Episodio",
@@ -1467,7 +1616,7 @@
           "version_schema": {
             "type": "string",
             "title": "Version Schema",
-            "default": "2.0"
+            "default": "2.1"
           },
           "alert_id": {
             "type": "string",
@@ -1624,6 +1773,17 @@
             "type": "array",
             "title": "Cierre Query Ids",
             "default": []
+          },
+          "informe": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InformeGerente"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Mini informe para el gerente (ventas bajo costo)"
           }
         },
         "type": "object",
@@ -2211,7 +2371,8 @@
               "mora_creciente",
               "margen_erosion",
               "precio_fuera_lista",
-              "quiebre_stock"
+              "quiebre_stock",
+              "venta_bajo_costo"
             ]
           },
           "reglas": {
@@ -4053,6 +4214,97 @@
         ],
         "title": "ImpactoEsperado"
       },
+      "InformeGerente": {
+        "properties": {
+          "titular": {
+            "type": "string",
+            "title": "Titular"
+          },
+          "que_paso": {
+            "type": "string",
+            "title": "Que Paso"
+          },
+          "quien": {
+            "type": "string",
+            "title": "Quien"
+          },
+          "gravedad": {
+            "type": "string",
+            "title": "Gravedad"
+          },
+          "aporte_del_vendedor": {
+            "type": "string",
+            "title": "Aporte Del Vendedor"
+          },
+          "que_hacer": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Que Hacer"
+          },
+          "generado_por": {
+            "type": "string",
+            "enum": [
+              "claude",
+              "plantilla"
+            ],
+            "title": "Generado Por"
+          },
+          "modelo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Modelo"
+          },
+          "generado_en": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Generado En"
+          },
+          "redaccion_intentada": {
+            "type": "boolean",
+            "title": "Redaccion Intentada",
+            "default": false
+          },
+          "cifras_verificadas": {
+            "type": "integer",
+            "title": "Cifras Verificadas",
+            "default": 0
+          },
+          "costo_usd": {
+            "type": "number",
+            "title": "Costo Usd",
+            "default": 0
+          },
+          "query_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Query Ids",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "titular",
+          "que_paso",
+          "quien",
+          "gravedad",
+          "aporte_del_vendedor",
+          "que_hacer",
+          "generado_por",
+          "generado_en"
+        ],
+        "title": "InformeGerente",
+        "description": "Notificación para el gerente: los hechos los calcula el código; Claude solo los redacta (o una plantilla)."
+      },
       "LineaMargen": {
         "properties": {
           "linea": {
@@ -5560,6 +5812,53 @@
         ],
         "title": "ResultadoVerificacion"
       },
+      "RevisionNotificacion": {
+        "properties": {
+          "usuario": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Usuario"
+          },
+          "rol": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Rol"
+          },
+          "nota": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nota"
+          },
+          "informe_generado_en": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Informe Generado En",
+            "description": "Versión del informe que revisó el gerente"
+          }
+        },
+        "type": "object",
+        "required": [
+          "usuario",
+          "rol"
+        ],
+        "title": "RevisionNotificacion"
+      },
       "RevisionPrecio": {
         "properties": {
           "proveedor_id": {
@@ -6055,7 +6354,8 @@
         "enum": [
           "en_riesgo",
           "recuperable",
-          "capital_inmovilizado"
+          "capital_inmovilizado",
+          "perdida_realizada"
         ],
         "title": "TipoImpacto"
       },

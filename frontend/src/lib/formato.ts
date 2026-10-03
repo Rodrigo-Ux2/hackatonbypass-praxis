@@ -36,7 +36,7 @@ export const ETIQUETA_TIPO: Record<string, string> = {
   descuento_fuera_politica: "Descuentos",
   cliente_en_fuga: "Clientes",
   precio_fuera_lista: "Precios",
-  venta_bajo_costo: "Precios",
+  venta_bajo_costo: "Bajo costo",
   alza_costo_sin_ajuste: "Costos",
   oc_retrasada: "Compras",
   concentracion_cartera: "Cartera",
@@ -48,6 +48,7 @@ export const ETIQUETA_IMPACTO: Record<string, string> = {
   en_riesgo: "en riesgo",
   recuperable: "recuperables",
   capital_inmovilizado: "inmovilizados",
+  perdida_realizada: "de pérdida facturada",
 };
 
 const ESTADOS_DECIDIDOS = new Set(["aprobada", "rechazada", "ejecutada", "resuelta", "sin_resolver"]);

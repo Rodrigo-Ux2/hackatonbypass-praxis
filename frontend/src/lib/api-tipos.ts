@@ -234,6 +234,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/ventas/evaluar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Evaluar Ventas
+         * @description Invocar tras facturar en la fuente: evalúa pérdidas al reloj actual sin esperar al barrido general ni a Claude.
+         */
+        post: operations["evaluar_ventas_ventas_evaluar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/simulacion/reiniciar": {
         parameters: {
             query?: never;
@@ -371,6 +391,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/alertas/{alert_id}/revisada": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Marcar Revisada
+         * @description Acusa recibo de la versión consultada; no recupera la pérdida ni ejecuta medidas sobre el vendedor.
+         */
+        post: operations["marcar_revisada_alertas__alert_id__revisada_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/alertas/{alert_id}/cierre": {
         parameters: {
             query?: never;
@@ -469,7 +509,7 @@ export interface components {
         Alerta: {
             /**
              * Version Schema
-             * @default 2.0
+             * @default 2.1
              */
             version_schema: string;
             /** Alert Id */
@@ -546,6 +586,8 @@ export interface components {
              * @default []
              */
             cierre_query_ids: string[];
+            /** @description Mini informe para el gerente (ventas bajo costo) */
+            informe?: components["schemas"]["InformeGerente"] | null;
         };
         /** Alternativa */
         Alternativa: {
@@ -794,7 +836,8 @@ export interface components {
              *       "mora_creciente",
              *       "margen_erosion",
              *       "precio_fuera_lista",
-             *       "quiebre_stock"
+             *       "quiebre_stock",
+             *       "venta_bajo_costo"
              *     ]
              */
             detectores: string[];
@@ -1500,6 +1543,56 @@ export interface components {
             /** Horizonte Dias */
             horizonte_dias?: number | null;
         };
+        /**
+         * InformeGerente
+         * @description Notificación para el gerente: los hechos los calcula el código; Claude solo los redacta (o una plantilla).
+         */
+        InformeGerente: {
+            /** Titular */
+            titular: string;
+            /** Que Paso */
+            que_paso: string;
+            /** Quien */
+            quien: string;
+            /** Gravedad */
+            gravedad: string;
+            /** Aporte Del Vendedor */
+            aporte_del_vendedor: string;
+            /** Que Hacer */
+            que_hacer: string[];
+            /**
+             * Generado Por
+             * @enum {string}
+             */
+            generado_por: "claude" | "plantilla";
+            /** Modelo */
+            modelo?: string | null;
+            /**
+             * Generado En
+             * Format: date-time
+             */
+            generado_en: string;
+            /**
+             * Redaccion Intentada
+             * @default false
+             */
+            redaccion_intentada: boolean;
+            /**
+             * Cifras Verificadas
+             * @default 0
+             */
+            cifras_verificadas: number;
+            /**
+             * Costo Usd
+             * @default 0
+             */
+            costo_usd: number;
+            /**
+             * Query Ids
+             * @default []
+             */
+            query_ids: string[];
+        };
         /** LineaMargen */
         LineaMargen: {
             /** Linea */
@@ -2082,6 +2175,20 @@ export interface components {
          * @enum {string}
          */
         ResultadoVerificacion: "ok" | "evidencia_insuficiente";
+        /** RevisionNotificacion */
+        RevisionNotificacion: {
+            /** Usuario */
+            usuario: string;
+            /** Rol */
+            rol: string;
+            /** Nota */
+            nota?: string | null;
+            /**
+             * Informe Generado En
+             * @description Versión del informe que revisó el gerente
+             */
+            informe_generado_en?: string | null;
+        };
         /** RevisionPrecio */
         RevisionPrecio: {
             /** Proveedor Id */
@@ -2289,7 +2396,7 @@ export interface components {
          * TipoImpacto
          * @enum {string}
          */
-        TipoImpacto: "en_riesgo" | "recuperable" | "capital_inmovilizado";
+        TipoImpacto: "en_riesgo" | "recuperable" | "capital_inmovilizado" | "perdida_realizada";
         /** Trazas */
         Trazas: {
             /** Trace Id */
@@ -2816,6 +2923,62 @@ export interface operations {
             };
         };
     };
+    evaluar_ventas_ventas_evaluar_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResultadoAvance"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     reiniciar_simulacion_reiniciar_post: {
         parameters: {
             query?: {
@@ -3199,6 +3362,77 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    marcar_revisada_alertas__alert_id__revisada_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                alert_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RevisionNotificacion"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Alerta"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
                 };
             };
         };

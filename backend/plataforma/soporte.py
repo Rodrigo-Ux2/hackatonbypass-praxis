@@ -20,6 +20,11 @@ def configuracion():
         'quiebre':'Cobertura = existencia ÷ salidas de 30 días contra el mínimo de su clase (A 10, B 7, C 5 días); crítico con '
                   'menos de 5 días y pedidos pendientes; orden vencida sin llegar (OPE-POL-007). El peligro se proyecta con '
                   'LightGBM contra la próxima llegada; JEV valida el peligro y evalúa cada opción de reposición.',
+        'bajo_costo':'Cada línea facturada con valor neto menor que cantidad por costo unitario avisa en Bandeja '
+                     'y en vivo al evaluar las ventas. Informe inmediato con pérdida, posible causa y margen bruto '
+                     'del vendedor de 30 días; Claude lo redacta en segundo plano. COM-POL-002 exige aprobación '
+                     'escrita de Gerencia General. Gravedad orientativa: media desde 1% y alta desde 5% del margen, '
+                     'o alta cuando no hay margen positivo; estos umbrales no vienen de la política.',
         'margen':'Alza de costo >5% sin ajuste de lista en 10 días hábiles (OPE-POL-007; salto a Bandeja, acumulado a Digest); '
                  'precio bajo la lista sin descuento registrado; caída >3 puntos del margen de 7 días frente a 8 semanas '
                  '(metricas.yaml) atribuida con el puente contable.'},

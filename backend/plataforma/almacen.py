@@ -113,6 +113,7 @@ class Almacen:
 
     def encolar(self,tipo,alert_id,datos=None):
         existente=next((t for t in self.trabajos.values() if t['tipo']==tipo and t['alert_id']==alert_id
+                        and (tipo != 'informar' or t['datos'] == (datos or {}))
                         and t['estado'] in ('pendiente','ejecutando')),None)
         if existente:
             return existente['id']

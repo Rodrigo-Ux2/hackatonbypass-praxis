@@ -25,7 +25,9 @@ function Pestana({ alerta, abierta }: { alerta: Alerta; abierta: boolean }) {
             {ETIQUETA_TIPO[alerta.tipo] ?? alerta.tipo}
           </span>
           <span className="ml-auto">
-            <Estado estado={alerta.estado} />
+            {alerta.tipo === "venta_bajo_costo"
+              ? <span className="text-[13px] text-tinta-2">{alerta.estado_episodio === "cerrado" ? "Revisada" : "Por revisar"}</span>
+              : <Estado estado={alerta.estado} />}
           </span>
         </span>
         <span className="mt-2 line-clamp-2 block text-[15px] leading-snug text-tinta">{alerta.titulo}</span>
@@ -46,8 +48,8 @@ function Pestana({ alerta, abierta }: { alerta: Alerta; abierta: boolean }) {
 export function ListaExpedientes({ bandeja, digest }: { bandeja: Alerta[]; digest: Alerta[] }) {
   const ruta = usePathname();
   const abierta = (a: Alerta) => ruta === `/bandeja/${a.alert_id}`;
-  const pendientes = bandeja.filter((a) => porDecidir(a.estado) && !a.cerrada_por_recompra);
-  const decididos = bandeja.filter((a) => !porDecidir(a.estado) || a.cerrada_por_recompra);
+  const pendientes = bandeja.filter((a) => porDecidir(a.estado) && !a.cerrada_por_recompra && a.estado_episodio !== "cerrado");
+  const decididos = bandeja.filter((a) => !porDecidir(a.estado) || a.cerrada_por_recompra || a.estado_episodio === "cerrado");
 
   return (
     <>

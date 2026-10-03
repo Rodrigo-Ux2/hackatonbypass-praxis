@@ -10,13 +10,15 @@ export default async function MemorandoDelDia() {
     api<ListaAlertas>("/alertas?bandeja=bandeja"),
     api<EstadoSimulacion>("/simulacion"),
   ]);
-  const pendientes = lista.alertas.filter((a) => porDecidir(a.estado) && !a.cerrada_por_recompra);
+  const pendientes = lista.alertas.filter((a) => porDecidir(a.estado) && !a.cerrada_por_recompra && a.estado_episodio !== "cerrado");
   const exposiciones = new Map<string, number>();
-  pendientes.forEach((a) => {
+  pendientes.filter((a) => a.impacto.tipo_impacto !== "perdida_realizada").forEach((a) => {
     const clave = a.impacto.exposicion_id ?? a.alert_id;
     exposiciones.set(clave, Math.max(exposiciones.get(clave) ?? 0, a.impacto.monto_cop ?? 0));
   });
   const enRiesgo = [...exposiciones.values()].reduce((total, monto) => total + monto, 0);
+  const perdidas = pendientes.filter((a) => a.impacto.tipo_impacto === "perdida_realizada")
+    .reduce((total, a) => total + (a.impacto.monto_cop ?? 0), 0);
   const claves = pendientes.slice(0, 3);
 
   return (
@@ -35,11 +37,14 @@ export default async function MemorandoDelDia() {
           "No hay expedientes esperando decisión."
         ) : (
           <>
-            {pendientes.length} expedientes esperan decisión, con{" "}
-            <span className="cifra whitespace-nowrap">{formatoPesos(enRiesgo)}</span> comprometidos.
+            {pendientes.length} expedientes esperan revisión{enRiesgo > 0 ? <>, con{" "}
+              <span className="cifra whitespace-nowrap">{formatoPesos(enRiesgo)}</span> comprometidos.</> : "."}
           </>
         )}
       </h1>
+      {perdidas > 0 && <p className="mt-3 text-[17px] text-rechazo">
+        {formatoPesos(perdidas)} de pérdidas facturadas por ventas bajo costo esperan revisión del gerente.
+      </p>}
       {claves.length > 0 && (
         <>
           <h2 className="mt-8 text-[15px] font-semibold">Las tres decisiones de mayor valor</h2>

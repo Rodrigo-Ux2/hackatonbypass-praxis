@@ -8,6 +8,7 @@ import { CerrarEpisodio, EjecucionPlan } from "@/componentes/ejecucion-plan";
 import { PrepararOferta } from "@/componentes/preparar-oferta";
 import type { components } from "@/lib/api-tipos";
 import { Dictamen } from "@/componentes/dictamen";
+import { InformeGerente } from "@/componentes/informe-gerente";
 import { Estado, MarcaAnexo, Severidad } from "@/componentes/etiquetas";
 import { Sello } from "@/componentes/sello";
 import { api, FalloApi, type DetalleAlerta } from "@/lib/api";
@@ -69,7 +70,9 @@ export default async function Expediente({ params }: PageProps<"/bandeja/[id]">)
           <dd>{formatoFechaLarga(alerta.fecha_simulada)}</dd>
           <dt>Estado</dt>
           <dd>
-            <Estado estado={alerta.estado} />
+            {alerta.tipo === "venta_bajo_costo"
+              ? (alerta.estado_episodio === "cerrado" ? "Revisada por gerencia" : "Pendiente de revisión por gerencia")
+              : <Estado estado={alerta.estado} />}
           </dd>
           <dt>Episodio</dt><dd>{alerta.estado_episodio ?? "activo"}</dd>
           <dt>Severidad</dt>
@@ -244,16 +247,23 @@ export default async function Expediente({ params }: PageProps<"/bandeja/[id]">)
               </li>
             ))}
           </ul>
-          <p className="mt-6 text-[15px] text-tinta-2">
-            {alerta.estado === "evidencia_insuficiente"
-              ? "Los agentes no encontraron evidencia suficiente para proponer una acción. El detalle está en la bitácora."
-              : "Los agentes aún no han preparado el análisis y la propuesta de este expediente."}
-          </p>
-          <AnalisisAgentes
-            alertId={alerta.alert_id}
-            estado={alerta.estado}
-            apiUrl={process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000"}
-          />
+          {alerta.informe ? (
+            <InformeGerente alertId={alerta.alert_id} informe={alerta.informe} abierto={alerta.estado_episodio !== "cerrado"} />
+          ) : (<>
+            <p className="mt-6 text-[15px] text-tinta-2">
+              {alerta.estado === "evidencia_insuficiente"
+                ? "Los agentes no encontraron evidencia suficiente para proponer una acción. El detalle está en la bitácora."
+                : "Los agentes aún no han preparado el análisis y la propuesta de este expediente."}
+            </p>
+            <AnalisisAgentes
+              alertId={alerta.alert_id}
+              estado={alerta.estado}
+              apiUrl={process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000"}
+            />
+          </>)}
+          {alerta.estado_episodio === "cerrado" && alerta.cierre_motivo && (
+            <p className="mt-4 text-[14px] text-tinta-2">Revisada el {alerta.cierre_fecha}: {alerta.cierre_motivo}</p>
+          )}
         </section>
       )}
 
