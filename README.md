@@ -1,79 +1,72 @@
 # Centinela
 
-Sistema de agentes que vigila los datos de una distribuidora, detecta problemas antes de que cuesten dinero, los explica con evidencia y propone una acción que un humano aprueba. Hackatón By Paseo · On Business AI School · octubre de 2026.
+Aplicación para detectar deterioro comercial, investigar alertas con evidencia y preparar decisiones humanas sobre los datos sintéticos de Distribuidora Andina. Incluye simulación de precios y planificación de inventario. Hackatón By Paseo · octubre de 2026.
 
-- Documentación e índice de escenarios: `docs/README.md`
-- Arquitectura y estado implementado: `docs/arquitectura-actual.md`
-- Plan de implementación y contratos: `docs/plan-implementacion.md`
-- Diagrama del MVP (importable en draw.io): `diagrama_mvp.mmd`
-- Contexto de producto para diseño: `PRODUCT.md`
-- Churn: `docs/escenarios/churn/README.md`; mora: `docs/escenarios/mora/README.md`; pricing: `docs/escenarios/pricing/README.md`.
-- Forecasting y compras: `docs/escenarios/inventario/README.md` (LightGBM, validación temporal y pantalla `/inventario`).
+Estado revisado el **2026-10-03**, después de integrar pricing e inventario en `main` (`b555414`). La entrada a toda la documentación es [docs/README.md](docs/README.md).
 
-## Qué hay en esta base
+## Funciones disponibles
 
-| Pieza | Estado |
-|---|---|
-| `backend/contratos/` | Los tres contratos del plan (Alerta, Decision Package, API) como modelos Pydantic |
-| `backend/plataforma/` | API FastAPI: datos de ejemplo sin fuente configurada; con fuente, reloj y barrido de churn; bitácora con huellas encadenadas, seguimiento comercial y eventos en vivo (SSE) |
-| `backend/plataforma/datos_ejemplo.json` | 7 alertas y 1 Decision Package con cifras reales del kit al 2026-09-30, generadas por `backend/herramientas/generar_datos_ejemplo.py` |
-| `backend/openapi.json` | Esquema exportado del que el frontend genera sus tipos |
-| `frontend/` | Next.js 16: Bandeja, Detalle con anexos, Dictamen, seguimiento comercial y Bitácora |
-| `backend/pricing/` | Simulación de precio ante alza de costo: CatBoost global de demanda, optimizador con margen mínimo por línea y `POST /pricing/simular` |
-| `backend/agentes/` | Orquestador LangGraph para mora y churn: evidencia con consultas con nombre, Analista y Estratega con Claude, verificador de cifras, decisor de respaldo, pausa para aprobación y Ejecutor sandbox |
-| `infra/db/` | Carga automática del kit en Postgres + pgvector y rol `centinela_ro` de solo lectura sobre las vistas `v_*` |
-| `backend/inventario/` | Pronóstico mensual global por SKU/bodega, stock de seguridad ABC, compra adicional y reajustes exactos de OC; API y pantalla Inventario; proveedores separados de forecasting |
-
-El Vigía implementado cubre churn. Falta detector automático de mora, agentes para los demás escenarios (guía en `docs/guia-agregar-escenario.md`), Chat y Configuración. La simulación ya tiene reloj y barrido de churn.
-
-## Puesta en marcha
-
-Requisitos: Docker, `uv` (Python 3.12+) y `pnpm` (Node 22).
-
-1. Descomprima el kit del hackatón en `data/` (debe quedar `data/Kit_Equipos/datos/...`). El kit no se versiona.
-2. `cp .env.example .env` y cambie las contraseñas. Si ya usa el puerto 5432, ponga `DB_PORT=5433`.
-3. Todo en contenedores: `docker compose up --build` y abra http://localhost:3000.
-
-Para desarrollar con recarga en caliente, levante solo la base y corra cada parte local:
-
-- Base de datos: `docker compose up -d db`
-- API: `cd backend && uv sync && uv run --env-file ../.env uvicorn plataforma.app:app --reload --port 8000` (sin `ANTHROPIC_API_KEY` y `DATABASE_URL` funciona todo menos el análisis de los agentes, que responde 503)
-- Frontend: `cd frontend && pnpm install && pnpm dev`
-
-La base se carga una sola vez, cuando el volumen está vacío. Para recargarla desde cero: `docker compose down -v` (borra los datos locales de Postgres).
-
-## Verificación
-
-- Backend: `cd backend && uv run pytest`
-- Frontend: `cd frontend && pnpm typecheck && pnpm lint && pnpm build`
-
-## Cambiar un contrato
-
-1. Modifique el modelo en `backend/contratos/` y suba `version_schema` si el cambio no es compatible.
-2. Regenere el esquema: `cd backend && uv run python -m plataforma.exportar_openapi`
-3. Regenere los tipos del frontend: `cd frontend && pnpm gen:api`
-4. Abra el PR avisando al equipo; nadie fusiona su propio cambio a un contrato.
-
-## Ramas por responsable
-
-Parta siempre de `main` y abra PR pequeños hacia `main`.
-
-| Rol | Rama sugerida | Dónde trabaja |
+| Escenario | Implementado | Acceso y límite principal |
 |---|---|---|
-| Negocio / PM | `pm/<tarea>` | Catálogo de reglas y acciones, casos de evaluación, guion de demo |
-| Datos | `datos/<tarea>` | Reloj en la capa semántica, vistas nuevas, detectores (`backend/vigia/`), arnés de precisión |
-| Backend agentes | `agentes/<tarea>` | Grafo LangGraph, Analista, Estratega, verificador, decisor Jev (`backend/agentes/`) |
-| Backend plataforma | `plataforma/<tarea>` | API, persistencia en Postgres, guardrails, Ejecutor, Langfuse (`backend/plataforma/`) |
-| Frontend | `frontend/<tarea>` | Pantallas en `frontend/src/` |
+| [Churn](docs/escenarios/churn/README.md) | Detector de cadencia y deterioro parcial, cohortes, investigación con agentes, propuesta, aprobación y seguimiento | Bandeja/Detalle; señales exploratorias en Digest. No confirma abandono ni causalidad. |
+| [Mora](docs/escenarios/mora/README.md) | Consultas de cartera, catálogo de acciones y grafo de agentes | Expediente de ejemplo y consultas PostgreSQL; falta detector automático. |
+| [Pricing](docs/escenarios/pricing/README.md) | CatBoost global, simulación ante nuevo costo, margen mínimo y estado VIABLE/INVIABLE | API y CLI; sin pantalla ni detector automático. La elasticidad fuera del soporte es un supuesto explícito. |
+| [Inventario](docs/escenarios/inventario/README.md) | LightGBM global, pronóstico mensual y propuestas de compra/reajuste de OC | Pantalla `/inventario`, API y CLI; no modifica órdenes ni evalúa proveedores con JEV. |
 
-Commits en inglés. Secretos solo en `.env`.
+La interfaz tiene Bandeja, Detalle, seguimiento comercial, Bitácora e Inventario. Chat, Configuración, RAG de políticas y detectores automáticos de los demás escenarios siguen [pendientes](docs/estado-y-pendientes.md). Los tipos de alerta y las muestras no equivalen a detectores implementados.
 
-## Notas de datos
+## Arranque con Docker Compose
 
-- `centinela.fecha_corte()` del kit se ajusta en `infra/db/01_cargar_kit.sh` para que el rol de solo lectura pueda usar las vistas. Las vistas que se creen después necesitan su propio `GRANT SELECT ... TO centinela_ro`.
-- Las trampas conocidas del kit (fuga de datos futuros con el reloj, estados que son foto del último día) están en la sección 5 del plan.
-- Si la base ya existía antes de las vistas para agentes, aplíquelas una vez: `docker compose exec -T db psql -U centinela -d centinela < infra/db/02_vistas_agentes.sql`.
-- Recorrido real de los agentes (gasta tokens): `cd backend && uv run --env-file ../.env python herramientas/probar_analisis.py A-0001`.
-- Churn incluye deterioro parcial en Digest, migración y coincidencias por cohortes. Para bases existentes aplique `infra/db/06_churn_dimensiones.sql` con el rol de migración (Compose lo hace en `migraciones`).
-- Pricing: entrene el modelo una vez por corte antes de simular, `cd backend && uv run python -m herramientas.pricing entrenar --kit ../data/Kit_Equipos --corte 2026-09-30` (queda en `backend/artifacts/pricing/<corte>/`, no versionado).
-- Replay sin LLM: desde `backend`, `uv run python -m herramientas.evaluar_churn --kit ../data/Kit_Equipos --corte 2026-09-30`. Adapte `--kit` al directorio local del kit.
+1. Descomprime el kit en `data/Kit_Equipos` o ajusta `KIT_DIR` a la carpeta que contiene `datos/sql` y `datos/csv`.
+2. Copia `.env.example` a `.env`, cambia las contraseñas y ajusta `DB_PORT` si 5432 está ocupado.
+3. Desde la raíz:
+
+```powershell
+Copy-Item .env.example .env
+# Edita .env antes de continuar.
+docker compose up --build
+```
+
+Abre la aplicación en [localhost:3000](http://localhost:3000) y la API en [localhost:8000/docs](http://localhost:8000/docs). Compose inicia la base, ejecuta migraciones y arranca API/frontend. La carga del kit solo ocurre al crear un volumen vacío.
+
+**Pricing e inventario requieren entrenamiento previo.** Los artefactos no están en Git ni en la imagen; se montan desde `backend/artifacts/`. Las guías de cada escenario incluyen comandos. Sin ellos, los endpoints correspondientes responden 503.
+
+Para desarrollo local, modo CSV sin Postgres, variables y solución de errores, sigue [Operación y validación](docs/operacion-y-validacion.md). Con una fuente configurada, una simulación nueva comienza sin alertas en 2025-10-01; sin fuente, se cargan los ejemplos al 2026-09-30. El análisis con agentes necesita una fuente y `ANTHROPIC_API_KEY`; mora necesita además PostgreSQL.
+
+## Estructura
+
+| Ruta | Responsabilidad |
+|---|---|
+| `backend/datos/`, `backend/vigia/` | Snapshots al corte, reglas y barrido de churn |
+| `backend/agentes/` | Investigación, verificación, propuestas, JEV con respaldo y ejecución sandbox |
+| `backend/pricing/`, `backend/inventario/` | Modelos globales y cálculos de decisión determinísticos |
+| `backend/contratos/` | Modelos Pydantic; fuente de los contratos publicados |
+| `backend/plataforma/` | FastAPI, reloj, persistencia opcional, trabajos, SSE y bitácora |
+| `backend/herramientas/` | Entrenamiento, simulación, replay, migración y exportación de OpenAPI |
+| `frontend/` | Next.js 16, React 19, Tailwind 4 y Recharts |
+| `infra/db/` | Inicialización, roles y vistas PostgreSQL; scripts `01` a `07` |
+| `docs/` | Arquitectura, datos, contratos, operación y escenarios |
+
+## Desarrollo y comprobaciones
+
+Python 3.12+ con `uv`; Node y pnpm según [frontend/README.md](frontend/README.md). `backend/uv.lock` y `frontend/pnpm-lock.yaml` fijan dependencias. CatBoost y LightGBM conviven con `pandas>=2.2,<3`.
+
+```powershell
+Set-Location backend
+uv sync --locked
+uv run pytest -q
+Set-Location ../frontend
+corepack pnpm install --frozen-lockfile
+corepack pnpm typecheck
+corepack pnpm lint
+```
+
+Al cambiar Pydantic, regenera `backend/openapi.json` y `frontend/src/lib/api-tipos.ts`; consulta [Contratos y API](docs/contratos-y-api.md). Commits en inglés y secretos solo en variables de entorno. Cambios de contratos deben avisarse a sus consumidores.
+
+## Contexto
+
+- [Arquitectura actual](docs/arquitectura-actual.md), [datos y políticas](docs/datos-y-politicas.md) y [contexto de producto](PRODUCT.md).
+- [Material original del reto](<Hackathon By Paseo.pptx.md>): requisitos de la organización, no inventario de funciones construidas.
+- `diagrama_mvp.mmd` y `Diagrama general Hacakthon.json` conservan diseños anteriores; el diagrama actualizado está en la arquitectura actual.
+
+Todos los datos del kit son sintéticos. Exposición histórica, ganancia simulada y efecto causal de una acción son conceptos distintos; cada escenario documenta sus supuestos y límites.

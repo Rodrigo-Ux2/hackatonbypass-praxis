@@ -1,16 +1,18 @@
 # Escenario: pricing ante alza de costo del proveedor
 
-**Propósito.** Cuando un proveedor sube el costo de un SKU, medir cuánto margen se pierde al precio actual y simular precios de venta para saber si alguno, sin violar el margen mínimo de la línea, mantiene al menos la ganancia histórica. El resultado es **VIABLE** (hay precio recomendado) o **INVIABLE** (ningún precio razonable lo logra). Es una simulación: no publica precios ni crea alertas, y su confianza se declara baja cuando la historia de precios no permite medir la reacción de la demanda.
+Revisión del 2026-10-03, con pricing e inventario integrados. Acceso por API/CLI; no hay pantalla ni detector automático de margen. [Arquitectura](../../arquitectura-actual.md).
+
+**Propósito.** Cuando un proveedor sube el costo de un SKU, medir cuánto margen se pierde al precio actual y simular precios de venta para saber si alguno, sin violar el margen mínimo de la línea, mantiene al menos la ganancia histórica normalizada definida abajo. El resultado es **VIABLE** (hay precio recomendado) o **INVIABLE** (ningún precio razonable lo logra). Es una simulación: no publica precios ni crea alertas, y su confianza se declara baja cuando la historia de precios no permite medir la reacción de la demanda.
 
 Documentos de esta carpeta: evaluación de los modelos entrenados al [2026-08-14](evaluacion-2026-08-14.json) y al [2026-09-30](evaluacion-2026-09-30.json), y dos simulaciones completas: [P0001 INVIABLE](simulacion-p0001-2026-08-14.json) y [P0050 VIABLE](simulacion-p0050-2026-08-14.json).
 
 ## Qué ocurre de principio a fin
 
-1. `backend/pricing/datos.py` lee al corte `costos_proveedor`, `lista_precios`, `pedidos`, `pedidos_detalle`, `productos`, `clientes`, `inventario_diario` y `ref_margen_minimo_linea`, desde CSV o desde las vistas `v_pricing_*` (`infra/db/07_vistas_pricing.sql`). Nada posterior al corte entra al panel ni a su huella.
+1. `backend/pricing/datos.py` lee al corte `costos_proveedor`, `lista_precios`, `pedidos`, `pedidos_detalle`, `productos`, `clientes`, `inventario_diario` y `ref_margen_minimo_linea`, desde CSV o desde las vistas `v_pricing_*` (`infra/db/07_vistas_pricing.sql`). Los hechos fechados posteriores al corte se excluyen del panel y de su huella; los atributos de catálogo y el estado final de los pedidos conservan las limitaciones históricas indicadas abajo.
 2. Arma un panel diario SKU × bodega × día (la bodega se infiere por la ciudad del pedido). Un día con existencia 0 o sin dato de inventario queda **censurado**: no se usa para entrenar ni cuenta como demanda baja.
-3. `backend/pricing/modelo.py` entrena **un solo CatBoost global** (pérdida Poisson) para los 200 SKU. No hay un modelo por SKU: cada SKU tiene casi la misma historia de precios, y el modelo global aprende de todos a la vez.
+3. `backend/pricing/modelo.py` entrena **un solo CatBoost global** (pérdida Poisson) para los 200 SKU. No hay un modelo por SKU: cada SKU tiene poca variación histórica de precios, y el modelo global aprende de todos a la vez.
 4. `backend/pricing/optimizador.py` recibe el nuevo costo y evalúa una grilla de precios, desde el precio actual hasta `aumento_max_pct` (30% por defecto). Para cada precio calcula `ganancia_esperada = (precio − nuevo_costo) × demanda_estimada` y descarta los que no cumplen el margen mínimo de la línea.
-5. `POST /pricing/simular` (o la herramienta de línea de comandos) devuelve el resultado, registra la consulta con su huella y anota `pricing_simulado` en la bitácora. Solo acepta el corte del reloj simulado y usa el último modelo entrenado hasta ese corte.
+5. `POST /pricing/simular` devuelve el resultado, registra la consulta con su huella y anota `pricing_simulado` en la bitácora. Solo acepta el corte del reloj simulado y usa el último modelo entrenado hasta ese corte. La CLI usa su `--corte` explícito y devuelve/guarda JSON sin escribir en el almacén ni en la bitácora de la API.
 
 ## Variables del modelo
 
@@ -22,7 +24,7 @@ Documentos de esta carpeta: evaluación de los modelos entrenados al [2026-08-14
 | Temporalidad | día de semana, mes, día del mes, tendencia | El kit tiene un solo ciclo anual |
 | Demanda reciente | promedio de 7 y 28 días, solo con días con stock | Un quiebre no arrastra el promedio hacia abajo |
 
-El precio usado para entrenar es el que el cliente esperaba **antes** de comprar, igual en días con y sin venta. Usar el precio de la transacción del mismo día dejaría que el modelo adivinara la venta por el precio. Además, CatBoost se entrena sin combinaciones de variables categóricas, porque esas combinaciones anulan en la práctica la restricción monótona. Las pruebas lo verifican, y sobre el kit no se encontró ninguna predicción que suba con el precio.
+El precio usado para entrenar es un proxy del precio disponible **antes** de comprar, estimado con lista y descuentos previos, igual en días con y sin venta. No se observa la expectativa real del cliente. Usar el precio de la transacción del mismo día dejaría que el modelo adivinara la venta por el precio. El entrenamiento limita la complejidad de combinaciones categóricas y restringe `precio_indice` a una relación decreciente. El optimizador aplica además una envolvente inferior si encuentra oscilaciones, informa `ajuste_monotonia` y limita la confianza. La monotonicidad es una restricción económica de la simulación, no evidencia de elasticidad causal.
 
 **Validación.** Las iteraciones se eligen con los 28 días anteriores al origen de prueba. Desde ese origen el modelo pronostica 28 días por SKU con el contexto congelado, igual que en la simulación. Ese pronóstico se compara con lo vendido en los días con stock y con una referencia ingenua: repetir el promedio de los últimos 28 días.
 
@@ -31,11 +33,11 @@ El precio usado para entrenar es el que el cliente esperaba **antes** de comprar
 | 2026-08-14 | 2026-07-18 a 2026-08-14, 200 SKU | 0,251 / 0,335 | +8,6% / +2,5% |
 | 2026-09-30 | 2026-09-03 a 2026-09-30, 198 SKU | 0,268 / 0,304 | −14,0% / −14,1% |
 
-Esto valida el **nivel** de demanda a precios observados, no la reacción a precios nuevos.
+Esto evalúa el **nivel** de demanda con contexto/precio fijados al origen, no la reacción a precios nuevos. Los informes JSON conservan el método, cortes y limitaciones.
 
 ## La curva de demanda y la poca variación de precios
 
-En el kit la lista cambia una sola vez (+4,5% el 2026-01-15) y los descuentos dependen del segmento del cliente. El precio esperado de cada SKU varió entre 4,6% y 21% (mediana 6,8%), y la importancia de `precio_indice` en el modelo es menor al 0,3%. El generador del kit decide las cantidades por segmento, sin mirar el precio, así que una curva casi plana es la lectura correcta de estos datos. Lo que no puede hacer el modelo es decir qué pasa con precios que nunca se cobraron: un árbol los predice planos.
+En el kit la lista cambia una sola vez (+4,5% el 2026-01-15) y los descuentos dependen del segmento del cliente. El precio esperado de cada SKU varió entre 4,6% y 21% (mediana 6,8%), y la importancia de `precio_indice` en el modelo es menor al 0,3%. El generador del kit decide las cantidades por segmento, sin mirar el precio, así que una curva casi plana es la lectura correcta de estos datos. Fuera de los rangos aprendidos, las predicciones de árboles pueden permanecer constantes; una curva plana allí no demuestra que los clientes sean insensibles al precio.
 
 Por eso la curva tiene dos tramos:
 
@@ -60,7 +62,7 @@ En un resultado INVIABLE no hay precio recomendado. `precio_mejor_evaluado`, `po
 
 `ganancia_actual` es una base histórica normalizada al precio y costo vigentes, y al ritmo de venta de los días con stock. No es la suma contable de los márgenes de las facturas de los últimos 28 días; puede diferir si cambiaron los costos, los descuentos o la disponibilidad. `unidades_vendidas_28d` permite distinguir las ventas registradas del ritmo de demanda usado para comparar.
 
-**Inventario.** El stock solo marca días censurados; nunca se usa para predecir demanda. Si el stock al corte no cubre la demanda estimada del horizonte, se agrega una advertencia de abastecimiento, sin cambiar el estado.
+**Inventario.** El stock solo marca días censurados; nunca se usa para predecir demanda. Si el stock al corte no cubre la demanda estimada del horizonte, se agrega una advertencia de abastecimiento, sin cambiar el estado. La ganancia es potencial condicionada a poder atender esa demanda; no está limitada por el stock actual ni incorpora el plan de reposición del módulo de inventario.
 
 **Confianza.** Indicador heurístico de 0 a 1, no calibrado: no es la probabilidad de que el precio funcione. Parte de `0,25 + 0,6 × peso_datos`, de modo que la poca variación de precios lo mantiene bajo. Luego se limita si:
 
@@ -97,7 +99,7 @@ Lectura:
 
 En todos los casos la confianza es baja por la poca variación de precios.
 
-Con una elasticidad de referencia de 2,0, la ganancia sigue subiendo hasta el tope del 30%, así que el mejor precio coincide con el aumento máximo. `precio_minimo_viable` es la cifra útil para negociar un aumento menor.
+En los ejemplos de la tabla con precio admisible y elasticidad de referencia de 2,0, el mejor precio coincide con el tope del 30%. No es una propiedad garantizada para otro SKU o supuesto. `precio_minimo_viable` es la cifra útil para negociar un aumento menor.
 
 ## Límites
 

@@ -1,5 +1,7 @@
 # Consultas, política y trazabilidad de mora
 
+Revisión del 2026-10-03. Véase también [datos y políticas generales](../../datos-y-politicas.md).
+
 ## Fuente de verdad
 
 El kit aporta `facturas`, `pagos` y `clientes`. `infra/db/02_vistas_agentes.sql` publica `v_facturas`, `v_pagos` y `v_clientes_credito` sin nombres personales. `backend/agentes/consultas.py` ejecuta SQL fijo y parametrizado con `cliente_id` y `corte`; el modelo no construye SQL. Las reglas financieras vigentes desde 2026-01-01 se extraen de `Kit_Equipos/politicas/Politica_Credito_y_Cartera.pdf` y se representan en `backend/agentes/politicas.py` como FIN-POL-004.
@@ -10,7 +12,7 @@ El kit aporta `facturas`, `pagos` y `clientes`. `infra/db/02_vistas_agentes.sql`
 | `antiguedad_cartera` | Resta pagos acumulados por factura al corte, conserva saldos positivos y agrupa en al día, 1–15, 16–30, 31–60 y más de 60 días | Un saldo pertenece a un tramo según su vencimiento al corte, no según una fecha futura. |
 | `exposicion_cliente` | Suma saldo abierto y vencido, compara con cupo, calcula días de la factura abierta más atrasada y porcentaje del vencido total | El porcentaje usa el vencido total de la cartera visible al corte. El cupo es atributo del catálogo, sin historial de revisiones. |
 
-El [plan del MVP](../../plan-implementacion.md) fijó una alerta temprana de aumento superior a 50% frente al histórico y concentración superior a 10% del vencido. La alerta `A-0001` es un ejemplo precargado con esos umbrales. No existe todavía una función que aplique sistemáticamente esas reglas a todos los clientes y cree alertas nuevas: no se debe presentar ese umbral como Vigía operativo de mora.
+FIN-POL-004 sección 5 describe alerta temprana por aumento superior a 50% frente al histórico **o** concentración superior a 10% del vencido; sus extractos están en `backend/agentes/politicas.py`. La alerta `A-0001` es un ejemplo precargado con esos umbrales. No existe todavía una función que aplique sistemáticamente esas reglas a todos los clientes y cree alertas nuevas: no se debe presentar ese umbral como Vigía operativo de mora.
 
 ## Acciones permitidas
 
@@ -41,6 +43,8 @@ Al corte 2026-09-30, `backend/tests/test_consultas_db.py` fija los siguientes va
 | Saldo abierto en tramo 31–60 días | $13.929.947 COP |
 | Días de atraso máximo en factura abierta | 34 |
 
+La referencia SQL de octubre es 29,9 días; el JSON de muestra conserva 29,8. La documentación no corrige esa diferencia en los datos: falta conciliarlos o regenerar la muestra contra la misma consulta. Una prueba omitida por falta de conexión tampoco verifica el valor en esa ejecución.
+
 En el paquete de ejemplo se propone pasar nuevos pedidos a contado, junto con alternativas de gestión. El hecho medido es el deterioro del pago y su saldo; los motivos del cliente permanecen desconocidos. Si el mismo cliente figura en churn, cada expediente conserva su propio estado, responsables y aprobación.
 
 ## Cómo probar
@@ -50,4 +54,4 @@ cd backend
 uv run pytest tests/test_consultas.py tests/test_consultas_db.py tests/test_acciones.py tests/test_grafo.py
 ```
 
-Las pruebas `db` se omiten si falta `DATABASE_URL` o la conexión a Postgres. Para analizar `A-0001` con modelos reales y las vistas, configura la base y `ANTHROPIC_API_KEY`, y ejecuta `uv run --env-file ../.env python herramientas/probar_analisis.py A-0001`. Ese recorrido consume tokens. El verificador impide que las cifras escritas por el modelo se aparten de las consultas; si no obtiene evidencia suficiente, el flujo termina con ese estado en lugar de inventar una cifra.
+Las pruebas `db` se omiten si falta `DATABASE_URL` o la conexión a Postgres. El script `herramientas/probar_analisis.py` consume tokens y presupone A-0001 en su almacén. Configurar la base y `ANTHROPIC_API_KEY` no basta: con fuente configurada la API no carga ejemplos. No hay sembrador de mora ni endpoint para crear ese expediente; el recorrido actual exige un almacén de prueba preparado o una alerta existente. Consulta [operación](../../operacion-y-validacion.md) para distinguir los modos. El verificador impide que las cifras escritas por el modelo se aparten de las consultas; si no obtiene evidencia suficiente, el flujo termina con ese estado en lugar de inventar una cifra.

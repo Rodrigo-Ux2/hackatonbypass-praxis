@@ -1,8 +1,10 @@
 # Escenario: churn comercial
 
+Revisado el 2026-10-03. Detección y grafo de agentes integrados; los servicios de pricing e inventario conservan flujos separados.
+
 **Propósito.** Detectar interrupciones de recompra y deterioro parcial mientras el cliente aún compra. «Cliente en fuga» es el nombre del contrato (`cliente_en_fuga`), no una baja confirmada. La causa solo se afirma cuando la evidencia la sustenta; la mayoría de hallazgos nuevos piden diagnóstico comercial.
 
-Documentos de esta carpeta: [análisis y plan aplicado](analisis-y-plan.md), [datos y reglas](datos-y-reglas.md) y [replay del kit](evaluacion-kit.json). La [arquitectura general](../../arquitectura-actual.md) explica cómo llega la alerta a la API.
+Documentos de esta carpeta: [alcance y límites](alcance-y-limitaciones.md), [datos y reglas](datos-y-reglas.md) y [replay del kit](evaluacion-kit.json). La [arquitectura general](../../arquitectura-actual.md) explica cómo llega la alerta a la API.
 
 ## Qué ocurre de principio a fin
 
@@ -28,15 +30,15 @@ El monto de la alerta es **ventas históricas de referencia en riesgo**, no pér
 
 En el kit oficial al 2026-09-30 hubo 27 alertas por cadencia y 8 revisiones adicionales por deterioro parcial. C0061 fue el único caso de churn en Bandeja. Ninguna cohorte cumplió conjuntamente los umbrales; eso no descarta un problema colectivo fuera de esos criterios. Los ocho casos adicionales siguen comprando y requieren investigación. [Cifras y clientes](evaluacion-kit.json).
 
-El kit cubre un solo año; no permite confirmar estacionalidad anual. No registra causa de salida, reclamos, competencia, calidad del servicio ni resultado causal de una campaña. Ciudad, segmento, proveedor y estados de cancelación carecen de versiones históricas. El [análisis completo](analisis-y-plan.md) clasifica cada fenómeno por cobertura y pendiente.
+El kit cubre un solo año; no permite confirmar estacionalidad anual. No registra causa de salida, reclamos, competencia, calidad del servicio ni resultado causal de una campaña. Ciudad, segmento, proveedor y estados de cancelación carecen de versiones históricas. El [alcance completo](alcance-y-limitaciones.md) clasifica cada fenómeno por cobertura y pendiente.
 
 ## Para reproducir
 
-Desde `backend` y con el kit en `data/Kit_Equipos`:
+Desde `backend`, con el kit en `data/Kit_Equipos` relativo a la raíz del repositorio. Adapta `--kit` si está en otra ubicación:
 
 ```powershell
 uv run python -m herramientas.evaluar_churn --kit ../data/Kit_Equipos --corte 2026-09-30
 uv run pytest tests/test_churn_ampliado.py tests/test_retencion.py
 ```
 
-`infra/db/06_churn_dimensiones.sql` añade canal y proveedor a las vistas usadas en Postgres. En una base existente lo aplica el servicio de migraciones; hasta comprobar la base, el replay CSV es la validación disponible. Los umbrales nuevos deben calibrarse antes de llevarlos a Bandeja.
+`infra/db/06_churn_dimensiones.sql` añade canal y proveedor a las vistas usadas en Postgres. En una base existente lo aplica el servicio de migraciones; hasta comprobar la base, el replay CSV es la validación disponible. Los umbrales exploratorios deben calibrarse antes de llevarlos a Bandeja. La configuración de CSV/Postgres y el resultado de comprobaciones de la integración están en [operación](../../operacion-y-validacion.md).

@@ -7,3 +7,9 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+## Contexto de Centinela
+
+La documentación vigente está en [README del frontend](README.md), [PRODUCT.md](../PRODUCT.md) y [docs](../docs/README.md), revisados el 2026-10-03. Existen Bandeja, Detalle, seguimiento, Bitácora e Inventario; Chat, Configuración y la pantalla de pricing siguen pendientes. Los tipos de `src/lib/api-tipos.ts` se generan desde OpenAPI.
+
+El bloque de Next.js anterior lo mantiene el framework; no sustituye las guías funcionales del proyecto.

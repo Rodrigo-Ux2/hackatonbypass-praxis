@@ -1,0 +1,64 @@
+# Contratos y API actuales
+
+Fuente de verdad: [modelos Pydantic](../backend/contratos/) y [OpenAPI exportado](../backend/openapi.json). API 0.2.0, revisión del 2026-10-03. Esta guía resume el comportamiento; los campos, valores por defecto y validaciones completos viven en el esquema.
+
+## Contratos
+
+| Archivo | Función |
+|---|---|
+| `alerta.py` | Tipos, estados, entidad, impacto, métricas, detector y episodio; Alerta 2.0 |
+| `consulta.py` | Evidencia registrada: consulta, corte, parámetros y resultados |
+| `paquete.py` | Causa, afirmaciones, alternativas, recomendación, verificación, trazas y decisión humana |
+| `seguimiento.py` | Registro comercial y observaciones posteriores |
+| `pricing.py` | Solicitud de costo, curva, escenarios, confianza y resultado de simulación |
+| `inventario.py` | Plan por SKU/bodega, periodos, stock y reajustes de órdenes |
+| `api.py` | Respuestas de simulación, detalle, lista, bitácora y error |
+
+Fechas de negocio en ISO; horas de eventos con zona horaria. Moneda COP. Los contratos de alertas usan importes enteros donde lo declaran; pricing conserva decimales. No impongas una representación única a campos con semánticas diferentes.
+
+## Endpoints de negocio
+
+| Método | Ruta | Comportamiento |
+|---|---|---|
+| GET | `/simulacion` | Fecha actual y límites |
+| POST | `/simulacion/avanzar` | `dias` entre 1 y 31; barrido diario y posibles análisis automáticos |
+| POST | `/simulacion/evaluar` | Barrido de churn al corte actual; 503 sin fuente |
+| POST | `/simulacion/reiniciar` | `dia` opcional; reinicia estado de demo, no ejecuta barrido |
+| GET | `/alertas` | Filtros `estado`, `bandeja`, `tipo`, `severidad`; orden por importe e importe agregado con deduplicación de exposición |
+| GET | `/alertas/{alert_id}` | Alerta, paquete si existe y consultas referenciadas |
+| POST | `/alertas/{alert_id}/analizar` | Respuesta 202 y análisis en segundo plano; solo escenarios registrados |
+| POST | `/alertas/{alert_id}/decision` | Aprobar, editar o rechazar según el contrato y estado |
+| GET | `/alertas/{alert_id}/seguimientos` | Registros y resultados observables al corte |
+| POST | `/alertas/{alert_id}/seguimientos` | Registro comercial de churn; respuesta 201 |
+| GET | `/bitacora` | Filtro opcional `alert_id`, eventos y verificación de integridad |
+| GET | `/eventos` | SSE del proceso de la API |
+| POST | `/pricing/simular` | Costo nuevo, SKU y corte igual al reloj; registra evidencia y bitácora |
+| GET | `/inventario/modelo` | Metadatos del artefacto LightGBM |
+| GET | `/inventario/plan` | `corte`, `meses` 1–6, `sku` y `bodega_id` opcionales; límite efectivo según modelo entrenado |
+
+Swagger está en `/docs`. No existen endpoints `/chat` ni `/config`, ni uno para modificar precios u órdenes reales. Inventario admite un corte explícito distinto del reloj; pricing no.
+
+## Estados y decisiones
+
+El flujo habitual es `nueva → en_analisis → propuesta → aprobada → ejecutada`. Un análisis puede terminar en `evidencia_insuficiente`; una propuesta puede rechazarse. `error → en_analisis` permite reintentar. El contrato contempla `resuelta` y `sin_resolver`, pero no hay un verificador automático general para todos los escenarios.
+
+Churn permite solicitar reanálisis desde propuesta, impide aprobar contexto obsoleto y registra cierre del episodio de ausencia por recompra. Editar una propuesta de churn aumenta `version_paquete` y conserva el estado de propuesta para aprobar después. Una compra aislada no cierra deterioro parcial.
+
+La petición contiene usuario/rol declarados; no hay autenticación que los certifique. Un dictamen de muestra sin grafo pausado no demuestra una ejecución real del Ejecutor.
+
+## Evidencia, errores y eventos
+
+`DetalleAlerta.consultas` reúne evidencia de la alerta y del paquete. Pricing devuelve escenarios y `consulta_id`; no existe un endpoint genérico para consultar cualquier ID. Inventario expone validación y supuestos en su propio contrato.
+
+La envoltura de error incluye `codigo`, `mensaje` y `detalle`. Se usan 404 para entidades ausentes, 409 para conflictos de estado/corte/modelo y 422 para validación o falta de evidencia utilizable. Falta de credenciales, configuración o artefactos tiene respuestas 503 explícitas; esto no garantiza que toda falla de infraestructura se convierta en 503.
+
+SSE transmite creación/estado de alertas, pasos de agentes y registros de actividad según lo que emite el almacén. No hay eventos de chat, recuperación de eventos perdidos ni difusión entre procesos.
+
+## Actualizar un contrato
+
+1. Cambia el modelo Pydantic, considera su compatibilidad y comunica el cambio a consumidores. Versiona los contratos que exponen `version_schema`.
+2. Desde `backend/`: `uv run python -m plataforma.exportar_openapi`.
+3. Desde `frontend/`: `corepack pnpm gen:api`.
+4. Ejecuta las pruebas afectadas y `corepack pnpm typecheck`.
+
+No edites manualmente los tipos generados ni mantengas otra copia completa del esquema en Markdown.

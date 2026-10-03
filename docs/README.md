@@ -1,26 +1,32 @@
 # Documentación de Centinela
 
-Esta es la entrada para entender el proyecto tal como está implementado. Centinela usa datos sintéticos de una distribuidora para presentar alertas con evidencia, proponer acciones y esperar una decisión humana antes de generar borradores en el sandbox.
+Revisión del **2026-10-03**, basada en el código de `main` tras el merge `b555414`. Documenta lo implementado y separa las funciones pendientes de los requisitos originales del hackatón.
 
-## Por dónde empezar
+## Guías generales
 
-| Si necesitas… | Lee… |
+| Necesidad | Documento |
 |---|---|
-| Entender componentes, flujo, estado real y límites | [Arquitectura actual](arquitectura-actual.md) |
-| Preparar datos, ejecutar y verificar | [Operación y validación](operacion-y-validacion.md) |
-| Conocer el caso comercial de churn | [Escenario churn](escenarios/churn/README.md) |
-| Conocer el caso financiero de mora creciente | [Escenario mora](escenarios/mora/README.md) |
-| Simular el precio ante un alza de costo del proveedor | [Escenario pricing](escenarios/pricing/README.md) |
-| Entrenar demanda mensual y planificar compras por SKU/bodega | [Inventario y forecasting](escenarios/inventario/README.md) |
-| Agregar un caso al registro de agentes | [Guía para agregar un escenario](guia-agregar-escenario.md) |
+| Instalar y arrancar | [README principal](../README.md) y [operación y validación](operacion-y-validacion.md) |
+| Entender componentes, flujos y persistencia | [Arquitectura actual](arquitectura-actual.md) |
+| Conocer fuentes, cortes temporales y políticas | [Datos y políticas](datos-y-politicas.md) |
+| Integrar API, contratos y eventos | [Contratos y API](contratos-y-api.md) |
+| Ver cobertura del reto, límites y trabajo pendiente | [Estado y pendientes](estado-y-pendientes.md) |
+| Agregar un flujo de agentes o un servicio analítico | [Guía para agregar un escenario](guia-agregar-escenario.md) |
+| Trabajar en la interfaz | [Frontend](../frontend/README.md) y [producto](../PRODUCT.md) |
 
-## Documentos de referencia
+## Escenarios
 
-- [Plan de implementación del MVP](plan-implementacion.md): diseño, contratos y metas del hackatón. Incluye componentes previstos que aún no están construidos; úsalo como plan, no como inventario de funciones disponibles.
-- [Diseño de orquestación](superpowers/specs/2026-10-02-orquestacion-design.md) y [plan de ejecución](superpowers/plans/2026-10-02-orquestacion.md): decisiones y secuencia de desarrollo históricas.
-- [Guía de arquitectura extendida](guide/guia_arquitectura_centinela.md): propuesta conceptual más amplia que el MVP actual.
-- [`../README.md`](../README.md): requisitos y arranque rápido. [`../PRODUCT.md`](../PRODUCT.md): contexto de producto. [`../diagrama_mvp.mmd`](../diagrama_mvp.mmd): diagrama de referencia.
+| Escenario | Alcance disponible | Documentación |
+|---|---|---|
+| Churn | Detección automática, investigación, tareas comerciales y seguimiento | [Guía](escenarios/churn/README.md), [datos y reglas](escenarios/churn/datos-y-reglas.md), [alcance y límites](escenarios/churn/alcance-y-limitaciones.md), [replay](escenarios/churn/evaluacion-kit.json) |
+| Mora | Evidencia SQL, propuesta y ejecución sandbox; sin detector automático | [Guía](escenarios/mora/README.md), [consultas y política](escenarios/mora/consultas-y-politica.md) |
+| Pricing | Modelo CatBoost y optimizador ante nuevo costo; API/CLI | [Guía y evaluaciones](escenarios/pricing/README.md) |
+| Inventario | Modelo LightGBM, compras y reajustes de OC; pantalla/API/CLI | [Guía](escenarios/inventario/README.md) |
 
-## Regla de lectura
+## Fuentes y mantenimiento
 
-Cada escenario distingue **hecho medido**, **hipótesis** y **causa desconocida**. Los importes en riesgo no equivalen a pérdidas confirmadas ni a beneficios atribuibles a la acción. Las políticas del kit gobiernan las alternativas; el Analista y el Estratega no calculan cifras. El reloj de simulación corta consultas e impide usar hechos futuros.
+La [transcripción del reto](<../Hackathon By Paseo.pptx.md>) se conserva como fuente original, con una nota que la distingue del producto actual. El kit local y sus documentos pertenecen al material de entrada y no se editan para describir la aplicación.
+
+Los antiguos planes del MVP y de orquestación, junto con la guía de arquitectura propuesta, fueron sustituidos por estas guías. Su historia permanece en Git. Las decisiones todavía pertinentes se consolidaron en arquitectura, datos, contratos y pendientes; no se mantienen instrucciones para volver a implementar módulos ya existentes.
+
+Al cambiar una función, actualiza su escenario y las guías generales afectadas. Los esquemas completos viven en Pydantic/OpenAPI; evita duplicarlos como especificaciones manuales. Los resultados de evaluaciones deben indicar corte, método y origen del informe.

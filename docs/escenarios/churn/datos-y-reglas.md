@@ -1,6 +1,8 @@
 # Datos y reglas de churn
 
-Esta página permite auditar la implementación. El inventario amplio de variables, consecuencias y límites está en [análisis y plan aplicado](analisis-y-plan.md). Las fórmulas vigentes están en `backend/datos/churn.py`, `backend/datos/clientes.py` y `backend/vigia/clientes.py`.
+Revisión del 2026-10-03. Son reglas del detector actual, no un modelo supervisado de probabilidad de abandono.
+
+Esta página permite auditar la implementación. El inventario amplio de variables, consecuencias y límites está en [alcance y límites](alcance-y-limitaciones.md). Las fórmulas vigentes están en `backend/datos/churn.py`, `backend/datos/clientes.py` y `backend/vigia/clientes.py`.
 
 ## Datos al corte
 
@@ -40,7 +42,7 @@ Las cohortes pueden superponerse: un cliente aparece en su segmento, ciudad, can
 
 El catálogo de consultas registradas incluye `actividad_cliente`, `exposicion_comercial`, `ventanas_churn`, `senales_churn`, `cohortes_churn`, `mezcla_y_migracion`, `precios_canasta`, `mora_previa`, `contexto_cartera`, `productos_habituales` e `historial_compras`. Los anexos del detalle muestran sus filas y parámetros. `mora_previa` recompone facturas y pagos a cada fecha para establecer precedencia temporal, sin inferir motivo.
 
-Un episodio de ausencia se cierra cuando se observa una recompra posterior a su última compra; el registro declara que no es atribuible a la acción. Un episodio de deterioro parcial se mantiene durante la revisión, porque una compra aislada no demuestra recuperación. La propuesta se vuelve obsoleta si cambia el corte o la versión de datos antes de aprobarla. El seguimiento mide observaciones a 7/30/60 días.
+Un episodio de ausencia se cierra cuando se observa una recompra posterior a su última compra; el registro declara que no es atribuible a la acción. Un episodio de deterioro parcial se mantiene durante la revisión, porque una compra aislada no demuestra recuperación. La propuesta se vuelve obsoleta si cambia el corte o la versión de datos antes de aprobarla. El seguimiento mide observaciones a 7/30/60 días. Editar una propuesta comercial incrementa la versión y exige una aprobación posterior; el rol recibido por la API es declarado, sin autenticación empresarial.
 
 ## Validación
 

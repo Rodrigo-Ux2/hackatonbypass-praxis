@@ -1,17 +1,19 @@
 # Predicción y planificación de inventario
 
+Revisión del 2026-10-03, después de integrar `origin/Inventario` en `main`. [Arquitectura](../../arquitectura-actual.md) · [operación](../../operacion-y-validacion.md).
+
 Módulo independiente del grafo de alertas y de JEV. Entrena un LightGBM global con los CSV del kit,
 pronostica por SKU/bodega y convierte la demanda en un plan mensual de compras. La pantalla
 `/inventario` permite filtrar por corte, horizonte, SKU y bodega, y consultar reajustes exactos.
 No emite, modifica ni cancela órdenes en la fuente de datos.
 
-## Ejecutar con el kit de este repositorio
+## Ejecutar con el kit local
 
-Desde `backend/`, después de `uv sync`:
+Desde `backend/`, después de `uv sync --locked`. Los comandos suponen el kit en `data/Kit_Equipos` desde la raíz; adapta `--kit` a su ubicación real:
 
 ```powershell
-uv run python -m herramientas.inventario entrenar --kit ../Kit_Equipos --corte 2026-09-30 --meses 3 --folds 3
-uv run python -m herramientas.inventario planificar --kit ../Kit_Equipos --corte 2026-09-30 --meses 3 --salida artifacts/inventario/plan.json
+uv run python -m herramientas.inventario entrenar --kit ../data/Kit_Equipos --corte 2026-09-30 --meses 3 --folds 3
+uv run python -m herramientas.inventario planificar --kit ../data/Kit_Equipos --corte 2026-09-30 --meses 3 --salida artifacts/inventario/plan.json
 ```
 
 También puede usar `.venv/Scripts/python.exe` en lugar de `uv run python` en Windows.
@@ -31,15 +33,15 @@ Los artefactos locales se guardan en `backend/artifacts/inventario/` (excluido d
 Para servir la API desde `backend/`:
 
 ```powershell
-$env:INVENTARIO_KIT_DIR='../Kit_Equipos'
+$env:INVENTARIO_KIT_DIR='../data/Kit_Equipos'
 $env:INVENTARIO_MODELO_DIR='./artifacts/inventario'
 .venv/Scripts/python.exe -m uvicorn plataforma.app:app --port 8000
 ```
 
 Desde `frontend/`, `pnpm dev` abre la aplicación. No hacen falta claves de Claude/JEV para inventario.
-Con Docker, configure `KIT_DIR=./Kit_Equipos` si el kit está en la raíz. Compose monta ese kit y
+Con Docker, configure `KIT_DIR=./data/Kit_Equipos` para la ubicación común de estas guías. Compose monta ese kit y
 `backend/artifacts/` en la API como solo lectura. El entrenamiento se ejecuta antes de iniciar la API;
-un GET nunca entrena. La imagen incluye `libgomp1`, requerido por LightGBM en Linux.
+un GET nunca entrena. La imagen incluye `libgomp1`, requerido por LightGBM en Linux. Compose monta los artefactos en `/app/artifacts` y configura `INVENTARIO_MODELO_DIR=/app/artifacts/inventario`; convive con los artefactos de pricing en otra subcarpeta.
 
 ## Datos y objetivo
 
@@ -121,7 +123,7 @@ llegada y se excluyen del suministro; comprar sin resolverlas puede duplicar aba
 posteriores al horizonte se conservan, no se cancelan por falta de demanda fuera del plan.
 Se advierte de posible quiebre antes de la primera llegada usando demanda diaria uniforme.
 El balance es mensual, no un optimizador diario de entregas: no considera lotes mínimos, costes,
-caducidad, capacidad ni restricciones contractuales. Las recomendaciones requieren revisión humana.
+caducidad, capacidad ni restricciones contractuales. Las recomendaciones requieren revisión humana. La cobertura ABC vive en constantes del planificador; no hay una validación separada de vigencia de política al ejecutar el plan.
 
 ## Contratos y API
 
@@ -134,7 +136,7 @@ caducidad, capacidad ni restricciones contractuales. Las recomendaciones requier
 El contrato `backend/contratos/inventario.py` expone inventario actual, OC pendientes totales y
 retrasadas, demanda de cada mes, stock inicial/final proyectado, seguridad, compra adicional,
 cantidad de orden nueva, total a recibir, reajustes por OC con diferencia exacta y advertencias.
-OpenAPI y los tipos del frontend se regeneran con los comandos habituales del repositorio.
+OpenAPI y los tipos del frontend se regeneran según [contratos y API](../../contratos-y-api.md). El corte del endpoint es independiente del reloj: la pantalla solo lo toma como valor inicial. Estos GET no crean alertas, decisiones ni registros de bitácora. La revisión de compras es humana, fuera del flujo de aprobación implementado para alertas.
 
 ## Integración posterior con JEV
 
@@ -145,9 +147,11 @@ La API actual usa solo la política ABC; no solicita evaluaciones a JEV.
 Dividir una orden entre proveedores o elegir alternativas pertenece a otra capa: este módulo
 no inventa proveedores alternativos ni permisos para cancelar órdenes.
 
-## Validación ejecutada con el kit
+## Referencia de validación del kit
 
-Entrenamiento al 2026-09-30: 146.000 registros diarios, 200 SKU, 2 bodegas, 400 series.
+El siguiente resultado fue documentado al incorporar inventario (`7ea24b9`); no se volvió a entrenar durante la actualización documental. Los pesos y `validacion.json` no se versionan, por lo que un clon nuevo debe generar y revisar su propio informe.
+
+Entrenamiento de referencia al 2026-09-30: 146.000 registros diarios, 200 SKU, 2 bodegas, 400 series.
 Pronósticos disponibles para octubre, noviembre y diciembre de 2026. LightGBM 4.7.0,
 semilla 42, 160 iteraciones; parámetros y huella del dataset en el artefacto.
 

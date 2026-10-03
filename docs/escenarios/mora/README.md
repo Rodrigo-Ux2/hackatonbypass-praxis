@@ -1,5 +1,7 @@
 # Escenario: mora creciente
 
+Revisión del 2026-10-03. Este escenario sigue siendo independiente de churn, pricing e inventario.
+
 **Propósito.** Mostrar el deterioro del pago de un cliente con saldo y restricciones verificables, y proponer una acción permitida por FIN-POL-004. El caso financiero es independiente del expediente comercial de [churn](../churn/README.md). Una mora puede coincidir con menor actividad, pero su presencia no demuestra que causó la salida.
 
 La [guía de consultas, reglas y evidencia](consultas-y-politica.md) explica las fórmulas y el ejemplo `A-0001`. La [arquitectura general](../../arquitectura-actual.md) sitúa este escenario en el flujo de agentes.
@@ -8,7 +10,7 @@ La [guía de consultas, reglas y evidencia](consultas-y-politica.md) explica las
 
 Existe una alerta **de ejemplo** `A-0001` para C0496 en `backend/plataforma/datos_ejemplo.json`, producida por `backend/herramientas/generar_datos_ejemplo.py`. Con `DATABASE_URL`, `backend/agentes/consultas.py` calcula evidencia real al corte sobre las vistas PostgreSQL. El registro en `backend/agentes/escenarios.py` conecta esas consultas, la política y las alternativas de `backend/agentes/acciones.py` con el grafo general.
 
-**Aún falta un Vigía de mora que cree nuevas alertas automáticamente al avanzar el reloj.** `backend/vigia/` solo contiene el barrido de clientes para churn. La alerta precargada permite demostrar análisis, propuesta, aprobación y ejecución sandbox sin afirmar que el detector de mora esté terminado.
+**Aún falta un Vigía de mora que cree nuevas alertas automáticamente al avanzar el reloj.** `backend/vigia/` solo contiene el barrido de clientes para churn. La muestra y las pruebas del grafo cubren análisis, propuesta, aprobación y ejecución sandbox sin afirmar que el detector de mora esté terminado. Una API nueva con fuente configurada arranca sin ejemplos: A-0001 no aparece automáticamente y el modo CSV no proporciona las consultas SQL de mora.
 
 ## Recorrido
 
@@ -32,6 +34,6 @@ Los montos de las alternativas son saldos del tramo o exceso sobre cupo. No son 
 
 ## Verificación y límites
 
-El caso C0496 ilustra el kit al 2026-09-30: saldo vencido de **$48.647.744 COP**, **14,1%** del vencido total; saldo abierto **$89.461.493** frente a cupo **$79.000.000**. La tendencia de facturas ya pagadas sube de **29,9 días** (octubre de 2025) a **65,9 días** (julio de 2026). El máximo atraso de una factura abierta es **34 días**. Son cifras fijadas en la prueba SQL `backend/tests/test_consultas_db.py` y en los datos de ejemplo; la prueba SQL requiere Postgres y se omite si no está disponible.
+El caso C0496 ilustra el kit al 2026-09-30: saldo vencido de **$48.647.744 COP**, **14,1%** del vencido total; saldo abierto **$89.461.493** frente a cupo **$79.000.000**. La tendencia de facturas ya pagadas sube de **29,9 días** (octubre de 2025) a **65,9 días** (julio de 2026). El máximo atraso de una factura abierta es **34 días**. Son referencias de la prueba SQL `backend/tests/test_consultas_db.py`, que requiere Postgres y se omite si no está disponible. El JSON de ejemplo muestra 29,8 para octubre: esa diferencia sigue pendiente de conciliación y no se presenta como una consulta nueva.
 
 La tendencia mensual usa solo facturas **pagadas**: las recientes todavía abiertas pueden hacer que el promedio parezca mejorar. Por eso se cruza con antigüedad y saldo abierto. El kit no incluye el motivo por el que el cliente paga tarde, acuerdos anteriores completos ni efecto real de una intervención.

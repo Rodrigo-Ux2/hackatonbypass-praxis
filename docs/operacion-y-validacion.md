@@ -1,42 +1,129 @@
 # Operación y validación
 
-## Datos y arranque
+Guía revisada el 2026-10-03. Los comandos PowerShell parten de la raíz salvo indicación. Se necesitan Docker Compose para Postgres, Python 3.12+ con `uv` y Node/pnpm para desarrollo local.
 
-Se necesita el kit descomprimido con `datos/sql` y `datos/csv`, Docker Compose, `uv` y `pnpm`. Los datos son sintéticos. El montaje predeterminado espera `data/Kit_Equipos`; `KIT_DIR` puede apuntar a otra ubicación. Copia `.env.example` a `.env`, cambia las contraseñas y ajusta las URL de Postgres al puerto de `DB_PORT` si se ejecuta fuera de Compose.
+## Rutas y variables
+
+El ejemplo común de estas guías sitúa el kit en `data/Kit_Equipos`. En este workspace está descomprimido en `Kit_Equipos-20261002T150609Z-1-001/Kit_Equipos`; cualquiera sirve si ajustas las rutas. El kit no se versiona.
+
+`KIT_DIR` en Compose es relativo a la raíz del proyecto. En un proceso Python, las rutas relativas son relativas a su directorio de ejecución. Por eso `./data/Kit_Equipos` en el `.env` de Compose no equivale a la misma ruta al ejecutar desde `backend/`. Para procesos locales, una ruta absoluta evita esa diferencia.
+
+| Variable | Uso real |
+|---|---|
+| `KIT_DIR` | Montaje del kit en Compose; raíz del kit para churn/pricing CSV |
+| `CENTINELA_DATOS=csv` | Selecciona CSV para churn/pricing; necesita `KIT_DIR` |
+| `DATABASE_URL` | Lectura analítica con `centinela_ro`; necesaria para mora SQL |
+| `APP_DATABASE_URL` | Persistencia y checkpoints; vacía/ausente deja estado en memoria |
+| `MIGRATION_DATABASE_URL` | DDL del esquema de aplicación, vistas recientes y checkpoints |
+| `POSTGRES_PASSWORD`, `CENTINELA_RO_PASSWORD`, `CENTINELA_APP_PASSWORD` | Credenciales distintas para administración, lectura y aplicación |
+| `DB_PORT` | Puerto del host; ajusta también las tres URL locales si lo cambias |
+| `ANTHROPIC_API_KEY` | Habilita agentes si hay una fuente; no hace falta para reglas, pricing o inventario |
+| `TYPESAFE_API_KEY`, `JEV_MODEL` | Decisor JEV opcional; hay respaldo Claude |
+| `PRICING_MODEL_DIR` | Raíz de artefactos por corte o un artefacto concreto; por defecto `backend/artifacts/pricing` |
+| `INVENTARIO_KIT_DIR` | Fuente CSV de inventario; prevalece sobre `KIT_DIR` |
+| `INVENTARIO_MODELO_DIR` | Artefacto LightGBM; por defecto `backend/artifacts/inventario` |
+| `CORS_ORIGINS` | Orígenes permitidos por la API; predeterminado `http://localhost:3000` |
+| `API_URL`, `NEXT_PUBLIC_API_URL` | URL servidor/navegador del frontend; la segunda se fija al compilar |
+
+Compose configura explícitamente las URL internas, rutas del kit y modelos. No pasa automáticamente todas las variables de `.env` a la API. Para probar CSV usa el proceso local descrito abajo. Usa claves URL-encoded en las URL de conexión locales.
+
+## Docker Compose
+
+Copia `.env.example` a `.env` una sola vez y edítalo antes de arrancar:
 
 ```powershell
 docker compose up --build
 ```
 
-La primera creación del volumen ejecuta los scripts de `infra/db/` en orden: kit y rol de lectura (`01`), vistas para agentes (`02`), vistas de clientes (`03`), esquema de aplicación (`04`), rol de aplicación (`05`), dimensiones de churn (`06`) y vistas de pricing (`07`). El servicio `migraciones` actualiza el esquema de aplicación y las vistas de los pasos `06` y `07` cuando ya existe volumen. Las vistas nuevas deben recibir `GRANT SELECT` para `centinela_ro`.
+Servicios: `db`, `migraciones`, `api` y `web`. API en 8000; frontend en 3000. Un volumen nuevo ejecuta:
 
-Para desarrollo local, el [README principal](../README.md) contiene los comandos de API y frontend. La API muestra alertas de ejemplo cuando no hay fuente configurada. Con `DATABASE_URL` usa las vistas; con `CENTINELA_DATOS=csv` y `KIT_DIR` permite replay CSV. Sin `ANTHROPIC_API_KEY` no analiza alertas con el grafo y devuelve 503 al intentarlo.
+| Script | Resultado |
+|---|---|
+| `01_cargar_kit.sh` | Carga tablas/vistas del kit, instala vector y crea el rol de lectura |
+| `02_vistas_agentes.sql` | Proyecciones para consultas de mora |
+| `03_vistas_clientes.sql` | Proyecciones para Snapshot comercial |
+| `04_plataforma.sql` | Estado, auditoría y archivo de simulaciones |
+| `05_rol_aplicacion.sh` | Rol de escritura de aplicación separado |
+| `06_churn_dimensiones.sql` | Canal y proveedor en vistas comerciales |
+| `07_vistas_pricing.sql` | Ocho proyecciones de pricing |
 
-## Recorrido desde la API
+El servicio `migraciones` reaplica `04`, `06`, `07` y prepara checkpoints. **No** recrea roles ni reaplica `02`, `03` o `05` en volúmenes antiguos que nunca los tuvieron: esos casos requieren migración administrativa específica.
 
-1. Consulta `GET /simulacion` y usa `POST /simulacion/avanzar?dias=1` para progresar. `POST /simulacion/evaluar` barre el corte actual sin avanzar.
-2. Consulta `GET /alertas?bandeja=bandeja` o `?bandeja=digest` y `GET /alertas/{id}` para leer evidencia y estado.
-3. Usa `POST /alertas/{id}/analizar` para un escenario soportado cuando exista orquestador. El paquete aparece en el detalle cuando termina el análisis; `GET /eventos` publica pasos en vivo.
-4. Revisa la propuesta y envía `POST /alertas/{id}/decision`. La aprobación valida rol, parámetros, versión del paquete y, en churn, que el corte y los datos sigan vigentes. Los artefactos resultantes quedan en sandbox y la bitácora en `GET /bitacora`.
-5. Para churn, `POST /alertas/{id}/seguimientos` registra la investigación; `GET` del mismo recurso muestra observaciones a 7/30/60 días cuando ya transcurrió el horizonte.
-6. `POST /pricing/simular` recibe SKU, nuevo costo y el corte del reloj, y devuelve el precio recomendado y el estado VIABLE/INVIABLE. Necesita un modelo entrenado hasta ese corte en `PRICING_MODEL_DIR`; ver el [escenario pricing](escenarios/pricing/README.md).
+Los pesos se entrenan fuera de las peticiones y se montan desde `backend/artifacts` en `/app/artifacts`, solo lectura. Inventario lee `/kit`; pricing usa PostgreSQL en este Compose. Cambiar una contraseña del `.env` no altera un rol ya creado en el volumen.
 
-La API se puede inspeccionar en `/docs` cuando está levantada. La ejecución de un modelo externo puede consumir tokens. El script `backend/herramientas/probar_analisis.py` usa la alerta de mora `A-0001` para un recorrido real.
+`docker compose down` conserva datos. `docker compose down -v` borra la base local y su estado de aplicación; Úsalo únicamente si quieres recrearlos desde cero.
 
-## Comprobaciones locales
+## Desarrollo local con Postgres
 
-Desde `backend`, `uv run pytest` ejecuta las pruebas Python. Las pruebas marcadas `db` requieren Postgres cargado y `DATABASE_URL`; se omiten si no hay conexión. Desde `frontend`, `pnpm typecheck`, `pnpm lint` y `pnpm build` comprueban la interfaz. Para comprobar churn sin modelos ni base, ejecuta:
+Desde la raíz, con `.env` configurado:
 
 ```powershell
-cd backend
+docker compose up -d db
+docker compose run --rm migraciones
+Set-Location backend
+uv sync --locked
+uv run --env-file ../.env uvicorn plataforma.app:app --reload --port 8000
+```
+
+En otra terminal, desde `frontend/`:
+
+```powershell
+corepack pnpm install --frozen-lockfile
+corepack pnpm dev
+```
+
+Ajusta `INVENTARIO_KIT_DIR` del `.env`: el valor de ejemplo `../Kit_Equipos` solo sirve si esa carpeta existe desde `backend/`. La configuración PostgreSQL no proporciona a inventario sus CSV.
+
+## Replay CSV sin base ni llamadas de modelos
+
+Desde `backend/`, para un kit en la ubicación común:
+
+```powershell
+uv sync --locked
+$env:CENTINELA_DATOS='csv'
+$env:KIT_DIR=(Resolve-Path '../data/Kit_Equipos').Path
+$env:INVENTARIO_KIT_DIR=$env:KIT_DIR
+$env:APP_DATABASE_URL=''
+$env:ANTHROPIC_API_KEY=''
+uv run uvicorn plataforma.app:app --reload --port 8000
+```
+
+Este comando no carga `.env`. Para la ubicación real de este workspace cambia el argumento de `Resolve-Path` por `../Kit_Equipos-20261002T150609Z-1-001/Kit_Equipos`. El detector funciona sin LLM; `analizar` responde 503 sin clave. Los endpoints ML necesitan además sus artefactos.
+
+## Recorrido y modelos
+
+1. Consulta `GET /simulacion`. En una instalación con fuente y sin estado previo se inicia en 2025-10-01.
+2. Para replay en otra fecha, `POST /simulacion/reiniciar?dia=2026-09-30` reinicia el estado de la simulación; después `POST /simulacion/evaluar` detecta churn en ese corte. Reiniciar no barre por sí solo.
+3. `POST /simulacion/avanzar?dias=1` avanza y barre; `GET /alertas` muestra Bandeja/Digest. Con orquestador, las nuevas alertas de Bandeja pueden generar llamadas de modelos automáticamente.
+4. El detalle permite analizar, decidir y consultar evidencia. Churn añade seguimiento a 7/30/60 días. Revisa [contratos y API](contratos-y-api.md).
+5. Entrena y simula [pricing](escenarios/pricing/README.md), y entrena/consulta [inventario](escenarios/inventario/README.md), siguiendo los cortes de sus artefactos.
+
+La muestra de mora `A-0001` existe en el JSON de ejemplos, pero no se incorpora automáticamente al arrancar con fuente. `herramientas/probar_analisis.py` presupone que ese expediente ya existe en su almacén; no es un sembrador ni un recorrido listo para una base nueva. La prueba SQL de mora y los tests del grafo sirven para verificar sus piezas sin inventar un detector.
+
+## Comprobaciones
+
+Desde `backend/`:
+
+```powershell
+uv run pytest -q
+uv lock --check
 uv run python -m herramientas.evaluar_churn --kit ../data/Kit_Equipos --corte 2026-09-30
 ```
 
-El [replay archivado](escenarios/churn/evaluacion-kit.json) corresponde al kit disponible al 2026-09-30; usa otra ruta con `--kit` si corresponde. El resultado observado fue de **107 pruebas aprobadas y 4 omitidas** (estas últimas exigían Postgres), sin prueba de conexión real de esa migración. Es un resultado histórico del 2026-10-03, no un estado permanente de la rama.
+Para ejecutar las pruebas de PostgreSQL, carga el kit/vistas y usa `uv run --env-file ../.env pytest -q -m db`. No tener conexión provoca omisiones, no validación de esa integración.
 
-## Precauciones de interpretación
+Desde `frontend/`, ejecuta `corepack pnpm typecheck`, `corepack pnpm lint` y, para validar el empaquetado, `corepack pnpm build`. El build usa fuentes de Google a través de `next/font` y puede necesitar acceso de red.
 
-- `fecha_corte()` y todas las consultas de negocio deben respetar el día simulado. Los estados de cancelación y ciertas dimensiones del kit son fotos finales; no hay historial para reconstruirlos.
-- Los casos de ejemplo están precargados para mostrar interfaz y flujo. No demuestran que todos los detectores previstos estén activos.
-- Las cifras de exposición, saldo y resultados observados tienen significados distintos. No sumar cohortes superpuestas ni presentar una exposición como pérdida o recuperación garantizada.
-- Las políticas de crédito, descuentos e inventario tienen vigencia desde el 2026-01-01; el grafo filtra sus extractos por fecha.
+Última comprobación de código, durante la integración `b555414`: **142 pruebas aprobadas y 4 de Postgres omitidas**; typecheck, lint, lockfile y configuración Compose correctos. Se reprodujo el resultado de pricing con el artefacto existente después de unificar pandas. No se certificó un despliegue completo, un build del frontend, PostgreSQL real ni llamadas reales a Claude/JEV en esa comprobación. Esta actualización documental verifica enlaces, rutas y coherencia con el código; no cambia lógica.
+
+## Diagnóstico habitual
+
+| Síntoma | Revisión |
+|---|---|
+| Bandeja vacía al arrancar con fuente | Es lo esperado antes de avanzar/evaluar un corte con historia suficiente |
+| Pricing/inventario responde 503 | Entrenar modelo y comprobar rutas/montajes; no basta con tener los CSV |
+| Pricing responde 409 | `fecha_corte` debe coincidir con el reloj |
+| Inventario rechaza un corte anterior | Entrenar un modelo para ese replay; no usar etiquetas del futuro |
+| Mora no tiene datos en modo CSV | Sus consultas requieren `DATABASE_URL` y vistas de PostgreSQL |
+| Modelo incompatible | El esquema de features o la huella no coincide; reentrenar con la versión actual |
+| API local no encuentra kit/modelo | Las rutas se resuelven desde el proceso, no desde el archivo `.env` |
