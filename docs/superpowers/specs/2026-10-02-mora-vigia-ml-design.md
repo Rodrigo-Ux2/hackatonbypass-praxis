@@ -17,7 +17,7 @@ Que la mora creciente recorra todo el sistema sin intervención técnica: al ava
 
 **Dentro**: detector de mora en `backend/vigia/`, disparo desde `POST /simulacion/avanzar`, deduplicación por causa, análisis automático de las alertas de Bandeja, modelo de riesgo de mora como evidencia y ajuste del contexto del escenario.
 
-**Fuera**: alertas `cartera_vencida` del Digest (vencidos rutinarios sin tendencia) y `concentracion_cartera` como tipo propio (hoy el porcentaje del vencido total va como métrica de la alerta de mora); verificación de resultado al avanzar el reloj; persistencia en Postgres; Kaggle Payment Date Dataset.
+**Fuera**: alertas `cartera_vencida` del Digest (vencidos rutinarios sin tendencia) y `concentracion_cartera` como tipo propio (hoy el porcentaje del vencido total va como métrica de la alerta de mora); persistencia en Postgres; reentrenar el modelo con las etiquetas de resultado; Kaggle Payment Date Dataset.
 
 ## 3. Decisiones
 
@@ -36,6 +36,16 @@ Que la mora creciente recorra todo el sistema sin intervención técnica: al ava
 - **El ML es evidencia, no detector.** Su salida se registra como dos consultas (`riesgo_mora_ml` con probabilidad, puesto entre clientes, AUC y tamaño de entrenamiento; `factores_riesgo_ml` con valor y aporte de cada variable). La huella identifica la consulta de datos y la versión de las variables. No cambia el orden de la Bandeja ni crea alertas (plan, sección 13 y ADR-08).
 - **El Estratega no cambia de estructura.** Sigue eligiendo dentro de las acciones que Python permite por tramo; recibe el análisis, que ahora puede citar el riesgo del modelo. Sube la versión del prompt porque cambia el contexto del escenario.
 
+## 3b. Verificación de resultado (Outcome Monitor)
+
+Agregada después del primer corte, a pedido del responsable del escenario.
+
+- **Cuándo.** En cada avance del reloj, antes de moverlo, se revisa cada alerta `ejecutada` a los 7, 30 y 60 días simulados desde su ejecución (el Ejecutor registra el día simulado). Cada horizonte se revisa con los datos de su fecha exacta, aunque un solo avance cruce varios. Si la base falla, nada cambia y el avance responde 503, igual que el Vigía.
+- **Criterio de mora: pagó y se normalizó.** Resuelta si el cliente pagó al menos el 90% de lo que tenía vencido el día de la ejecución y el detector ya no dispara. A los 60 días sin cumplirlo queda sin resolver; a los 7 y 30 queda en curso. Por qué no basta con pagar: con el dataset oficial, si la acción se ejecuta el 2026-07-09, C0496 paga el 100% de esas facturas a los 30 días pero su vencido sube de $ 24,5 M a $ 48,4 M y su mediana de pago de 46 a 58 días. Contarlo como resuelto premiaría una acción que no cambió el comportamiento.
+- **Etiquetas de resultado.** Cada revisión guarda "pagó" o "no pagó" y si el problema sigue activo: son las etiquetas de resultado del diagrama general para entrenar más adelante. Hoy solo se guardan.
+- **Trazabilidad.** Cada revisión cita la consulta `recuperacion_mora` y la detección a esa fecha; su frase se arma con plantilla. `GET /alertas/{id}` devuelve la lista `seguimiento` (cambio compatible del contrato API) y el Detalle la muestra en "Qué pasó después", con las revisiones pendientes a la vista.
+- **Límite conocido.** Los datos terminan el 2026-09-30: lo que se ejecute después del 2026-08-01 no llega al horizonte de 60 días y queda en curso.
+
 ## 4. Componentes
 
 | Pieza | Ruta | Responsabilidad |
@@ -46,7 +56,9 @@ Que la mora creciente recorra todo el sistema sin intervención técnica: al ava
 | Consultas de mora | `backend/agentes/consultas.py` | Suma las dos consultas del modelo a la evidencia |
 | Escenario | `backend/agentes/escenarios.py` | Contexto que explica cómo leer la evidencia del modelo |
 | Almacén | `backend/plataforma/almacen.py` | Avance atómico con alertas nuevas, deduplicación, reinicio que descarta ejemplos posteriores al día |
-| API | `backend/plataforma/app.py` | Avance que dispara al Vigía y lanza los análisis |
+| API | `backend/plataforma/app.py` | Avance que dispara al Vigía, verifica resultados y lanza los análisis |
+| Outcome Monitor | `backend/vigia/resultados.py` | Revisiones a 7, 30 y 60 días, criterio de mora y etiquetas de resultado |
+| Detalle | `frontend/src/componentes/seguimiento.tsx` | Sección "Qué pasó después" con revisiones hechas y pendientes |
 
 ## 5. Errores
 
