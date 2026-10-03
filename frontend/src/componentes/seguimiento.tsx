@@ -13,12 +13,16 @@ function sumarDias(iso: string, dias: number): string {
 export function Seguimiento({
   revisiones,
   letras,
+  ejecucion: fechaEjecucion,
+  finDatos,
 }: {
   revisiones: Revision[];
   letras: Map<string, string>;
+  ejecucion?: string | null;
+  finDatos: string;
 }) {
   const porHorizonte = new Map(revisiones.map((r) => [r.horizonte_dias, r]));
-  const ejecucion = revisiones[0]?.fecha_ejecucion;
+  const ejecucion = revisiones[0]?.fecha_ejecucion ?? fechaEjecucion;
   const cerrada = revisiones.some((r) => r.resultado !== "en_curso");
   const pendientes = cerrada ? [] : HORIZONTES.filter((h) => !porHorizonte.has(h));
 
@@ -28,7 +32,8 @@ export function Seguimiento({
         Qué pasó después
       </h2>
       <p className="mt-2 text-[15px] text-tinta-2">
-        Centinela revisa el resultado a los 7, 30 y 60 días de la ejecución, con los datos de cada fecha.{" "}
+        Centinela revisa el resultado a los 7, 30 y 60 días de la ejecución, con los datos de cada fecha. Un resultado
+        favorable no demuestra que la acción lo causó.{" "}
         {cerrada
           ? "El seguimiento quedó cerrado."
           : `${revisiones.length} de ${HORIZONTES.length} revisiones hechas.`}
@@ -53,22 +58,27 @@ export function Seguimiento({
                 ))}
               </p>
               <p className="mt-1 text-[14px] text-tinta-3">
-                Resultado de cobro: {r.etiqueta} · Retraso sobre el umbral: {r.problema_activo ? "sí" : "no"}
+                Resultado: {r.etiqueta} · El problema sigue: {r.problema_activo ? "sí" : "no"}
               </p>
             </li>
           );
         })}
-        {pendientes.map((h) => (
-          <li key={h} className="relative pb-6 pl-5 last:pb-0">
-            <span
-              aria-hidden
-              className="absolute top-[7px] -left-[5px] size-[9px] rounded-doc border border-tinta-3 bg-papel"
-            />
-            <p className="font-mono text-[14px] text-tinta-3">
-              +{h} días{ejecucion && ` · ${formatoFechaCorta(sumarDias(ejecucion, h))}`} · pendiente
-            </p>
-          </li>
-        ))}
+        {pendientes.map((h) => {
+          const fecha = ejecucion ? sumarDias(ejecucion, h) : null;
+          const fuera = fecha !== null && fecha.slice(0, 10) > finDatos.slice(0, 10);
+          return (
+            <li key={h} className="relative pb-6 pl-5 last:pb-0">
+              <span
+                aria-hidden
+                className="absolute top-[7px] -left-[5px] size-[9px] rounded-doc border border-tinta-3 bg-papel"
+              />
+              <p className="font-mono text-[14px] text-tinta-3">
+                +{h} días{fecha && ` · ${formatoFechaCorta(fecha)}`} ·{" "}
+                {fuera ? "no observable: fuera del período del dataset" : "pendiente"}
+              </p>
+            </li>
+          );
+        })}
       </ol>
     </section>
   );

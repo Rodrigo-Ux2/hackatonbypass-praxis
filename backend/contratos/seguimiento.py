@@ -18,23 +18,9 @@ class Seguimiento(SeguimientoEntrada):
     registrado_en: datetime
 
 
-class ResultadoHorizonte(BaseModel):
-    horizonte_dias: int
-    fecha_horizonte: date
-    estado: Literal["pendiente", "observado", "no_observable"]
-    inicio: date | None = None
-    origen: str = 'intervencion_registrada'
-    recompro: bool | None = None
-    dias_hasta_recompra: int | None = None
-    ventas_cop: int | None = None
-    margen_cop: int | None = None
-    atribuible_a_accion: bool = False
-    query_id: str | None = None
-
-
 class Seguimientos(BaseModel):
+    """Registro comercial. El resultado a 7, 30 y 60 días vive en DetalleAlerta.verificaciones."""
     registros: list[Seguimiento] = []
-    resultados: list[ResultadoHorizonte] = []
 
 
 class CierreEpisodio(BaseModel):

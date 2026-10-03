@@ -26,10 +26,10 @@ Fechas de negocio en ISO; horas de eventos con zona horaria. Moneda COP. Los con
 | POST | `/simulacion/evaluar` | Barrido de churn y descuentos al corte actual; 503 sin fuente. La mora la detecta el Vigía SQL al avanzar |
 | POST | `/simulacion/reiniciar` | `dia` opcional; reinicia estado de demo, no ejecuta barrido; con día inicial descarta las alertas de ejemplo posteriores |
 | GET | `/alertas` | Filtros `estado`, `bandeja`, `tipo`, `severidad`; orden por importe e importe agregado con deduplicación de exposición |
-| GET | `/alertas/{alert_id}` | Alerta, paquete si existe, consultas referenciadas, `ejecuciones` y `verificaciones` (resultado a 7, 30 y 60 días) |
+| GET | `/alertas/{alert_id}` | Alerta, paquete si existe, consultas referenciadas, `ejecuciones` y `verificaciones` (resultado a 7, 30 y 60 días de la ejecución, para cartera y churn) |
 | POST | `/alertas/{alert_id}/analizar` | Respuesta 202 y análisis en segundo plano; solo escenarios registrados |
 | POST | `/alertas/{alert_id}/decision` | Aprobar, editar o rechazar según el contrato y estado |
-| GET | `/alertas/{alert_id}/seguimientos` | Registros y resultados observables al corte |
+| GET | `/alertas/{alert_id}/seguimientos` | Registros comerciales (contactos y observaciones); el resultado a 7, 30 y 60 días está en `verificaciones` del detalle |
 | POST | `/alertas/{alert_id}/seguimientos` | Registro comercial de churn; respuesta 201 |
 | GET | `/bitacora` | Filtro opcional `alert_id`, eventos y verificación de integridad |
 | GET | `/eventos` | SSE del proceso de la API |

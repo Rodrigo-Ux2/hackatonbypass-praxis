@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { registrarSeguimiento } from "@/app/acciones";
 import type { components } from "@/lib/api-tipos";
-import { formatoFechaCorta, formatoPesos } from "@/lib/formato";
+import { formatoFechaCorta } from "@/lib/formato";
 
 export function SeguimientoCliente({ alertId, fecha, datos }: {
   alertId: string; fecha: string; datos: components["schemas"]["Seguimientos"];
@@ -13,13 +13,8 @@ export function SeguimientoCliente({ alertId, fecha, datos }: {
   const [pendiente, iniciar] = useTransition();
   return <section className="mt-8 border-t border-linea pt-6" aria-labelledby="seguimiento-titulo">
     <h2 id="seguimiento-titulo" className="text-[20px] font-semibold">Seguimiento comercial</h2>
-    <p className="mt-2 text-[14px] text-tinta-2">Los resultados observados se registran aparte de la decisión. Una recompra no demuestra que el borrador la haya provocado.</p>
+    <p className="mt-2 text-[14px] text-tinta-2">Contactos y observaciones del equipo. El resultado a 7, 30 y 60 días se revisa aparte, en «Qué pasó después».</p>
     <ul className="mt-3 space-y-2">
-      {datos.resultados?.map((r) => <li key={r.horizonte_dias}>
-        A {r.horizonte_dias} días · {formatoFechaCorta(r.fecha_horizonte)}: {r.estado === "pendiente" ? "Pendiente de observar" :
-          r.estado === "no_observable" ? "No observable: fuera del período del dataset" :
-          `${r.recompro ? "Recompra observada" : "Sin recompra observada"} · ventas ${formatoPesos(r.ventas_cop)} · margen ${formatoPesos(r.margen_cop)}`}
-      </li>)}
       {datos.registros?.map((r) => <li key={r.seguimiento_id}>{formatoFechaCorta(r.fecha)} · {r.nota}</li>)}
     </ul>
     <label className="mt-4 block" htmlFor="nota-seguimiento">Resultado del contacto o información nueva</label>

@@ -1590,43 +1590,6 @@ export interface components {
             /** Resultados */
             resultados: components["schemas"]["CoincidenciaPolitica"][];
         };
-        /** ResultadoHorizonte */
-        ResultadoHorizonte: {
-            /** Horizonte Dias */
-            horizonte_dias: number;
-            /**
-             * Fecha Horizonte
-             * Format: date
-             */
-            fecha_horizonte: string;
-            /**
-             * Estado
-             * @enum {string}
-             */
-            estado: "pendiente" | "observado" | "no_observable";
-            /** Inicio */
-            inicio?: string | null;
-            /**
-             * Origen
-             * @default intervencion_registrada
-             */
-            origen: string;
-            /** Recompro */
-            recompro?: boolean | null;
-            /** Dias Hasta Recompra */
-            dias_hasta_recompra?: number | null;
-            /** Ventas Cop */
-            ventas_cop?: number | null;
-            /** Margen Cop */
-            margen_cop?: number | null;
-            /**
-             * Atribuible A Accion
-             * @default false
-             */
-            atribuible_a_accion: boolean;
-            /** Query Id */
-            query_id?: string | null;
-        };
         /** ResultadoPricing */
         ResultadoPricing: {
             /**
@@ -1784,18 +1747,16 @@ export interface components {
             /** Usuario */
             usuario: string;
         };
-        /** Seguimientos */
+        /**
+         * Seguimientos
+         * @description Registro comercial. El resultado a 7, 30 y 60 días vive en DetalleAlerta.verificaciones.
+         */
         Seguimientos: {
             /**
              * Registros
              * @default []
              */
             registros: components["schemas"]["Seguimiento"][];
-            /**
-             * Resultados
-             * @default []
-             */
-            resultados: components["schemas"]["ResultadoHorizonte"][];
         };
         /**
          * Severidad

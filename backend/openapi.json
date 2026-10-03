@@ -4154,112 +4154,6 @@
         ],
         "title": "ResultadoBusqueda"
       },
-      "ResultadoHorizonte": {
-        "properties": {
-          "horizonte_dias": {
-            "type": "integer",
-            "title": "Horizonte Dias"
-          },
-          "fecha_horizonte": {
-            "type": "string",
-            "format": "date",
-            "title": "Fecha Horizonte"
-          },
-          "estado": {
-            "type": "string",
-            "enum": [
-              "pendiente",
-              "observado",
-              "no_observable"
-            ],
-            "title": "Estado"
-          },
-          "inicio": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Inicio"
-          },
-          "origen": {
-            "type": "string",
-            "title": "Origen",
-            "default": "intervencion_registrada"
-          },
-          "recompro": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Recompro"
-          },
-          "dias_hasta_recompra": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Dias Hasta Recompra"
-          },
-          "ventas_cop": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Ventas Cop"
-          },
-          "margen_cop": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Margen Cop"
-          },
-          "atribuible_a_accion": {
-            "type": "boolean",
-            "title": "Atribuible A Accion",
-            "default": false
-          },
-          "query_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Query Id"
-          }
-        },
-        "type": "object",
-        "required": [
-          "horizonte_dias",
-          "fecha_horizonte",
-          "estado"
-        ],
-        "title": "ResultadoHorizonte"
-      },
       "ResultadoPricing": {
         "properties": {
           "version_schema": {
@@ -4683,18 +4577,11 @@
             "type": "array",
             "title": "Registros",
             "default": []
-          },
-          "resultados": {
-            "items": {
-              "$ref": "#/components/schemas/ResultadoHorizonte"
-            },
-            "type": "array",
-            "title": "Resultados",
-            "default": []
           }
         },
         "type": "object",
-        "title": "Seguimientos"
+        "title": "Seguimientos",
+        "description": "Registro comercial. El resultado a 7, 30 y 60 días vive en DetalleAlerta.verificaciones."
       },
       "Severidad": {
         "type": "string",

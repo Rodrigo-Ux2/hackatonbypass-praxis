@@ -12,7 +12,6 @@ from contratos.alerta import EstadoAlerta
 from datos.clientes import Snapshot, cargar_csv
 from plataforma import app as api
 from plataforma.almacen import Almacen
-from plataforma.seguimiento import resultados
 from tests.falsos import ClaudeFalso
 from vigia.clientes import barrer, detectar, relacionar
 
@@ -121,7 +120,8 @@ def test_flujo_editar_reaprobar_y_seguir_sin_atribuir(monkeypatch,snapshot):
     assert cliente.post(f'/alertas/{ident}/seguimientos',json={'fecha':str(snapshot.corte),'tipo':'contacto',
         'nota':'El vendedor debe confirmar el motivo.','usuario':'comercial.demo'}).status_code==201
     r=cliente.get(f'/alertas/{ident}/seguimientos').json()
-    assert len(r['registros'])==1 and all(x['estado']=='pendiente' for x in r['resultados'])
+    assert len(r['registros'])==1 and 'resultados' not in r
+    assert cliente.get(f'/alertas/{ident}').json()['verificaciones']==[]  # ningún horizonte cumplido todavía
     assert almacen.bitacora_integra()
 
 

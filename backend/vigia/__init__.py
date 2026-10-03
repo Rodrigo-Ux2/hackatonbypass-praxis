@@ -2,16 +2,17 @@
 
 import os
 from collections.abc import Callable
-from datetime import date
+from datetime import date, timedelta
 
 import psycopg
 
 from agentes.consultas import conectar
 from contratos.alerta import Alerta, TipoAlerta
+from datos.clientes import fuente_configurada
 from vigia.cartera import detectar_cartera
 from vigia.deteccion import Deteccion
 from vigia.mora import detectar_mora
-from vigia.resultados import VERIFICADORES, Revision
+from vigia.resultados import VERIFICADORES, VERIFICADORES_SNAPSHOT, Revision
 
 # El orden importa: la alerta de tendencia se crea antes de que los detectores de cartera se supriman o fusionen en ella.
 DETECTORES = {TipoAlerta.mora_creciente: detectar_mora, TipoAlerta.cartera_vencida: detectar_cartera}
@@ -54,7 +55,29 @@ def crear_vigia() -> Vigia | None:
     return vigia_postgres(url) if url else None
 
 
+def monitor_snapshot(fuente: Callable) -> Monitor:
+    def verificar(alerta: Alerta, ejecucion: date, horizonte: int) -> Revision | None:
+        verificador = VERIFICADORES_SNAPSHOT.get(alerta.tipo)
+        if verificador is None:
+            return None
+        try:
+            datos = fuente(ejecucion + timedelta(days=horizonte))
+        except psycopg.Error as error:
+            raise DatosNoDisponibles(f"No se pudo consultar la base de datos ({error.__class__.__name__})") from error
+        return verificador(datos, alerta, ejecucion, horizonte)
+    return verificar
+
+
 def crear_monitor() -> Monitor | None:
-    """Sin base de datos no hay verificación de resultado: las alertas ejecutadas quedan en ese estado."""
-    url = os.environ.get("DATABASE_URL")
-    return monitor_postgres(url) if url else None
+    """Un solo monitor: cada tipo de alerta usa su verificador y su fuente (SQL para cartera, snapshot para churn).
+    Sin la fuente que necesita un tipo, sus alertas ejecutadas quedan en ese estado."""
+    url, fuente = os.environ.get("DATABASE_URL"), fuente_configurada()
+    sql = monitor_postgres(url) if url else None
+    snapshot = monitor_snapshot(fuente) if fuente else None
+    if sql is None and snapshot is None:
+        return None
+
+    def verificar(alerta: Alerta, ejecucion: date, horizonte: int) -> Revision | None:
+        monitor = snapshot if alerta.tipo in VERIFICADORES_SNAPSHOT else sql
+        return monitor(alerta, ejecucion, horizonte) if monitor else None
+    return verificar

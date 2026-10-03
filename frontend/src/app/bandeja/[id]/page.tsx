@@ -227,7 +227,12 @@ export default async function Expediente({ params }: PageProps<"/bandeja/[id]">)
       )}
 
       {["ejecutada", "resuelta", "sin_resolver"].includes(alerta.estado) && (
-        <Seguimiento revisiones={verificaciones ?? []} letras={letras} />
+        <Seguimiento
+          revisiones={verificaciones ?? []}
+          letras={letras}
+          ejecucion={ejecuciones?.[0]?.fecha_simulada}
+          finDatos={reloj.fecha_fin}
+        />
       )}
 
       {paquete && alerta.estado === "propuesta" && abierto && (

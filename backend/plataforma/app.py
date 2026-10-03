@@ -26,7 +26,6 @@ from contratos.ejecucion import ArtefactoSandbox
 from contratos.pricing import ResultadoPricing, SolicitudPricing
 from contratos.seguimiento import SeguimientoEntrada, Seguimiento, Seguimientos, CierreEpisodio, ActualizacionTarea
 from plataforma.trabajos import procesar_uno
-from plataforma.seguimiento import resultados
 from datos.clientes import fuente_configurada
 from vigia.clientes import barrer
 from vigia import descuentos as vigia_descuentos
@@ -405,9 +404,8 @@ def registrar_seguimiento(alert_id: str, entrada: SeguimientoEntrada):
 @app.get('/alertas/{alert_id}/seguimientos', response_model=Seguimientos)
 @atomico
 def obtener_seguimiento(alert_id: str):
-    alerta = _alerta_o_404(alert_id)
-    observados = resultados(almacen, alert_id, fuente(almacen.fecha_simulada)) if fuente and alerta.tipo == 'cliente_en_fuga' else []
-    return Seguimientos(registros=almacen.seguimientos.get(alert_id, []), resultados=observados)
+    _alerta_o_404(alert_id)
+    return Seguimientos(registros=almacen.seguimientos.get(alert_id, []))
 
 
 @app.post('/alertas/{alert_id}/cierre', response_model=Alerta)
