@@ -74,10 +74,10 @@ E = EstadoAlerta
 TRANSICIONES: dict[EstadoAlerta, frozenset[EstadoAlerta]] = {
     E.nueva: frozenset({E.en_analisis}),
     E.en_analisis: frozenset({E.propuesta, E.evidencia_insuficiente}),
-    E.propuesta: frozenset({E.aprobada, E.rechazada}),
+    E.propuesta: frozenset({E.aprobada, E.rechazada, E.en_analisis}),
     E.aprobada: frozenset({E.ejecutada, E.propuesta}),
     E.ejecutada: frozenset({E.resuelta, E.sin_resolver}),
-    E.evidencia_insuficiente: frozenset(),
+    E.evidencia_insuficiente: frozenset({E.en_analisis}),
     E.rechazada: frozenset(),
     E.resuelta: frozenset(),
     E.sin_resolver: frozenset(),
@@ -161,3 +161,7 @@ class Alerta(BaseModel):
     episodio: str | None = None
     data_version: str | None = None
     cerrada_por_recompra: bool = False
+    estado_episodio: str = "activo"
+    cierre_motivo: str | None = None
+    cierre_fecha: date | None = None
+    cierre_query_ids: list[str] = []

@@ -12,6 +12,7 @@ from agentes import descuentos
 from agentes.consultas import consultas_mora
 from agentes.politicas import FIN_POL_004, COM_POL_002, OPE_POL_007, Extracto
 from agentes.retencion import alternativas_retencion
+from datos.mora import consultas as consultas_mora_snapshot
 from contratos.alerta import Alerta, TipoAlerta
 from contratos.consulta import ConsultaRegistrada
 from contratos.paquete import Alternativa
@@ -52,6 +53,7 @@ ESCENARIOS: dict[TipoAlerta, Escenario] = {
         politicas=FIN_POL_004,
         consultas=lambda conexion, alerta: consultas_mora(conexion, alerta.entidad.entidad_id, alerta.fecha_simulada),
         alternativas=alternativas_mora,
+        desde_snapshot=consultas_mora_snapshot,
     ),
     TipoAlerta.descuento_fuera_politica: Escenario(
         tipo=TipoAlerta.descuento_fuera_politica,

@@ -77,4 +77,4 @@ def alternativas_retencion(consultas):
              ('tarea','Simular margen, descuento, disponibilidad y crédito antes de cotizar.','Comercial')],
             ['Requiere datos de oferta y validación determinista antes de cualquier cotización.',
              'No autoriza descuentos ni excepciones de cartera.'],['El beneficio de una oferta todavía no es cuantificable.']))
-    return resultado[:3]
+    return resultado

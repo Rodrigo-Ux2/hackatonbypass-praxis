@@ -2,6 +2,7 @@
 
 import operator
 import time
+from types import SimpleNamespace
 from collections.abc import Callable
 from dataclasses import asdict, dataclass, replace
 from datetime import date, datetime, timezone
@@ -19,6 +20,7 @@ from agentes.politicas import Extracto, tiene_instrucciones, vigentes
 from agentes.recuperacion_politicas import recuperar
 from agentes.jev import ClienteJev, Evaluador, evaluar_propuesta
 from agentes.verificador import permitidos_globales, verificar_analisis, verificar_textos
+from agentes.planes import componer
 from contratos.alerta import Alerta, Confianza, EstadoAlerta
 from contratos.consulta import ConsultaRegistrada
 from contratos.paquete import (
@@ -79,8 +81,24 @@ def _paso(dep: Dependencias, nombre: str, funcion: Callable[[EstadoGrafo], dict[
         dep.almacen.publicar("paso_agente", {**base, "estado": "inicio"})
         inicio = time.perf_counter()
         try:
-            with dep.almacen.transaccion():
+            if nombre in ('evidencia','analista','estratega','decisor'):
+                # Ninguna llamada remota conserva el candado ni una transacción SQL.
+                with dep.almacen.transaccion():
+                    if dep.almacen.hilos.get(estado['alert_id']) != estado['hilo']:
+                        raise FalloAgente('analisis_obsoleto','El análisis fue reemplazado')
                 salida = funcion(estado)
+                with dep.almacen.transaccion():
+                    if dep.almacen.hilos.get(estado['alert_id']) != estado['hilo']:
+                        raise FalloAgente('analisis_obsoleto','El análisis fue reemplazado')
+                    for tipo, datos in salida.pop('_eventos', []):
+                        dep.almacen.registrar(tipo, estado['alert_id'], datos)
+                    for q in salida.pop('_consultas', []):
+                        dep.almacen.consultas[q.query_id]=q
+            else:
+                with dep.almacen.transaccion():
+                    if dep.almacen.hilos.get(estado['alert_id']) != estado['hilo']:
+                        raise FalloAgente('analisis_obsoleto','El análisis fue reemplazado')
+                    salida = funcion(estado)
         except Exception as error:
             dep.almacen.publicar("paso_agente", {**base, "estado": "error", "detalle": str(error)})
             raise
@@ -110,18 +128,20 @@ def crear_grafo(dep: Dependencias):
 
     def evidencia(estado: EstadoGrafo) -> dict[str, Any]:
         alerta, escenario = alerta_de(estado), escenario_de(estado)
+        eventos=[]
         politicas, traza = recuperar(alerta, escenario.politicas)
         if traza is not None:
-            dep.almacen.registrar('politicas_recuperadas', alerta.alert_id, traza)
+            eventos.append(('politicas_recuperadas',traza))
         consultas = dep.evidencia(alerta, replace(escenario, politicas=politicas))
         uso = []
         investigar = getattr(dep.evidencia, 'investigar', None)
         if alerta_de(estado).tipo == 'cliente_en_fuga' and investigar:
-            adicionales, uso = investigar(alerta_de(estado), consultas, dep.claude, dep.almacen)
+            auditor=SimpleNamespace(alertas=dict(dep.almacen.alertas),
+                registrar=lambda tipo, aid, datos:eventos.append((tipo,datos)))
+            adicionales, uso = investigar(alerta_de(estado), consultas, dep.claude, auditor)
             consultas.extend(adicionales)
-        for consulta in consultas:
-            dep.almacen.consultas[consulta.query_id] = consulta
         return {"consultas": {c.query_id: c.model_dump(mode="json") for c in consultas}, "uso": uso,
+                '_eventos':eventos, '_consultas':consultas,
                 "politicas_contexto": [{**asdict(p), 'vigente_desde': p.vigente_desde.isoformat()} for p in politicas]}
 
     def analista(estado: EstadoGrafo) -> dict[str, Any]:
@@ -144,7 +164,7 @@ def crear_grafo(dep: Dependencias):
         if estado.get("analisis") is None:
             return {}  # las fallas ya las dejó el Analista
         total, fallas = verificar_analisis(estado["analisis"], consultas_de(estado),
-                                           [e.texto for e in escenario_de(estado).politicas])
+                                           [e.texto for e in escenario_de(estado).politicas], estricto=True)
         return {"fallas_analisis": fallas, "cifras_analisis": total}
 
     def ruta_analisis(estado: EstadoGrafo) -> str:
@@ -172,7 +192,17 @@ def crear_grafo(dep: Dependencias):
             if fallo.codigo != "respuesta_invalida":
                 raise
             return {**base, "redaccion": None, "fallas_estrategia": [fallo.mensaje]}
-        return {**base, "redaccion": respuesta.datos.model_dump(), "fallas_estrategia": [], "uso": [_uso(respuesta)]}
+        redaccion=respuesta.datos.model_dump()
+        if redaccion.get('planes'):
+            try:
+                alternativas=componer(alternativas,redaccion['planes'])
+                redaccion['accion_recomendada']=alternativas[redaccion['plan_recomendado']].accion_id
+            except (ValueError,IndexError) as exc:
+                return {**base,'redaccion':None,'fallas_estrategia':[str(exc)],'uso':[_uso(respuesta)]}
+        else:
+            alternativas=sorted(alternativas,key=lambda a:a.accion_id!=redaccion['accion_recomendada'])[:3]
+        return {**base, 'alternativas':[a.model_dump(mode='json') for a in alternativas],
+                "redaccion": redaccion, "fallas_estrategia": [], "uso": [_uso(respuesta)]}
 
     def verificar_estrategia_nodo(estado: EstadoGrafo) -> dict[str, Any]:
         redaccion = estado.get("redaccion")
@@ -193,29 +223,27 @@ def crear_grafo(dep: Dependencias):
 
     def decisor(estado: EstadoGrafo) -> dict[str, Any]:
         alerta, alternativas = alerta_de(estado), alternativas_de(estado)
+        eventos=[]
         motivo_fallback = None
         if dep.jev:
             try:
                 datos = evaluar_propuesta(dep.jev, alerta, estado['analisis'], alternativas, escenario_de(estado).politicas)
-                dep.almacen.registrar('jev_evaluado', alerta.alert_id, datos)
-                return {'decisor': datos, 'uso': [datos['uso']]}
+                return {'decisor': datos, 'uso': [datos['uso']], '_eventos':[('jev_evaluado',datos)]}
             except FalloAgente as fallo:
                 motivo_fallback = fallo.codigo
-                dep.almacen.registrar('jev_fallback', alerta.alert_id, {'codigo': fallo.codigo})
+                eventos.append(('jev_fallback',{'codigo':fallo.codigo}))
         prompt = roles.prompt_decisor(alerta, escenario_de(estado), estado["analisis"], alternativas, estado["redaccion"])
         try:
             respuesta = dep.claude.estructurado(
                 modelo=MODELO_RAPIDO, sistema=roles.SISTEMA_DECISOR, mensajes=[{"role": "user", "content": prompt}],
                 esquema=roles.esquema_decisor([a.accion_id for a in alternativas]), max_tokens=2000)
         except FalloAgente as fallo:
-            dep.almacen.registrar("decisor_no_disponible", alerta.alert_id, {"codigo": fallo.codigo, "mensaje": fallo.mensaje})
-            return {"decisor": None}
+            return {"decisor": None, '_eventos':[*eventos,('decisor_no_disponible',{'codigo':fallo.codigo,'mensaje':fallo.mensaje})]}
         datos = respuesta.datos.model_dump()
         datos['motivo_fallback'] = motivo_fallback
         if not all(0 <= datos[p] <= 1 for p in PROBABILIDADES):
-            dep.almacen.registrar("decisor_no_disponible", alerta.alert_id, {"codigo": "probabilidades_fuera_de_rango"})
-            return {"decisor": None, "uso": [_uso(respuesta)]}
-        return {"decisor": datos, "uso": [_uso(respuesta)]}
+            return {"decisor": None, "uso": [_uso(respuesta)], '_eventos':[*eventos,('decisor_no_disponible',{'codigo':'probabilidades_fuera_de_rango'})]}
+        return {"decisor": datos, "uso": [_uso(respuesta)], '_eventos':eventos}
 
     def empaquetar(estado: EstadoGrafo) -> dict[str, Any]:
         alerta, escenario = alerta_de(estado), escenario_de(estado)
@@ -302,13 +330,13 @@ def crear_grafo(dep: Dependencias):
             if alternativa is None:
                 raise ejecutor.AccionNoPermitida(f"La acción {decision.accion_id} no está entre las alternativas")
             ejecutor.validar(alternativa, parametros)
-            if alerta.tipo == 'cliente_en_fuga':
+            if alerta.data_version:
                 paquete=dep.almacen.paquetes[alerta.alert_id]
                 if decision.decision != TipoDecision.aprobar or decision.version_paquete != paquete.version_paquete:
                     raise ejecutor.AccionNoPermitida('Se necesita aprobación de la versión vigente')
                 if decision.rol not in alternativa.roles_permitidos:
                     raise ejecutor.AccionNoPermitida('Rol no permitido')
-                if alerta.cerrada_por_recompra or paquete.fecha_corte != dep.almacen.fecha_simulada:
+                if alerta.estado_episodio not in ('activo','en_observacion') or paquete.fecha_corte != dep.almacen.fecha_simulada:
                     raise ejecutor.AccionNoPermitida('Contexto obsoleto; vuelva a analizar')
                 fuente=getattr(dep.evidencia,'fuente',None)
                 if fuente and fuente(dep.almacen.fecha_simulada).version != paquete.data_version:

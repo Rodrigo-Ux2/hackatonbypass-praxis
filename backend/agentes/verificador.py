@@ -74,7 +74,7 @@ def _decimales(valor: float) -> int:
 
 
 def verificar_analisis(analisis: dict[str, Any], consultas: dict[str, ConsultaRegistrada],
-                       textos_politica: list[str]) -> tuple[int, list[str]]:
+                       textos_politica: list[str], *, estricto: bool = False) -> tuple[int, list[str]]:
     de_politica = permitidos_globales({}, textos_politica)
     globales = permitidos_globales(consultas, textos_politica)
     total, fallas = 0, []
@@ -87,6 +87,36 @@ def verificar_analisis(analisis: dict[str, Any], consultas: dict[str, ConsultaRe
             fallas.append(f"«{afirmacion['texto']}» cita {afirmacion['query_id']}, que no existe en la evidencia")
             continue
         propios = valores_de(consulta) | de_politica
+        referencias=afirmacion.get('referencias',[])
+        if estricto and afirmacion['valores'] and not referencias:
+            fallas.append('Cada cifra necesita referencia a columna, fila, entidad, unidad y corte')
+        respaldados=[]
+        for ref in referencias:
+            if hasattr(ref,'model_dump'): ref=ref.model_dump(mode='json')
+            if ref['columna'] not in consulta.columnas or not 0<=ref['fila']<len(consulta.filas):
+                fallas.append('Referencia a celda inexistente'); continue
+            row=dict(zip(consulta.columnas,consulta.filas[ref['fila']]))
+            valor=row[ref['columna']]
+            entidades={str(v) for k,v in {**consulta.parametros,**row}.items()
+                       if k in ('cliente_id','vendedor_id','sku','linea','entidad_id')}
+            columna=ref['columna'].lower()
+            unidad=('COP' if columna.endswith('_cop') or columna in ('ventas','costo','cupo_credito') else
+                    '%' if 'pct' in columna else 'días' if 'dias' in columna else
+                    'veces' if 'veces' in columna else 'coeficiente' if columna=='cv' else 'cantidad')
+            if (isinstance(valor,bool) or not isinstance(valor,(int,float)) or float(valor)!=ref['valor']
+                or ref['unidad']!=unidad or ref['entidad'] not in entidades
+                or str(ref['fecha_corte'])!=str(consulta.fecha_corte)):
+                fallas.append('Valor, unidad, entidad o corte incompatible con la celda citada')
+            else: respaldados.append(ref['valor'])
+        if referencias:
+            for valor in afirmacion['valores']:
+                if not _coincide(valor,_decimales(valor),False,respaldados):
+                    fallas.append('Cifra sin referencia válida a su métrica')
+            texto=afirmacion['texto'].lower()
+            if re.search(r'\b(pesos|deuda|saldo|ventas|margen en pesos)\b|\$',texto) and not any(r['unidad']=='COP' for r in referencias):
+                # Una participación porcentual de cartera no afirma un monto monetario.
+                if '%' not in texto and 'porcentaje' not in texto:
+                    fallas.append('El texto afirma dinero pero cita una magnitud no monetaria')
         for valor in afirmacion["valores"]:
             if _coincide(valor, _decimales(valor), False, propios):
                 total += 1

@@ -30,6 +30,7 @@ class DetalleAlerta(BaseModel):
     alerta: Alerta
     paquete: DecisionPackage | None
     consultas: list[ConsultaRegistrada]
+    ejecuciones: list[dict[str, Any]] = []
 
 
 class EventoBitacora(BaseModel):

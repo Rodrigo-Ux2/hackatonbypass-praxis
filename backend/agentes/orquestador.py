@@ -73,10 +73,10 @@ class Orquestador:
             if alternativa.roles_permitidos and decision.rol not in alternativa.roles_permitidos:
                 raise ejecutor.AccionNoPermitida('El rol no está habilitado para esta acción')
         alerta=self._almacen.alertas[alert_id]
-        if alerta.tipo=='cliente_en_fuga':
+        if alerta.data_version:
             if decision.version_paquete!=paquete.version_paquete:
                 raise ejecutor.AccionNoPermitida('Revise y apruebe la versión vigente del paquete')
-            if alerta.cerrada_por_recompra or paquete.fecha_corte!=self._almacen.fecha_simulada:
+            if alerta.estado_episodio not in ('activo','en_observacion') or paquete.fecha_corte!=self._almacen.fecha_simulada:
                 raise ejecutor.AccionNoPermitida('El contexto cambió; vuelva a analizar antes de aprobar')
             fuente=getattr(self._evidencia,'fuente',None)
             if fuente:
@@ -95,13 +95,16 @@ class Orquestador:
         return {"configurable": {"thread_id": hilo}}
 
     def _correr(self, alert_id: str, entrada: Any) -> None:
+        hilo=self._hilos[alert_id]
         try:
-            self._grafo.invoke(entrada, self._config(self._hilos[alert_id]))
+            self._grafo.invoke(entrada, self._config(hilo))
         except FalloAgente as fallo:
-            self._fallar(alert_id, fallo.codigo, fallo.mensaje)
+            if self._hilos.get(alert_id)==hilo:
+                self._fallar(alert_id, fallo.codigo, fallo.mensaje)
         except Exception as error:  # nunca se traga: queda en estado, bitácora y log
             log.exception("Fallo inesperado del grafo de %s", alert_id)
-            self._fallar(alert_id, "error_interno", repr(error))
+            if self._hilos.get(alert_id)==hilo:
+                self._fallar(alert_id, "error_interno", repr(error))
 
     def _fallar(self, alert_id: str, codigo: str, mensaje: str) -> None:
         with self._almacen.transaccion():

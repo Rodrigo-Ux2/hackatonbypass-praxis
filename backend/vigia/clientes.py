@@ -90,13 +90,25 @@ def barrer(almacen,snapshot):
         ultima=snapshot.actividad(a.entidad.entidad_id)['ultima_compra']
         if ultima and str(ultima)>a.episodio.rsplit(':',1)[-1]:
             a.cerrada_por_recompra=True
+            a.estado_episodio='recuperado'
+            a.cierre_fecha=snapshot.corte
+            a.cierre_motivo='Recompra observada; no demuestra recuperación sostenida ni efecto causal.'
+            q=snapshot.consulta('actividad_cliente',a.entidad.entidad_id)
+            almacen.consultas[q.query_id]=q; a.cierre_query_ids=[q.query_id]
             almacen.registrar('recompra_observada',a.alert_id,{'fecha':str(ultima),'atribuible_a_accion':False})
+    for a in almacen.alertas.values():
+        if a.tipo=='cliente_en_fuga' and a.episodio and a.episodio.startswith('cliente_deterioro:') and a.estado_episodio in ('activo','en_observacion'):
+            s=senales(snapshot,a.entidad.entidad_id)
+            estado='en_observacion' if not s['numero_senales'] else 'activo'
+            if estado != a.estado_episodio:
+                a.estado_episodio=estado
+                almacen.registrar('episodio_observado',a.alert_id,{'estado':estado,'corte':str(snapshot.corte)})
     for a in detectar(snapshot):
         # El deterioro con compras continuas conserva un expediente durante su revisión.
         activa=next((prev for prev in almacen.alertas.values()
             if prev.tipo==a.tipo and prev.entidad.entidad_id==a.entidad.entidad_id
             and prev.episodio and prev.episodio.startswith('cliente_deterioro:')
-            and prev.estado not in ('resuelta','sin_resolver','rechazada')),None)
+            and prev.estado_episodio in ('activo','en_observacion')),None)
         if activa:
             a.alert_id=activa.alert_id; a.episodio=activa.episodio; a.clave_causa=activa.clave_causa
         for q in (snapshot.consulta(n,a.entidad.entidad_id) for n in CONSULTAS_CHURN):
@@ -108,6 +120,7 @@ def barrer(almacen,snapshot):
             anterior.relacionadas=a.relacionadas
             if anterior.estado=='nueva':
                 a.historial_estados=anterior.historial_estados; a.creada_en=anterior.creada_en
+                a.estado_episodio=anterior.estado_episodio
                 almacen.alertas[a.alert_id]=a
         else:
             almacen.alertas[a.alert_id]=a; nuevas.append(a.alert_id)

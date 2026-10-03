@@ -21,16 +21,19 @@ from contratos.alerta import Alerta, Bandeja, EstadoAlerta, Severidad, TipoAlert
 from contratos.descuentos import ControlSemanal
 from contratos.api import Bitacora, DetalleAlerta, Error, EstadoSimulacion, ListaAlertas, ResultadoAvance
 from contratos.paquete import DecisionHumana
+from contratos.oferta import SolicitudOferta
 from contratos.pricing import ResultadoPricing, SolicitudPricing
-from contratos.seguimiento import SeguimientoEntrada, Seguimiento, Seguimientos
+from contratos.seguimiento import SeguimientoEntrada, Seguimiento, Seguimientos, CierreEpisodio, ActualizacionTarea
 from plataforma.trabajos import procesar_uno
 from plataforma.seguimiento import resultados
 from datos.clientes import fuente_configurada
 from vigia.clientes import barrer
 from vigia import descuentos as vigia_descuentos
+from vigia import mora as vigia_mora
 from plataforma.almacen import FECHA_FIN, FECHA_INICIO, Almacen, TransicionInvalida
 from plataforma.inventario import router as inventario_router
 from plataforma.politicas import router as politicas_router
+from plataforma.soporte import router as soporte_router
 
 @asynccontextmanager
 async def ciclo_vida(app):
@@ -53,6 +56,7 @@ async def ciclo_vida(app):
 app = FastAPI(title="Centinela API", version="0.2.0", lifespan=ciclo_vida)
 app.include_router(inventario_router)
 app.include_router(politicas_router)
+app.include_router(soporte_router)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=os.environ.get("CORS_ORIGINS", "http://localhost:3000").split(","),
@@ -137,7 +141,7 @@ def simular_pricing(solicitud: SolicitudPricing):
 
 
 def _barrer_todo(snapshot):
-    return [*barrer(almacen, snapshot), *vigia_descuentos.barrer(almacen, snapshot)]
+    return [*barrer(almacen, snapshot), *vigia_descuentos.barrer(almacen, snapshot), *vigia_mora.barrer(almacen, snapshot)]
 
 
 @app.get('/descuentos/control', response_model=ControlSemanal, responses=RESPUESTAS_ERROR)
@@ -216,7 +220,7 @@ def listar_alertas(
     alertas.sort(key=lambda a: a.impacto.monto_cop or 0, reverse=True)
     exposiciones = {}
     for a in alertas:
-        if not a.cerrada_por_recompra:
+        if a.estado_episodio in ('activo','en_observacion') and not a.cerrada_por_recompra:
             clave = a.impacto.exposicion_id or a.alert_id
             exposiciones[clave] = max(exposiciones.get(clave, 0), a.impacto.monto_cop or 0)
     return ListaAlertas(total_en_riesgo_cop=sum(exposiciones.values()), alertas=alertas)
@@ -227,12 +231,13 @@ def listar_alertas(
 def detalle_alerta(alert_id: str) -> DetalleAlerta:
     alerta = _alerta_o_404(alert_id)
     paquete = almacen.paquetes.get(alert_id)
-    ids = set(alerta.evidence_refs) | set(alerta.impacto.query_ids) | {m.query_id for m in alerta.metricas}
+    ids = set(alerta.evidence_refs) | set(alerta.impacto.query_ids) | {m.query_id for m in alerta.metricas} | set(alerta.cierre_query_ids)
     if paquete:
         ids |= {a.query_id for a in paquete.afirmaciones} | set(paquete.causa.query_ids)
         ids |= {q for alt in paquete.alternativas for q in alt.impacto_esperado.query_ids}
     consultas = [almacen.consultas[q] for q in sorted(ids) if q in almacen.consultas]
-    return DetalleAlerta(alerta=alerta, paquete=paquete, consultas=consultas)
+    ejecuciones=[v for v in almacen.sandbox.values() if v.get('alert_id')==alert_id or v['clave'].startswith(alert_id+':')]
+    return DetalleAlerta(alerta=alerta, paquete=paquete, consultas=consultas, ejecuciones=ejecuciones)
 
 
 @app.post("/alertas/{alert_id}/analizar", status_code=202, response_model=Alerta, responses=RESPUESTAS_ERROR)
@@ -243,16 +248,36 @@ def analizar(alert_id: str, tareas: BackgroundTasks) -> Alerta:
         raise HTTPException(503, ("sin_credenciales", "Falta ANTHROPIC_API_KEY o DATABASE_URL en el entorno de la API"))
     if not orquestador.soporta(alerta):
         raise HTTPException(409, ("tipo_no_soportado", f"Todavía no hay agentes para alertas de tipo {alerta.tipo}"))
-    if alerta.estado == EstadoAlerta.propuesta and alerta.tipo == 'cliente_en_fuga':
-        almacen.cambiar_estado(alert_id, EstadoAlerta.error, 'reanalisis_solicitado')
-    if alerta.estado not in (EstadoAlerta.nueva, EstadoAlerta.error):
+    if alerta.estado not in (EstadoAlerta.nueva, EstadoAlerta.error, EstadoAlerta.propuesta, EstadoAlerta.evidencia_insuficiente):
         raise HTTPException(409, ("transicion_invalida", f"No se puede analizar una alerta en estado {alerta.estado}"))
-    if alerta.tipo == 'cliente_en_fuga' and fuente:
+    if alerta.estado_episodio not in ('activo','en_observacion'):
+        raise HTTPException(409, ('episodio_cerrado', 'El episodio está cerrado'))
+    if alerta.data_version and fuente:
         snapshot = fuente(almacen.fecha_simulada)
         if alerta.cerrada_por_recompra:
             raise HTTPException(409, ('episodio_cerrado', 'El cliente ya recompró'))
         alerta.fecha_simulada = almacen.fecha_simulada
         alerta.data_version = snapshot.version
+        if alerta.tipo in ('cliente_en_fuga','mora_creciente'):
+            from vigia.clientes import detectar as detectar_churn
+            detectar = detectar_churn if alerta.tipo=='cliente_en_fuga' else vigia_mora.detectar
+            actual=next((a for a in detectar(snapshot) if a.entidad.entidad_id==alerta.entidad.entidad_id),None)
+            if actual:
+                for campo in ('titulo','metricas','impacto','evidence_refs','confianza','detector'):
+                    setattr(alerta,campo,getattr(actual,campo))
+            if alerta.tipo=='cliente_en_fuga':
+                from vigia.clientes import CONSULTAS_CHURN
+                qs=[snapshot.consulta(n,alerta.entidad.entidad_id) for n in CONSULTAS_CHURN]
+            else:
+                from datos.mora import consultas as consultas_mora
+                qs=consultas_mora(snapshot,alerta)
+            if actual is None:
+                alerta.estado_episodio='en_observacion'
+                alerta.titulo=f'{alerta.entidad.entidad_id}: revisar desaparición de las señales'
+                alerta.metricas=[]
+                alerta.impacto.monto_cop=None
+            alerta.evidence_refs=[q.query_id for q in qs]
+            for q in qs: almacen.consultas[q.query_id]=q
     almacen.cambiar_estado(alert_id, EstadoAlerta.en_analisis, "orquestador")
     programar('analizar', alert_id, tareas)
     return alerta
@@ -267,14 +292,14 @@ def decidir(alert_id: str, decision: DecisionHumana, tareas: BackgroundTasks) ->
         raise HTTPException(409, ("accion_no_permitida", f"La acción {decision.accion_id} no está entre las alternativas"))
     reanudar = orquestador is not None and orquestador.en_pausa(alert_id)
     alerta = almacen.alertas[alert_id]
-    if alerta.tipo == 'cliente_en_fuga' and decision.decision != 'rechazar' and not reanudar:
+    if alerta.data_version and decision.decision != 'rechazar' and not reanudar:
         raise HTTPException(409, ('sin_pausa', 'El análisis debe terminar antes de decidir'))
     if reanudar:
         try:
             orquestador.validar_decision(alert_id, decision)
         except AccionNoPermitida as exc:
             raise HTTPException(409, ("accion_no_permitida", str(exc))) from exc
-    if decision.decision == 'editar' and alerta.tipo == 'cliente_en_fuga':
+    if decision.decision == 'editar':
         alternativa = next(a for a in paquete.alternativas if a.accion_id == decision.accion_id)
         alternativa.parametros = decision.parametros
         paquete.version_paquete += 1
@@ -332,3 +357,92 @@ def obtener_seguimiento(alert_id: str):
     alerta = _alerta_o_404(alert_id)
     observados = resultados(almacen, alert_id, fuente(almacen.fecha_simulada)) if fuente and alerta.tipo == 'cliente_en_fuga' else []
     return Seguimientos(registros=almacen.seguimientos.get(alert_id, []), resultados=observados)
+
+
+@app.post('/alertas/{alert_id}/cierre', response_model=Alerta)
+@atomico
+def cerrar_episodio(alert_id: str, entrada: CierreEpisodio):
+    alerta=_alerta_o_404(alert_id)
+    if alerta.tipo not in ('cliente_en_fuga','mora_creciente'):
+        raise HTTPException(409,('dominio_incorrecto','El cierre requiere un episodio de cliente'))
+    if alerta.estado in ('en_analisis','aprobada'):
+        raise HTTPException(409,('trabajo_activo','Espere a que termine el trabajo antes de cerrar'))
+    permitidos={'gerencia','comercial'} if alerta.tipo=='cliente_en_fuga' else {'gerencia','cartera'}
+    if entrada.rol not in permitidos:
+        raise HTTPException(403,('rol_no_permitido','El rol no corresponde al escenario'))
+    for ident in entrada.query_ids:
+        q=almacen.consultas.get(ident)
+        if q is None or q.fecha_corte!=almacen.fecha_simulada or q.parametros.get('cliente_id')!=alerta.entidad.entidad_id:
+            raise HTTPException(422,('evidencia_invalida','El cierre necesita evidencia actual del cliente'))
+    if alerta.estado_episodio=='cerrado':
+        return alerta
+    alerta.estado_episodio='cerrado'; alerta.cierre_fecha=almacen.fecha_simulada
+    alerta.cierre_motivo=entrada.motivo; alerta.cierre_query_ids=entrada.query_ids
+    almacen.registrar('episodio_cerrado',alert_id,entrada.model_dump(mode='json'))
+    return alerta
+
+
+@app.post('/alertas/{alert_id}/tareas/{paso_id}', response_model=dict)
+@atomico
+def actualizar_tarea(alert_id: str, paso_id: str, entrada: ActualizacionTarea):
+    alerta=_alerta_o_404(alert_id)
+    if not alerta.fecha_simulada<=entrada.fecha<=almacen.fecha_simulada:
+        raise HTTPException(422,('fecha_invalida','La fecha debe estar dentro del período observable'))
+    artefactos=[p for v in almacen.sandbox.values() if v.get('alert_id')==alert_id
+                for p in v['artefactos']]
+    tarea=next((p for p in artefactos if p.get('paso_id')==paso_id),None)
+    if tarea is None:
+        raise HTTPException(404,('tarea_no_encontrada','No existe una tarea aprobada con ese identificador'))
+    responsable=tarea['responsable'].lower()
+    if entrada.rol!='gerencia' and entrada.rol not in responsable:
+        raise HTTPException(403,('rol_no_permitido','Solo el responsable o el CFO simulado puede registrar la tarea'))
+    if tarea['estado']=='realizada':
+        return tarea
+    for dependencia in tarea.get('depende_de',[]):
+        anterior=next((p for p in artefactos if p.get('paso_id')==dependencia),None)
+        if not anterior or anterior['estado']!='realizada' or anterior.get('fecha_realizacion','')>str(entrada.fecha):
+            raise HTTPException(409,('dependencia_pendiente','Complete los pasos previos en orden cronológico'))
+    tarea.update(estado=entrada.estado,fecha_realizacion=str(entrada.fecha),resultado=entrada.nota,usuario=entrada.usuario)
+    almacen.registrar('tarea_actualizada',alert_id,{'paso_id':paso_id,**entrada.model_dump(mode='json')})
+    if entrada.estado=='realizada' and tarea['tipo']=='borrador_contacto':
+        seguimiento=Seguimiento(fecha=entrada.fecha,tipo='contacto',nota=entrada.nota,usuario=entrada.usuario,
+            seguimiento_id=uuid.uuid4().hex,alert_id=alert_id,registrado_en=datetime.now(timezone.utc))
+        almacen.seguimientos.setdefault(alert_id,[]).append(seguimiento)
+    return tarea
+
+
+@app.post('/alertas/{alert_id}/oferta', response_model=DetalleAlerta)
+@atomico
+def preparar_oferta(alert_id: str, solicitud: SolicitudOferta):
+    from agentes.ofertas import simular
+    from contratos.paquete import PasoAccion
+    alerta=_alerta_o_404(alert_id); paquete=almacen.paquetes.get(alert_id)
+    if alerta.tipo!='cliente_en_fuga' or alerta.estado!='propuesta' or not paquete or fuente is None:
+        raise HTTPException(409,('sin_propuesta','Se requiere una propuesta comercial con fuente disponible'))
+    if solicitud.version_paquete!=paquete.version_paquete or paquete.fecha_corte!=almacen.fecha_simulada or alerta.estado_episodio not in ('activo','en_observacion'):
+        raise HTTPException(409,('contexto_obsoleto','Actualice el análisis y la versión antes de simular'))
+    alternativa=next((a for a in paquete.alternativas if a.accion_id==solicitud.accion_id),None)
+    if not alternativa or not alternativa.pasos:
+        raise HTTPException(422,('plan_invalido','Seleccione un plan comercial con pasos'))
+    snapshot=fuente(almacen.fecha_simulada)
+    if snapshot.version!=paquete.data_version:
+        raise HTTPException(409,('contexto_obsoleto','Los datos cambiaron; vuelva a analizar'))
+    try:
+        q, oferta=simular(snapshot,alerta.entidad.entidad_id,solicitud)
+    except ValueError as exc:
+        raise HTTPException(422,('oferta_no_permitida',str(exc))) from exc
+    almacen.consultas[q.query_id]=q
+    alternativa.pasos=[p for p in alternativa.pasos if p.tipo!='oferta_borrador']
+    alternativa.pasos.append(PasoAccion(paso_id=f'{alternativa.accion_id}-oferta',tipo='oferta_borrador',
+        descripcion='Revisar la oferta calculada antes de comunicarla; no garantiza recuperación.',
+        responsable='Comercial',depende_de=[alternativa.pasos[-1].paso_id]))
+    alternativa.parametros={**alternativa.parametros,'oferta':oferta}
+    alternativa.impacto_esperado.query_ids=list(dict.fromkeys([*alternativa.impacto_esperado.query_ids,q.query_id]))
+    alternativa.consecuencias={'margen':'Margen de la oferta calculado en el anexo; beneficio de retención desconocido.',
+        'caja':'Contado' if solicitud.contado else 'Incrementa exposición de crédito si se formaliza.',
+        'clientes':'Un incentivo puede subsidiar compras existentes; no se estima conversión.',
+        'operacion':'Stock observado, sin reserva ni compromiso de entrega.'}
+    paquete.version_paquete+=1
+    almacen.registrar('oferta_simulada',alert_id,{'version_paquete':paquete.version_paquete,
+        'solicitud':solicitud.model_dump(mode='json'),'query_id':q.query_id})
+    return detalle_alerta(alert_id)

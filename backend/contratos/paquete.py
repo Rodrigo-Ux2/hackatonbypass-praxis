@@ -22,6 +22,16 @@ class Afirmacion(BaseModel):
     texto: str
     valores: list[float] = Field(description="Cifras citadas en el texto, verificadas contra la consulta")
     query_id: str
+    referencias: list['ReferenciaMetrica'] = []
+
+
+class ReferenciaMetrica(BaseModel):
+    columna: str
+    fila: int = Field(ge=0)
+    valor: float
+    unidad: str
+    entidad: str
+    fecha_corte: date
 
 
 class PoliticaAplicable(BaseModel):
@@ -63,6 +73,8 @@ class Alternativa(BaseModel):
     pasos: list[PasoAccion] = []
     roles_permitidos: list[str] = []
     restricciones: list[str] = []
+    componentes: list[str] = []
+    consecuencias: dict[str, str] = {}
 
 
 class ProveedorDecisor(StrEnum):

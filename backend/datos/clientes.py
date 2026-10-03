@@ -16,7 +16,7 @@ from pathlib import Path
 from agentes.consultas import conectar
 from contratos.consulta import ConsultaRegistrada
 
-VERSION = "cliente-metricas-2"
+VERSION = "cliente-metricas-3"
 POLITICA_DESDE = date(2026, 1, 1)
 LIMITACION = "Cancelación, cupo y clase ABC son la foto final del kit; no hay versiones históricas de esos atributos."
 BODEGAS = {"Medellín": "BOD-MDE", "Pereira": "BOD-MDE", "Barranquilla": "BOD-MDE",
@@ -71,18 +71,22 @@ class Snapshot:
 
     def actividad(self, cid):
         pedidos = self.por_cliente[cid]
-        dias = sorted({fecha(r['fecha']) for r in pedidos})
+        fechas = sorted(fecha(r['fecha']) for r in pedidos)
+        dias = sorted(set(fechas))
         intervalos = [(b-a).days for a,b in zip(dias,dias[1:])]
-        media = statistics.mean(intervalos) if intervalos else None
-        cv = statistics.stdev(intervalos)/media if len(intervalos)>1 and media else None
+        # Regla oficial: intervalos entre pedidos, incluidos pedidos del mismo día.
+        media = (fechas[-1]-fechas[0]).days/(len(fechas)-1) if len(fechas)>1 else None
+        media_dias = statistics.mean(intervalos) if intervalos else None
+        cv = statistics.stdev(intervalos)/media_dias if len(intervalos)>1 and media_dias else None
         ultima = dias[-1] if dias else None
         r = {"cliente_id": cid, "pedidos": len(pedidos), "dias_compra": len(dias),
              "ultima_compra": ultima, "intervalo_prom_dias": round(media,4) if media else None,
              "intervalo_mediano_dias": statistics.median(intervalos) if intervalos else None,
              "cv": round(cv,4) if cv is not None else None,
              "dias_sin_comprar": (self.corte-ultima).days if ultima else None,
-             "veces_intervalo": round((self.corte-ultima).days/media,4) if media else None,
-             "historial_suficiente": len(dias)>=10, "limitacion": LIMITACION}
+              "veces_intervalo": (self.corte-ultima).days/media if media else None,
+              "intervalo_dias_distintos": media_dias,
+              "historial_suficiente": len(pedidos)>=10 and bool(media), "limitacion": LIMITACION}
         for n in (30,60,90):
             seleccion = [x for x in self.lineas_cliente[cid] if fecha(x['fecha'])>self.corte-timedelta(days=n)]
             r[f'pedidos_{n}d'] = len({x['pedido_id'] for x in seleccion})

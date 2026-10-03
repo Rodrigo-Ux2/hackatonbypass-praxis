@@ -9,7 +9,7 @@ from contratos.consulta import ConsultaRegistrada
 from contratos.paquete import Alternativa
 from plataforma.almacen import Almacen
 
-INMUTABLES = ("cliente_id", "vendedor_id")
+INMUTABLES = ("cliente_id", "vendedor_id", "oferta")
 
 
 class AccionNoPermitida(Exception):
@@ -24,6 +24,13 @@ def validar(alternativa: Alternativa, parametros: dict[str, Any]) -> None:
         if clave in alternativa.parametros and parametros.get(clave) != alternativa.parametros[clave]:
             raise AccionNoPermitida(f"No se puede cambiar {clave} de la acción propuesta")
     if alternativa.pasos:
+        vistos=set()
+        for paso in alternativa.pasos:
+            if paso.paso_id in vistos or any(d not in vistos for d in paso.depende_de):
+                raise AccionNoPermitida('Dependencias inválidas o pasos duplicados')
+            if paso.tipo not in ('borrador_contacto','tarea','condicion_comercial','oferta_borrador'):
+                raise AccionNoPermitida('Tipo de paso no permitido')
+            vistos.add(paso.paso_id)
         if set(parametros) != set(alternativa.parametros):
             raise AccionNoPermitida('Faltan parámetros de la acción')
         if not isinstance(parametros.get('nota'),str) or len(parametros['nota'])>1000:
@@ -44,7 +51,8 @@ def _artefactos(alerta: Alerta, alternativa: Alternativa, parametros: dict[str, 
     if alternativa.pasos:
         return [{'paso_id':p.paso_id,'tipo':p.tipo,'responsable':p.responsable,
                  'descripcion':p.descripcion,'depende_de':p.depende_de,'estado':'borrador',
-                 'nota':parametros['nota'],
+                  'nota':parametros['nota'],
+                  **({'oferta':parametros['oferta']} if p.tipo=='oferta_borrador' and 'oferta' in parametros else {}),
                  'vence':(alerta.fecha_simulada+timedelta(days=parametros['plazo_dias'])).isoformat()}
                 for p in alternativa.pasos]
     tarea = {"tipo": "tarea", "responsable": alternativa.responsable, "descripcion": alternativa.descripcion,
@@ -70,7 +78,9 @@ def ejecutar(almacen: Almacen, alerta: Alerta, alternativa: Alternativa, paramet
         clave=f'{clave}:v{paquete.version_paquete}'
     if clave in almacen.sandbox:  # idempotente por alerta y acción
         return almacen.sandbox[clave]
-    resultado = {"clave": clave, "accion_id": alternativa.accion_id,
+    resultado = {"clave": clave, "accion_id": alternativa.accion_id, 'alert_id':alerta.alert_id,
+                 'fecha_simulada':str(almacen.fecha_simulada),
+                 'version_paquete':almacen.paquetes[alerta.alert_id].version_paquete if alerta.alert_id in almacen.paquetes else None,
                  "artefactos": _artefactos(alerta, alternativa, parametros, consultas),
                  "ejecutado_en": datetime.now(timezone.utc).isoformat()}
     almacen.sandbox[clave] = resultado

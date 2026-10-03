@@ -112,7 +112,11 @@ class Almacen:
                 self._local.conexion=None
 
     def encolar(self,tipo,alert_id,datos=None):
-        clave=f"{tipo}:{alert_id}:{len(self.decisiones)}"
+        existente=next((t for t in self.trabajos.values() if t['tipo']==tipo and t['alert_id']==alert_id
+                        and t['estado'] in ('pendiente','ejecutando')),None)
+        if existente:
+            return existente['id']
+        clave=f"{tipo}:{alert_id}:{uuid.uuid4().hex}"
         self.trabajos.setdefault(clave,{'id':clave,'tipo':tipo,'alert_id':alert_id,'datos':datos or {},
             'estado':'pendiente','intentos':0,'lease_hasta':None})
         return clave

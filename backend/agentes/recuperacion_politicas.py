@@ -12,7 +12,8 @@ def recuperar(alerta, politicas):
         return politicas, None
     if modo != 'pgvector':
         raise FalloAgente('configuracion_politicas_invalida', 'POLITICAS_BUSQUEDA debe ser catalogo o pgvector')
-    modulo = {'mora_creciente': 'mora', 'cliente_en_fuga': 'churn'}[alerta.tipo]
+    modulo = {'mora_creciente': 'mora', 'cliente_en_fuga': 'churn',
+              'descuento_fuera_politica': 'descuentos'}[alerta.tipo]
     try:
         resultado = buscar_configurado(modulo=modulo, corte=alerta.fecha_simulada,
                                        consulta=alerta.titulo[:2000], limite=8)

@@ -21,7 +21,9 @@ class Seguimiento(SeguimientoEntrada):
 class ResultadoHorizonte(BaseModel):
     horizonte_dias: int
     fecha_horizonte: date
-    estado: Literal["pendiente", "observado"]
+    estado: Literal["pendiente", "observado", "no_observable"]
+    inicio: date | None = None
+    origen: str = 'intervencion_registrada'
     recompro: bool | None = None
     dias_hasta_recompra: int | None = None
     ventas_cop: int | None = None
@@ -33,3 +35,18 @@ class ResultadoHorizonte(BaseModel):
 class Seguimientos(BaseModel):
     registros: list[Seguimiento] = []
     resultados: list[ResultadoHorizonte] = []
+
+
+class CierreEpisodio(BaseModel):
+    motivo: str = Field(min_length=10,max_length=2000)
+    query_ids: list[str] = Field(min_length=1)
+    usuario: str = Field(min_length=1,max_length=100)
+    rol: Literal['gerencia','comercial','cartera']
+
+
+class ActualizacionTarea(BaseModel):
+    estado: Literal['realizada','fallida']
+    fecha: date
+    nota: str = Field(min_length=10,max_length=2000)
+    usuario: str = Field(min_length=1,max_length=100)
+    rol: Literal['gerencia','comercial','cartera','compras']
