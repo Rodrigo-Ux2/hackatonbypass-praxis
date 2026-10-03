@@ -40,10 +40,25 @@ def alternativas_retencion(consultas):
             pasos=[PasoAccion(paso_id=f'{ident}-{i}',tipo=tipo,descripcion=texto,responsable=responsable,
                      depende_de=[f'{ident}-{i-1}'] if i>0 else [])
                    for i,(tipo,texto,responsable) in enumerate(pasos)])
-    resultado=[alternativa('contacto_diagnostico','Contactar al cliente y verificar el motivo de la interrupción.',
-        [('borrador_contacto','Solicitar al vendedor confirmar necesidades y motivo de la inactividad.','Comercial'),
-         ('tarea','Registrar respuesta y programar seguimiento comercial.','Comercial')],
-        ['No promete crédito, descuentos ni disponibilidad.'],['La causa de la inactividad todavía no está confirmada.'])]
+    resultado=[alternativa('contacto_diagnostico','Contactar al cliente y verificar el motivo del cambio comercial.',
+        [('borrador_contacto','Confirmar necesidades, calendario y posible cambio de canal o vendedor.','Comercial'),
+         ('tarea','Registrar motivo o evidencia faltante y seguir recompra, ventas y margen; '
+          'si la causa sigue desconocida, investigar si el patrón persiste o se extiende.','Comercial')],
+        ['No promete crédito, descuentos ni disponibilidad.'],
+        ['La causa todavía no está confirmada; el contacto consume capacidad y puede ser innecesario si es calendario.',
+         'Si el deterioro persiste podrían caer ventas y margen; no se estima pérdida ni recuperación causal.'])]
+    grupos=filas(por_tipo['cohortes_churn']) if 'cohortes_churn' in por_tipo else []
+    coincidentes=[g for g in grupos if cid in g['clientes_afectados'].split(', ')]
+    if coincidentes:
+        dimensiones=', '.join(sorted({g['dimension']+': '+g['valor'] for g in coincidentes}))
+        resultado.append(alternativa('investigacion_patron','Investigar coincidencias colectivas con causa desconocida.',
+            [('tarea',f'Revisar cohortes compartidas ({dimensiones}), cronología y clientes afectados y no afectados.','Comercial'),
+             ('tarea','Contrastar suministro, precios, calendario y atención; registrar evidencia faltante y '
+              'programar revisión del patrón antes de atribuir una causa.','Comercial')],
+            ['No atribuye responsabilidad a vendedor/proveedor ni autoriza descuentos o cambios de crédito.',
+             'No sumar la exposición de cohortes superpuestas.'],
+            ['Una coincidencia puede ser variación común; culpar sin evidencia puede inducir medidas perjudiciales.',
+             'Si existe un problema compartido podría extenderse; investigarlo requiere tiempo comercial.']))
     if cartera and (cartera['max_dias_vencido']>15 or cartera['supera_cupo']):
         resultado.append(alternativa('coordinacion_cartera','Coordinar el contacto comercial con el responsable de Cartera.',
             [('tarea','Consultar el expediente independiente de cartera y sus restricciones vigentes.','Cartera'),

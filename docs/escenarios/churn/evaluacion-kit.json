@@ -1,0 +1,130 @@
+{
+  "corte": "2026-09-30",
+  "formula_version": "cliente-metricas-2",
+  "data_version": "92411b3244fd02941a12e7c5e18f9d67f00d61c993b8231dfb257b04b8bfb7b1",
+  "clientes": 500,
+  "pedidos_al_corte": 20013,
+  "alertas": 35,
+  "detectores": {
+    "cadencia_cliente": 27,
+    "deterioro_cliente": 8
+  },
+  "bandeja": [
+    "C0061"
+  ],
+  "digest": 34,
+  "senales_en_clientes": {
+    "actividad_residual": 1,
+    "ticket_gradual": 3,
+    "caida_ventas": 5,
+    "caida_frecuencia": 2
+  },
+  "nuevas_revisiones": [
+    {
+      "cliente_id": "C0153",
+      "historial_comparable": true,
+      "senales": "ticket_gradual",
+      "numero_senales": 1,
+      "ventas_base_28d_cop": 5040766,
+      "ventas_recientes_cop": 3584196,
+      "razon_ventas": 0.711,
+      "razon_pedidos": 1.0909,
+      "continuidad_comercial": false,
+      "causa": "desconocida",
+      "limitaciones": "Umbrales exploratorios no calibrados. Un ciclo anual no confirma estacionalidad. Segmento, ciudad, proveedor y cancelaciones son atributos sin versiones históricas. No hay motivos de baja, CRM ni resultados causales de intervenciones."
+    },
+    {
+      "cliente_id": "C0318",
+      "historial_comparable": true,
+      "senales": "caida_ventas, caida_frecuencia",
+      "numero_senales": 2,
+      "ventas_base_28d_cop": 5679750,
+      "ventas_recientes_cop": 1722727,
+      "razon_ventas": 0.3033,
+      "razon_pedidos": 0.4286,
+      "continuidad_comercial": false,
+      "causa": "desconocida",
+      "limitaciones": "Umbrales exploratorios no calibrados. Un ciclo anual no confirma estacionalidad. Segmento, ciudad, proveedor y cancelaciones son atributos sin versiones históricas. No hay motivos de baja, CRM ni resultados causales de intervenciones."
+    },
+    {
+      "cliente_id": "C0324",
+      "historial_comparable": true,
+      "senales": "caida_ventas",
+      "numero_senales": 1,
+      "ventas_base_28d_cop": 23542529,
+      "ventas_recientes_cop": 13599604,
+      "razon_ventas": 0.5777,
+      "razon_pedidos": 0.875,
+      "continuidad_comercial": false,
+      "causa": "desconocida",
+      "limitaciones": "Umbrales exploratorios no calibrados. Un ciclo anual no confirma estacionalidad. Segmento, ciudad, proveedor y cancelaciones son atributos sin versiones históricas. No hay motivos de baja, CRM ni resultados causales de intervenciones."
+    },
+    {
+      "cliente_id": "C0382",
+      "historial_comparable": true,
+      "senales": "caida_ventas, caida_frecuencia",
+      "numero_senales": 2,
+      "ventas_base_28d_cop": 13667060,
+      "ventas_recientes_cop": 7823976,
+      "razon_ventas": 0.5725,
+      "razon_pedidos": 0.3636,
+      "continuidad_comercial": false,
+      "causa": "desconocida",
+      "limitaciones": "Umbrales exploratorios no calibrados. Un ciclo anual no confirma estacionalidad. Segmento, ciudad, proveedor y cancelaciones son atributos sin versiones históricas. No hay motivos de baja, CRM ni resultados causales de intervenciones."
+    },
+    {
+      "cliente_id": "C0425",
+      "historial_comparable": true,
+      "senales": "ticket_gradual",
+      "numero_senales": 1,
+      "ventas_base_28d_cop": 13905311,
+      "ventas_recientes_cop": 9740297,
+      "razon_ventas": 0.7005,
+      "razon_pedidos": 1.0667,
+      "continuidad_comercial": false,
+      "causa": "desconocida",
+      "limitaciones": "Umbrales exploratorios no calibrados. Un ciclo anual no confirma estacionalidad. Segmento, ciudad, proveedor y cancelaciones son atributos sin versiones históricas. No hay motivos de baja, CRM ni resultados causales de intervenciones."
+    },
+    {
+      "cliente_id": "C0459",
+      "historial_comparable": true,
+      "senales": "caida_ventas",
+      "numero_senales": 1,
+      "ventas_base_28d_cop": 12072846,
+      "ventas_recientes_cop": 7753026,
+      "razon_ventas": 0.6422,
+      "razon_pedidos": 0.8,
+      "continuidad_comercial": false,
+      "causa": "desconocida",
+      "limitaciones": "Umbrales exploratorios no calibrados. Un ciclo anual no confirma estacionalidad. Segmento, ciudad, proveedor y cancelaciones son atributos sin versiones históricas. No hay motivos de baja, CRM ni resultados causales de intervenciones."
+    },
+    {
+      "cliente_id": "C0472",
+      "historial_comparable": true,
+      "senales": "caida_ventas",
+      "numero_senales": 1,
+      "ventas_base_28d_cop": 13491170,
+      "ventas_recientes_cop": 7963477,
+      "razon_ventas": 0.5903,
+      "razon_pedidos": 0.7059,
+      "continuidad_comercial": false,
+      "causa": "desconocida",
+      "limitaciones": "Umbrales exploratorios no calibrados. Un ciclo anual no confirma estacionalidad. Segmento, ciudad, proveedor y cancelaciones son atributos sin versiones históricas. No hay motivos de baja, CRM ni resultados causales de intervenciones."
+    },
+    {
+      "cliente_id": "C0485",
+      "historial_comparable": true,
+      "senales": "ticket_gradual",
+      "numero_senales": 1,
+      "ventas_base_28d_cop": 3967742,
+      "ventas_recientes_cop": 1672419,
+      "razon_ventas": 0.4215,
+      "razon_pedidos": 0.7059,
+      "continuidad_comercial": false,
+      "causa": "desconocida",
+      "limitaciones": "Umbrales exploratorios no calibrados. Un ciclo anual no confirma estacionalidad. Segmento, ciudad, proveedor y cancelaciones son atributos sin versiones históricas. No hay motivos de baja, CRM ni resultados causales de intervenciones."
+    }
+  ],
+  "cohortes_detectadas": [],
+  "interpretacion": "Resultados exploratorios sobre datos sintéticos. No son bajas confirmadas, probabilidades calibradas, precisión validada ni causas demostradas. Sin coincidencias que superen umbrales no se afirma un patrón colectivo."
+}

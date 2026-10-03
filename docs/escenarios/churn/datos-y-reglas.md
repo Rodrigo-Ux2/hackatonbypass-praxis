@@ -1,0 +1,47 @@
+# Datos y reglas de churn
+
+Esta página permite auditar la implementación. El inventario amplio de variables, consecuencias y límites está en [análisis y plan aplicado](analisis-y-plan.md). Las fórmulas vigentes están en `backend/datos/churn.py`, `backend/datos/clientes.py` y `backend/vigia/clientes.py`.
+
+## Datos al corte
+
+| Fuente del kit | Uso |
+|---|---|
+| `clientes`, `pedidos`, `pedidos_detalle` | Alta, cadencia, ventas netas, ticket, línea, SKU, canal y vendedor |
+| `productos`, `proveedores` | Proveedor y clase de producto; son atributos de catálogo sin versión histórica |
+| `facturas`, `pagos` | Saldo vencido en dos fechas, pagos parciales y restricciones de cartera |
+| `inventario_diario`, `lista_precios`, `costos_proveedor` | Contexto de disponibilidad y precios; un faltante actual no prueba causa histórica |
+| Políticas PDF | Límites de crédito, descuentos y margen; nunca autorizan excepciones automáticas |
+
+En Postgres, el agente solo lee vistas `v_*`; `infra/db/06_churn_dimensiones.sql` incorpora canal y proveedor. El adaptador CSV conserva esas dimensiones para comparar ambos modos. `Snapshot` corta pedidos, facturas, pagos y precios por fecha. La fecha del corte, la versión de la fórmula y una huella de los datos acompañan la evidencia.
+
+## Detección individual
+
+**Cadencia original.** Usa días distintos de compra para evitar intervalos cero cuando hubo varios pedidos en un día. Requiere al menos 10 días de compra y `días sin comprar / intervalo medio > 3`. CV < 0,5 identifica hábito regular para Bandeja; patrones más irregulares quedan en Digest. No se interpreta el CV como probabilidad.
+
+**Deterioro parcial.** Compara tres ventanas completas de 28 días (antigua, intermedia, reciente), con al menos cinco pedidos en cada ventana base y detalle de los pedidos. La base económica es la media de las dos primeras. Se comprueba:
+
+| Señal | Regla de exploración |
+|---|---|
+| Actividad residual | Hay compra reciente, pero venta reciente entre 0 y 25% de la base |
+| Ventas / frecuencia en descenso | Dos transiciones sucesivas, cada una ≤ 80% de la ventana anterior |
+| Ticket gradual | Dos transiciones sucesivas ≤ 85%; al menos cinco pedidos recientes |
+| Concentración de línea | Tres o más líneas en cada ventana base y una en la reciente, con cinco pedidos recientes |
+| Canasta de menor precio | Índice de composición ≤ 0,8 usando los mismos SKU y precios base, cobertura monetaria ≥ 80% de ambos lados y cinco pedidos recientes |
+
+El índice de canasta compara el precio de referencia de SKU comunes ponderado por cantidades. Se informa aparte el cambio de precio efectivamente pagado, para no confundir mezcla y descuentos; comparar cantidades de unidades distintas sigue siendo un proxy imperfecto. Cambios de canal/vendedor dominante necesitan participación de al menos 60% en ambos períodos; si ventas y pedidos totales recientes conservan al menos 80% de la base, se describen como migración interna y no disparan churn por sí solos.
+
+## Coincidencias entre clientes
+
+Las cohortes usan segmento, ciudad, canal, vendedor, línea y proveedor observados **antes** de medir el deterioro. Se comparan los mismos miembros en el corte actual y 28 días antes. El denominador incluye a quien dejó de comprar, siempre que tuviera historial evaluable en el corte anterior. Una coincidencia requiere ≥ 10 clientes evaluables, ≥ 3 afectados, tasa actual ≥ 30% y aumento ≥ 15 puntos porcentuales. Se informa también la tasa del resto.
+
+Las cohortes pueden superponerse: un cliente aparece en su segmento, ciudad, canal, vendedor, línea y proveedor. La consulta compartida conserva una sola huella por corte y no suma seis veces su exposición. Una coincidencia en una ventana de 28 días no demuestra que las bajas fueran simultáneas ni que el atributo de la cohorte sea la causa. Cuando no se conoce la causa, la acción propuesta es investigar y seguir si el patrón persiste o se extiende.
+
+## Evidencia y ciclo de vida
+
+El catálogo de consultas registradas incluye `actividad_cliente`, `exposicion_comercial`, `ventanas_churn`, `senales_churn`, `cohortes_churn`, `mezcla_y_migracion`, `precios_canasta`, `mora_previa`, `contexto_cartera`, `productos_habituales` e `historial_compras`. Los anexos del detalle muestran sus filas y parámetros. `mora_previa` recompone facturas y pagos a cada fecha para establecer precedencia temporal, sin inferir motivo.
+
+Un episodio de ausencia se cierra cuando se observa una recompra posterior a su última compra; el registro declara que no es atribuible a la acción. Un episodio de deterioro parcial se mantiene durante la revisión, porque una compra aislada no demuestra recuperación. La propuesta se vuelve obsoleta si cambia el corte o la versión de datos antes de aprobarla. El seguimiento mide observaciones a 7/30/60 días.
+
+## Validación
+
+El [replay archivado](evaluacion-kit.json) informa 35 alertas de churn en el corte final: 27 por cadencia y 8 por deterioro, de las cuales 34 están en Digest. El mismo replay encontró cero cohortes que superan los umbrales. `backend/tests/test_churn_ampliado.py` contrasta continuidad tras migración, historia insuficiente, pagos parciales, cohortes con denominador fijo, ausencia de filtración de futuro y diferencia entre precio pagado y mezcla.

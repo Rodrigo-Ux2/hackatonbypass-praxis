@@ -133,10 +133,13 @@ def test_rol_y_contexto_obsoleto_impiden_aprobar(monkeypatch,snapshot):
 
 
 def test_kit_oficial_sin_volcar_csv():
-    kit=Path(__file__).resolve().parents[2]/'Kit_Equipos-20261002T151558Z-1-001/Kit_Equipos'
+    raiz=Path(__file__).resolve().parents[2]
+    kit=next(iter(sorted(raiz.glob('Kit_Equipos-*/Kit_Equipos'))),raiz/'data/Kit_Equipos')
     if not kit.exists(): pytest.skip('Kit local no disponible')
     s=cargar_csv(kit,date(2026,9,30)); alertas=list(detectar(s))
     assert [a.entidad.entidad_id for a in alertas if a.bandeja=='bandeja']==['C0061']
     assert s.actividad('C0061')['dias_sin_comprar']==83
     assert s.cartera('C0061')['saldo_vencido_cop']==0
     assert s.exposicion('C0061')['exposicion_30d_cop']==29_469_987
+    assert all(p.get('canal') for p in s.pedidos)
+    assert all(r.get('proveedor_id') for r in s.lineas)

@@ -11,7 +11,7 @@ from contratos.alerta import Alerta
 from contratos.consulta import ConsultaRegistrada
 from contratos.paquete import Alternativa, RechazoPrevio
 
-PROMPT_VERSION = "dominios-2"
+PROMPT_VERSION = "dominios-3"
 Nivel = Literal["alta", "media", "baja"]
 
 REGLAS = """Reglas que no se negocian:
@@ -100,7 +100,10 @@ def _rechazos(rechazos: list[RechazoPrevio]) -> str:
 def _alternativas(alternativas: list[Alternativa]) -> str:
     return "\n".join(
         f"- {a.accion_id}: {a.descripcion} Impacto: {_pesos(a.impacto_esperado.monto_cop)}. "
-        f"Responsable: {a.responsable}. Permitida por: {a.permitida_por}."
+        f"Responsable: {a.responsable}. Permitida por: {a.permitida_por}. "
+        f"Restricciones: {json.dumps(a.restricciones, ensure_ascii=False)}. "
+        f"Riesgos y consecuencias: {json.dumps(a.riesgos, ensure_ascii=False)}. "
+        f"Pasos: {json.dumps([p.model_dump() for p in a.pasos], ensure_ascii=False)}."
         for a in alternativas)
 
 

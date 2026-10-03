@@ -2,23 +2,26 @@
 
 Sistema de agentes que vigila los datos de una distribuidora, detecta problemas antes de que cuesten dinero, los explica con evidencia y propone una acción que un humano aprueba. Hackatón By Paseo · On Business AI School · octubre de 2026.
 
+- Documentación e índice de escenarios: `docs/README.md`
+- Arquitectura y estado implementado: `docs/arquitectura-actual.md`
 - Plan de implementación y contratos: `docs/plan-implementacion.md`
 - Diagrama del MVP (importable en draw.io): `diagrama_mvp.mmd`
 - Contexto de producto para diseño: `PRODUCT.md`
+- Churn: `docs/escenarios/churn/README.md`; mora: `docs/escenarios/mora/README.md`.
 
 ## Qué hay en esta base
 
 | Pieza | Estado |
 |---|---|
 | `backend/contratos/` | Los tres contratos del plan (Alerta, Decision Package, API) como modelos Pydantic |
-| `backend/plataforma/` | API FastAPI con todos los endpoints del contrato sirviendo datos de ejemplo, bitácora con huellas encadenadas y eventos en vivo (SSE) |
+| `backend/plataforma/` | API FastAPI: datos de ejemplo sin fuente configurada; con fuente, reloj y barrido de churn; bitácora con huellas encadenadas, seguimiento comercial y eventos en vivo (SSE) |
 | `backend/plataforma/datos_ejemplo.json` | 7 alertas y 1 Decision Package con cifras reales del kit al 2026-09-30, generadas por `backend/herramientas/generar_datos_ejemplo.py` |
 | `backend/openapi.json` | Esquema exportado del que el frontend genera sus tipos |
-| `frontend/` | Next.js 16: Bandeja, Detalle con anexos y Dictamen (aprobar/rechazar con sello), Bitácora |
-| `backend/agentes/` | Orquestador LangGraph para mora creciente: evidencia con consultas con nombre, Analista y Estratega con Claude, verificador de cifras, decisor de respaldo, pausa para aprobación y Ejecutor sandbox |
+| `frontend/` | Next.js 16: Bandeja, Detalle con anexos, Dictamen, seguimiento comercial y Bitácora |
+| `backend/agentes/` | Orquestador LangGraph para mora y churn: evidencia con consultas con nombre, Analista y Estratega con Claude, verificador de cifras, decisor de respaldo, pausa para aprobación y Ejecutor sandbox |
 | `infra/db/` | Carga automática del kit en Postgres + pgvector y rol `centinela_ro` de solo lectura sobre las vistas `v_*` |
 
-Todavía no existen (cada responsable los crea en su rama): Vigía, agentes para los demás escenarios (guía en `docs/guia-agregar-escenario.md`), Chat, Configuración, reloj sobre la base de datos.
+El Vigía implementado cubre churn. Falta detector automático de mora, agentes para los demás escenarios (guía en `docs/guia-agregar-escenario.md`), Chat y Configuración. La simulación ya tiene reloj y barrido de churn.
 
 ## Puesta en marcha
 
@@ -68,3 +71,5 @@ Commits en inglés. Secretos solo en `.env`.
 - Las trampas conocidas del kit (fuga de datos futuros con el reloj, estados que son foto del último día) están en la sección 5 del plan.
 - Si la base ya existía antes de las vistas para agentes, aplíquelas una vez: `docker compose exec -T db psql -U centinela -d centinela < infra/db/02_vistas_agentes.sql`.
 - Recorrido real de los agentes (gasta tokens): `cd backend && uv run --env-file ../.env python herramientas/probar_analisis.py A-0001`.
+- Churn incluye deterioro parcial en Digest, migración y coincidencias por cohortes. Para bases existentes aplique `infra/db/06_churn_dimensiones.sql` con el rol de migración (Compose lo hace en `migraciones`).
+- Replay sin LLM: desde `backend`, `uv run python -m herramientas.evaluar_churn --kit ../data/Kit_Equipos --corte 2026-09-30`. Adapte `--kit` al directorio local del kit.

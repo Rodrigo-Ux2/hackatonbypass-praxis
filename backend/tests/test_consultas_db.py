@@ -5,6 +5,7 @@ import psycopg
 import pytest
 
 from agentes.consultas import conectar, consultas_mora
+from datos.clientes import cargar_postgres
 
 URL = os.environ.get("DATABASE_URL")
 
@@ -52,3 +53,11 @@ def test_consulta_registrada_trae_huella_y_parametros():
     assert len(consulta.sql_hash) == 16
     assert consulta.parametros == {"cliente_id": "C0496", "corte": "2026-09-30"}
     assert consulta.fecha_corte == date(2026, 9, 30)
+
+
+def test_dimensiones_churn_desde_vistas_solo_lectura():
+    s = cargar_postgres(URL, date(2026,9,30))
+    assert all(p.get('canal') for p in s.pedidos)
+    assert all(r.get('proveedor_id') and r.get('canal') and r.get('vendedor_id') for r in s.lineas)
+    assert s.consulta('senales_churn','C0061').fecha_corte == s.corte
+    assert s.consulta('cohortes_churn','C0061').nombre == 'cohortes_churn'

@@ -27,8 +27,14 @@ class Escenario:
 ESCENARIOS: dict[TipoAlerta, Escenario] = {
     TipoAlerta.cliente_en_fuga: Escenario(
         tipo=TipoAlerta.cliente_en_fuga,
-        contexto=("Caso comercial independiente: interrupción de recompra, no abandono confirmado. "
+        contexto=("Caso comercial independiente: interrupción o deterioro parcial, no abandono confirmado. "
                   "La mora tiene su propio expediente. Investiga relaciones sin asumir causalidad. "
+                  "Distingue actividad residual, ticket, frecuencia, mezcla y migración interna; "
+                  "un cambio de canal o vendedor con continuidad total no demuestra fuga. "
+                  "No confirmes estacionalidad anual con un solo ciclo. Cohortes compartidas no prueban "
+                  "responsabilidad del vendedor/proveedor ni bajas simultáneas. Explica consecuencias posibles "
+                  "del hecho y de cada sugerencia, supuestos y evidencia faltante. Si la causa no se encuentra, "
+                  "indica investigar y seguir si el patrón persiste o se extiende; no inventes una explicación. "
                   "No hay CRM, motivo de salida ni evidencia causal: etiqueta la causa como hipótesis o desconocida. "
                   "Una aprobación no demuestra éxito; una exposición no es recuperación garantizada."),
         politicas=(*FIN_POL_004, *COM_POL_002, *OPE_POL_007),

@@ -3,6 +3,34 @@ import hashlib
 from datetime import datetime, timezone
 
 from contratos.alerta import Alerta, CambioEstado, Confianza, Detector, Entidad, Impacto, Metrica
+from datos.churn import ETIQUETAS, senales
+
+CONSULTAS_CHURN=('actividad_cliente','exposicion_comercial','ventanas_churn','senales_churn','cohortes_churn')
+
+
+def _deterioro(snapshot,cid,ahora):
+    s=senales(snapshot,cid)
+    if not s['numero_senales']:
+        return None
+    q=snapshot.consulta('senales_churn',cid); exposicion=snapshot.consulta('exposicion_comercial',cid)
+    e=snapshot.exposicion(cid); episodio=f'cliente_deterioro:{cid}:{snapshot.corte}'
+    ident=hashlib.sha256(episodio.encode()).hexdigest()[:12]
+    descripcion=', '.join(ETIQUETAS[codigo] for codigo in s['senales'].split(', '))
+    return Alerta(alert_id=f'F-{ident}',tipo='cliente_en_fuga',entidad=Entidad(
+        tipo_entidad='cliente',entidad_id=cid,etiqueta=f'Cliente {cid}'),clave_causa=episodio,episodio=episodio,
+        titulo=f"{cid}: revisar {descripcion}",
+        severidad='baja',bandeja='digest',
+        impacto=Impacto(monto_cop=e['exposicion_30d_cop'],tipo_impacto='en_riesgo',
+            formula_id='ventas_90d_activas_por_30_sobre_90',query_ids=[exposicion.query_id],horizonte_dias=30,
+            supuestos=[e['supuesto'],'Es volumen de referencia, no monto perdido por la caída parcial.'],
+            exposicion_id=f'ventas:{cid}:30d'),
+        confianza=Confianza(nivel='baja',naturaleza='regla_exploratoria',
+            motivo='Deterioro observable con causa desconocida; umbrales pendientes de calibración.'),
+        metricas=[Metrica(nombre='numero_senales',valor=s['numero_senales'],unidad='señales',query_id=q.query_id)],
+        evidence_refs=[snapshot.consulta(n,cid).query_id for n in CONSULTAS_CHURN],
+        detector=Detector(detector_id='deterioro_cliente',detector_version='2.0'),
+        fecha_simulada=snapshot.corte,estado='nueva',historial_estados=[CambioEstado(estado='nueva',actor='vigia',en=ahora)],
+        creada_en=ahora,data_version=snapshot.version)
 
 
 def detectar(snapshot):
@@ -10,6 +38,8 @@ def detectar(snapshot):
     for cid in sorted(snapshot.clientes):
         a=snapshot.actividad(cid)
         if not a['historial_suficiente'] or a['veces_intervalo'] is None or a['veces_intervalo']<=3:
+            if parcial:=_deterioro(snapshot,cid,ahora):
+                yield parcial
             continue
         regular=a['cv'] is not None and a['cv']<.5
         q=snapshot.consulta('actividad_cliente',cid); impacto=snapshot.consulta('exposicion_comercial',cid)
@@ -29,7 +59,8 @@ def detectar(snapshot):
             metricas=[Metrica(nombre=k,valor=a[k],unidad=u,umbral=t,query_id=q.query_id)
                       for k,u,t in [('dias_sin_comprar','días',None),('intervalo_prom_dias','días',None),
                                     ('cv','coeficiente','< 0,5 para bandeja'),('veces_intervalo','veces','> 3')]],
-            evidence_refs=[q.query_id,impacto.query_id],detector=Detector(detector_id='cadencia_cliente',detector_version='1.0'),
+            evidence_refs=[snapshot.consulta(n,cid).query_id for n in CONSULTAS_CHURN],
+            detector=Detector(detector_id='cadencia_cliente',detector_version='2.0'),
             fecha_simulada=snapshot.corte,estado='nueva',historial_estados=[CambioEstado(estado='nueva',actor='vigia',en=ahora)],
             creada_en=ahora,data_version=snapshot.version)
 
@@ -54,13 +85,21 @@ def barrer(almacen,snapshot):
     # Una recompra cierra el episodio comercial sin cambiar el expediente de cartera.
     for a in list(almacen.alertas.values()):
         if a.tipo!='cliente_en_fuga' or not a.episodio or a.cerrada_por_recompra: continue
+        if a.episodio.startswith('cliente_deterioro:'): continue
+        if a.entidad.entidad_id not in snapshot.clientes: continue
         ultima=snapshot.actividad(a.entidad.entidad_id)['ultima_compra']
         if ultima and str(ultima)>a.episodio.rsplit(':',1)[-1]:
             a.cerrada_por_recompra=True
             almacen.registrar('recompra_observada',a.alert_id,{'fecha':str(ultima),'atribuible_a_accion':False})
     for a in detectar(snapshot):
-        for q in (snapshot.consulta('actividad_cliente',a.entidad.entidad_id),
-                  snapshot.consulta('exposicion_comercial',a.entidad.entidad_id)):
+        # El deterioro con compras continuas conserva un expediente durante su revisión.
+        activa=next((prev for prev in almacen.alertas.values()
+            if prev.tipo==a.tipo and prev.entidad.entidad_id==a.entidad.entidad_id
+            and prev.episodio and prev.episodio.startswith('cliente_deterioro:')
+            and prev.estado not in ('resuelta','sin_resolver','rechazada')),None)
+        if activa:
+            a.alert_id=activa.alert_id; a.episodio=activa.episodio; a.clave_causa=activa.clave_causa
+        for q in (snapshot.consulta(n,a.entidad.entidad_id) for n in CONSULTAS_CHURN):
             almacen.consultas[q.query_id]=q
         a.relacionadas=relacionar(a,almacen.alertas.values(),snapshot)
         anterior=almacen.alertas.get(a.alert_id)

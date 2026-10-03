@@ -16,7 +16,7 @@ from pathlib import Path
 from agentes.consultas import conectar
 from contratos.consulta import ConsultaRegistrada
 
-VERSION = "cliente-metricas-1"
+VERSION = "cliente-metricas-2"
 POLITICA_DESDE = date(2026, 1, 1)
 LIMITACION = "Cancelación, cupo y clase ABC son la foto final del kit; no hay versiones históricas de esos atributos."
 BODEGAS = {"Medellín": "BOD-MDE", "Pereira": "BOD-MDE", "Barranquilla": "BOD-MDE",
@@ -146,10 +146,22 @@ class Snapshot:
     def consulta(self,nombre,cid):
         key=(nombre,cid)
         if key not in self.cache:
+            from datos.churn import cohortes, mezcla, mora_previa, precios, senales, ventanas
             catalogo={'actividad_cliente':lambda:[self.actividad(cid)],'exposicion_comercial':lambda:[self.exposicion(cid)],
                       'contexto_cartera':lambda:[self.cartera(cid)],'productos_habituales':lambda:self.productos(cid),
+                      'ventanas_churn':lambda:ventanas(self,cid),
+                      'senales_churn':lambda:[senales(self,cid)],
+                      'mezcla_y_migracion':lambda:mezcla(self,cid),
+                      'precios_canasta':lambda:[precios(self,cid)],
+                      'mora_previa':lambda:mora_previa(self,cid),
                       'historial_compras':lambda:[{'fecha':fecha(p['fecha']),'pedido_id':p['pedido_id']}
                           for p in sorted(self.por_cliente[cid],key=lambda x:fecha(x['fecha']))]}
+            if nombre=='cohortes_churn':
+                # Evidencia compartida: una huella por corte, sin multiplicar exposición monetaria.
+                shared=(nombre,'*')
+                if shared not in self.cache:
+                    self.cache[shared]=evidencia(nombre,self.corte,cohortes(self),{'data_version':self.version})
+                return self.cache[shared]
             if nombre not in catalogo: raise ValueError('Consulta no permitida')
             self.cache[key]=evidencia(nombre,self.corte,catalogo[nombre](),{'cliente_id':cid,'data_version':self.version})
         return self.cache[key]
@@ -161,7 +173,7 @@ def cargar_csv(raiz: Path,corte:date):
         with (raiz/f'{nombre}.csv').open(encoding='utf-8-sig',newline='') as f:
             yield from csv.DictReader(f)
     # Solo columnas necesarias; no se envían nombres ni datos personales a los modelos.
-    pedidos=[{k:r[k] for k in ('pedido_id','fecha','cliente_id','vendedor_id','ciudad','estado')}
+    pedidos=[{k:r[k] for k in ('pedido_id','fecha','cliente_id','vendedor_id','ciudad','estado','canal')}
              for r in leer('pedidos') if fecha(r['fecha'])<=corte]
     por_id={r['pedido_id']:r for r in pedidos}
     productos={r['sku']:r for r in leer('productos')}
@@ -169,7 +181,8 @@ def cargar_csv(raiz: Path,corte:date):
     for r in leer('pedidos_detalle'):
         if r['pedido_id'] in por_id:
             lineas.append({**por_id[r['pedido_id']],**r,'linea':productos[r['sku']]['linea'],
-                           'clase_abc':productos[r['sku']]['clase_abc']})
+                           'clase_abc':productos[r['sku']]['clase_abc'],
+                           'proveedor_id':productos[r['sku']]['proveedor_id']})
     clientes=[{k:r[k] for k in ('cliente_id','segmento','vendedor_id','ciudad','fecha_alta','plazo_dias','cupo_credito')}
               for r in leer('clientes')]
     return Snapshot(corte,pedidos,lineas,clientes,leer('facturas'),leer('pagos'),leer('inventario_diario'),
