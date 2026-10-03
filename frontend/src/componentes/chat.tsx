@@ -56,22 +56,60 @@ export function Chat({ alertId }: { alertId?: string }) {
     finally { setPendiente(false); setEstado(""); }
   }
 
-  return <>
-    <form onSubmit={enviar} className="mt-6 space-y-3">
-      <label htmlFor="pregunta" className="block font-semibold">Pregunta</label>
-      <textarea id="pregunta" rows={3} maxLength={2000} value={pregunta} disabled={pendiente}
-        onChange={(e) => setPregunta(e.target.value)} className="w-full rounded-doc border border-linea bg-papel p-3"
+  const sugerencias = alertId
+    ? ["¿Cómo está la cartera del cliente?", "¿Qué compró en los últimos 90 días?", "¿Qué dice la política aplicable?"]
+    : ["Ventas entre 2026-08-01 y 2026-08-31", "Cartera del cliente C0061", "Margen por línea en septiembre", "Descuentos fuera de política esta semana"];
+
+  return <div className="mt-6 flex flex-col gap-6">
+    <div className="space-y-6" aria-live="polite">
+      {turnos.length === 0 && (
+        <div className="rounded-doc border border-dashed border-linea bg-papel p-5">
+          <p className="font-semibold text-tinta">Empiece con una de estas preguntas</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {sugerencias.map((s) => (
+              <button key={s} type="button" onClick={() => setPregunta(s)}
+                className="min-h-10 rounded-doc border border-linea bg-escritorio px-3 text-left text-[14px] text-tinta-2 transition-colors duration-150 ease-[var(--ease-salida)] hover:border-marino hover:text-marino">
+                {s}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      {turnos.map((t, i) => <section key={i} aria-label={`Pregunta ${i + 1}`} className="aparecer space-y-3">
+        <p className="ml-auto w-fit max-w-[85%] rounded-doc bg-marino px-4 py-3 text-[15px] text-papel">{t.pregunta}</p>
+        <div className="max-w-[92%] rounded-doc border border-linea bg-papel px-4 py-3">
+          <p className="text-[16px] text-tinta">{t.respuesta.respuesta}</p>
+          <p className="mt-2 text-[13px] text-tinta-3">{t.respuesta.alcance}</p>
+          {(t.respuesta.consultas?.length ?? 0) > 0 && (
+            <details className="group mt-3 border-t border-linea-suave pt-3">
+              <summary className="cursor-pointer text-[14px] font-semibold text-marino">
+                Ver {t.respuesta.consultas!.length === 1 ? "la consulta que la respalda" : `las ${t.respuesta.consultas!.length} consultas que la respaldan`}
+              </summary>
+              <div className="mt-3 space-y-6">
+                {t.respuesta.consultas?.map((q, j) => <Anexo key={q.query_id} prefijo={`chat-${i}-`} letra={String.fromCharCode(65 + j)} consulta={q} />)}
+              </div>
+            </details>
+          )}
+        </div>
+      </section>)}
+    </div>
+
+    <form onSubmit={enviar} className="sticky bottom-4 rounded-doc border border-linea bg-papel p-3 shadow-[0_8px_24px_-12px_rgba(15,35,65,0.3)]">
+      <label htmlFor="pregunta" className="sr-only">Pregunta</label>
+      <textarea id="pregunta" rows={2} maxLength={2000} value={pregunta} disabled={pendiente}
+        onChange={(e) => setPregunta(e.target.value)}
+        onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); } }}
+        className="w-full resize-none rounded-doc border border-linea bg-papel p-3 text-[16px]"
         placeholder={alertId ? "¿Cómo está la cartera del cliente?" : "Ventas entre 2026-08-01 y 2026-08-31"} />
-      <p className="text-sm text-tinta-2">Cada pregunta es independiente. Sin modelo configurado, use fechas YYYY-MM-DD e identificadores como C0061.</p>
-      <button disabled={pendiente || pregunta.trim().length < 3} className="min-h-11 rounded-doc bg-marino px-5 text-papel disabled:opacity-50">Consultar</button>
-      <p role="status">{estado}</p>
-      {error && <p role="alert" className="text-rechazo">{error}</p>}
+      <div className="mt-2 flex flex-wrap items-center gap-3">
+        <p className="flex-1 text-[13px] text-tinta-3">Enter para enviar. Sin modelo configurado, use fechas YYYY-MM-DD e identificadores como C0061.</p>
+        <button disabled={pendiente || pregunta.trim().length < 3}
+          className="min-h-11 rounded-doc bg-marino px-5 font-semibold text-papel transition-colors duration-150 ease-[var(--ease-salida)] hover:bg-marino-2 disabled:opacity-50">
+          {pendiente ? "Consultando…" : "Consultar"}
+        </button>
+      </div>
+      <p role="status" className="text-[14px] text-tinta-2 empty:hidden">{estado}</p>
+      {error && <p role="alert" className="mt-1 text-[14px] text-rechazo">{error}</p>}
     </form>
-    <div className="mt-8 space-y-8">{turnos.map((t, i) => <section key={i} className="border-t border-linea pt-5">
-      <h2 className="text-xl font-semibold">{t.pregunta}</h2>
-      <p className="my-3">{t.respuesta.respuesta}</p>
-      <p className="mb-4 text-sm text-tinta-2">{t.respuesta.alcance}</p>
-      {t.respuesta.consultas?.map((q, j) => <Anexo key={q.query_id} prefijo={`chat-${i}-`} letra={String.fromCharCode(65 + j)} consulta={q} />)}
-    </section>)}</div>
-  </>;
+  </div>;
 }

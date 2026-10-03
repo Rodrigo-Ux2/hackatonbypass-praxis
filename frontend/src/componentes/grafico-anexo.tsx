@@ -8,7 +8,7 @@ function Lectura({ active, payload }: { active?: boolean; payload?: { payload: P
   if (!active || !payload?.length) return null;
   const { x, y } = payload[0].payload;
   return (
-    <div className="rounded-doc border border-linea bg-papel px-3 py-2 text-[13px] shadow-[0_2px_6px_rgba(26,26,26,0.12)]">
+    <div className="rounded-doc border border-linea bg-papel px-3 py-2 text-[13px] shadow-[0_2px_6px_rgba(15,35,65,0.12)]">
       <p className="cifra text-[15px] font-semibold text-tinta">
         {y.toLocaleString("es-CO")}
       </p>

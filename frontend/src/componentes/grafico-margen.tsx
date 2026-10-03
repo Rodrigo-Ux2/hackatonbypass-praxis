@@ -13,7 +13,7 @@ function Lectura({ active, payload }: { active?: boolean; payload?: { payload: P
   if (!active || !payload?.length) return null;
   const { fecha, margen_pct, ventas_cop } = payload[0].payload;
   return (
-    <div className="rounded-doc border border-linea bg-papel px-3 py-2 text-[13px] shadow-[0_2px_6px_rgba(26,26,26,0.12)]">
+    <div className="rounded-doc border border-linea bg-papel px-3 py-2 text-[13px] shadow-[0_2px_6px_rgba(15,35,65,0.12)]">
       <p className="cifra text-[15px] font-semibold text-tinta">{margen_pct == null ? "Sin ventas" : porcentaje(margen_pct)}</p>
       <p className="text-tinta-2">Ventas {pesos.format(ventas_cop)}</p>
       <p className="font-mono text-tinta-3">7 días al {etiquetaFecha(fecha)}</p>

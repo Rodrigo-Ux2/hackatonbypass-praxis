@@ -39,7 +39,7 @@ function Tarea({ alertId, fecha, tarea }: { alertId: string; fecha: string; tare
 
 export function EjecucionPlan({ alertId, fecha, ejecuciones }: { alertId: string; fecha: string; ejecuciones: Esquemas["EjecucionSandbox"][] }) {
   return <section className="mt-8 border-t border-linea pt-6">
-    <h2 className="text-xl font-semibold">Artefactos sandbox y tareas</h2>
+    <h2 className="font-display text-[20px] font-semibold">Artefactos sandbox y tareas</h2>
     <p className="mt-2 text-tinta-2">La aprobación prepara borradores. Registre por separado lo realizado y el resultado del contacto. Identidad: CFO simulado.</p>
     {ejecuciones.length === 0 && <p className="mt-3">Todavía no hay artefactos aprobados.</p>}
     {ejecuciones.map((e) => <div key={e.clave} className="mt-4">

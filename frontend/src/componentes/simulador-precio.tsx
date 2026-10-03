@@ -23,7 +23,7 @@ export function SimuladorPrecio({ fechaCorte, skuInicial = "", costoInicial }: {
 
   return (
     <section id="simulador" aria-labelledby="titulo-simulador" className="mt-10 border-t border-linea pt-6">
-      <h2 id="titulo-simulador" className="text-xl font-semibold">Simular un precio ante un nuevo costo</h2>
+      <h2 id="titulo-simulador" className="font-display text-[20px] font-semibold">Simular un precio ante un nuevo costo</h2>
       <p className="mt-2 max-w-3xl text-sm text-tinta-2">
         Usa el modelo de demanda entrenado hasta el corte y descarta precios bajo el margen mínimo de la línea. Por encima
         del precio más alto observado, la caída de demanda depende sobre todo de la elasticidad de referencia, que es un
@@ -49,7 +49,7 @@ export function SimuladorPrecio({ fechaCorte, skuInicial = "", costoInicial }: {
           <label className="text-sm font-semibold">Elasticidad de referencia
             <input required className={campo} type="number" min={0} max={6} step="0.1" value={elasticidad} onChange={(e) => setElasticidad(e.target.value)} />
           </label>
-          <button className="min-h-11 rounded-doc bg-marino px-5 py-2 font-semibold text-white disabled:opacity-60" type="submit">
+          <button className="min-h-11 rounded-doc bg-marino px-5 py-2 font-semibold text-papel hover:bg-marino-2 disabled:opacity-60" type="submit">
             {pendiente ? "Simulando…" : "Simular"}
           </button>
         </fieldset>
