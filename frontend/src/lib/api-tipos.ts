@@ -160,6 +160,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/margen/control": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Control Margen
+         * @description Margen por línea, revisiones de precio de OPE-POL-007 y precios fuera de lista al día simulado.
+         */
+        get: operations["control_margen_margen_control_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inventario/riesgo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Riesgo Abastecimiento
+         * @description SKU y bodegas bajo la cobertura mínima o con órdenes vencidas al día simulado, con su proyección.
+         */
+        get: operations["riesgo_abastecimiento_inventario_riesgo_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/simulacion/avanzar": {
         parameters: {
             query?: never;
@@ -652,6 +692,28 @@ export interface components {
              */
             estado: string;
         };
+        /** CausaLinea */
+        CausaLinea: {
+            /** Episodio */
+            episodio: string;
+            /**
+             * Componente
+             * @description sku: todo el puente de los SKU de la causa; descuento_fuera_politica: exceso sobre el tope
+             */
+            componente: string;
+            /** Aporte Pp */
+            aporte_pp: number;
+            /**
+             * Parte
+             * @description Fracción de la caída que explica esta causa
+             */
+            parte: number;
+            /**
+             * Alert Id
+             * @description Nulo para la causa que vigila el control de descuentos
+             */
+            alert_id?: string | null;
+        };
         /** CierreEpisodio */
         CierreEpisodio: {
             /** Motivo */
@@ -734,7 +796,10 @@ export interface components {
              * @default [
              *       "cliente_en_fuga",
              *       "descuento_fuera_politica",
-             *       "mora_creciente"
+             *       "mora_creciente",
+             *       "margen_erosion",
+             *       "precio_fuera_lista",
+             *       "quiebre_stock"
              *     ]
              */
             detectores: string[];
@@ -786,6 +851,53 @@ export interface components {
             ejecutada_en: string;
             /** Duracion Ms */
             duracion_ms?: number | null;
+        };
+        /** ControlAbastecimiento */
+        ControlAbastecimiento: {
+            /**
+             * Fecha Corte
+             * Format: date
+             */
+            fecha_corte: string;
+            /** Politica */
+            politica: string[];
+            /** Coberturas */
+            coberturas: {
+                [key: string]: number;
+            };
+            /** Horizonte Dias */
+            horizonte_dias: number;
+            /**
+             * Modelo Entrenado Hasta
+             * @description Modelo LightGBM usado para la demanda; nulo si se usó el promedio de 30 días
+             */
+            modelo_entrenado_hasta: string | null;
+            /** Filas */
+            filas: components["schemas"]["FilaAbastecimiento"][];
+        };
+        /** ControlMargen */
+        ControlMargen: {
+            /**
+             * Fecha Corte
+             * Format: date
+             */
+            fecha_corte: string;
+            /** Politica */
+            politica: string[];
+            /** Umbral Caida Pp */
+            umbral_caida_pp: number;
+            /** Umbral Alza Pct */
+            umbral_alza_pct: number;
+            /** Plazo Dias Habiles */
+            plazo_dias_habiles: number;
+            /** Lineas */
+            lineas: components["schemas"]["LineaMargen"][];
+            /** Revisiones */
+            revisiones: components["schemas"]["RevisionPrecio"][];
+            /** Deriva */
+            deriva: components["schemas"]["DerivaCosto"][];
+            /** Precios Fuera Lista */
+            precios_fuera_lista: components["schemas"]["PrecioFueraLista"][];
         };
         /** ControlSemanal */
         ControlSemanal: {
@@ -974,6 +1086,7 @@ export interface components {
              */
             policy_version: string;
             evaluacion_beneficio?: components["schemas"]["EvaluacionBeneficio"] | null;
+            evaluacion_opciones?: components["schemas"]["EvaluacionOpciones"] | null;
         };
         /** Decisor */
         Decisor: {
@@ -1003,6 +1116,34 @@ export interface components {
              * @default false
              */
             calibrado_en_dominio: boolean;
+        };
+        /** DerivaCosto */
+        DerivaCosto: {
+            /** Sku */
+            sku: string;
+            /** Linea */
+            linea: string;
+            /** Proveedor Id */
+            proveedor_id: string | null;
+            /**
+             * Fecha Lista
+             * Format: date
+             */
+            fecha_lista: string;
+            /** Costo Referencia Cop */
+            costo_referencia_cop: number;
+            /** Costo Vigente Cop */
+            costo_vigente_cop: number;
+            /** Alza Acumulada Pct */
+            alza_acumulada_pct: number;
+            /** Lista Vigente Cop */
+            lista_vigente_cop: number;
+            /** Margen Lista Pct */
+            margen_lista_pct: number | null;
+            /** Margen Minimo Pct */
+            margen_minimo_pct: number;
+            /** Margen Perdido Mes Cop */
+            margen_perdido_mes_cop: number;
         };
         /** DetalleAlerta */
         DetalleAlerta: {
@@ -1147,6 +1288,47 @@ export interface components {
              */
             alcance: string;
         };
+        /** EvaluacionOpcion */
+        EvaluacionOpcion: {
+            /** Accion Id */
+            accion_id: string;
+            /**
+             * Probabilidad Exito
+             * @description Probabilidad de que la opción resuelva el caso a tiempo
+             */
+            probabilidad_exito: number;
+            /**
+             * Probabilidad Riesgo
+             * @description Probabilidad de un riesgo material para el negocio
+             */
+            probabilidad_riesgo: number;
+        };
+        /**
+         * EvaluacionOpciones
+         * @description Juicio del evaluador (JEV o respaldo) sobre el peligro del caso y cada opción. No está calibrado.
+         */
+        EvaluacionOpciones: {
+            proveedor: components["schemas"]["ProveedorDecisor"];
+            /** Modelo */
+            modelo?: string | null;
+            /** Probabilidad Peligro */
+            probabilidad_peligro?: number | null;
+            /**
+             * Opciones
+             * @default []
+             */
+            opciones: components["schemas"]["EvaluacionOpcion"][];
+            /**
+             * Calibrado En Dominio
+             * @default false
+             */
+            calibrado_en_dominio: boolean;
+            /**
+             * Alcance
+             * @default Probabilidades del evaluador sobre la evidencia calculada; no están calibradas con resultados de la empresa ni sustituyen las cifras de riesgo-beneficio de cada opción.
+             */
+            alcance: string;
+        };
         /** EventoBitacora */
         EventoBitacora: {
             /** Secuencia */
@@ -1168,6 +1350,71 @@ export interface components {
             huella_anterior: string;
             /** Huella */
             huella: string;
+        };
+        /** FilaAbastecimiento */
+        FilaAbastecimiento: {
+            /** Sku */
+            sku: string;
+            /** Bodega Id */
+            bodega_id: string;
+            /** Linea */
+            linea: string | null;
+            /** Clase Abc */
+            clase_abc: string;
+            /** Proveedor Id */
+            proveedor_id: string | null;
+            /**
+             * Estado
+             * @enum {string}
+             */
+            estado: "critico" | "en_peligro" | "oc_retrasada" | "bajo_minimo";
+            /** Existencia */
+            existencia: number;
+            /** Demanda 30D */
+            demanda_30d: number;
+            /** Cobertura Dias */
+            cobertura_dias: number | null;
+            /** Cobertura Minima Dias */
+            cobertura_minima_dias: number;
+            /** Pendientes Despacho Unidades */
+            pendientes_despacho_unidades: number;
+            /** Demanda Diaria Proyectada */
+            demanda_diaria_proyectada: number;
+            /**
+             * Metodo Demanda
+             * @enum {string}
+             */
+            metodo_demanda: "lightgbm" | "promedio_salidas_30d";
+            /** Dias Hasta Quiebre */
+            dias_hasta_quiebre: number | null;
+            /** Fecha Quiebre Estimada */
+            fecha_quiebre_estimada: string | null;
+            /** Ocs Vencidas */
+            ocs_vencidas: number;
+            /** Oc Vencida */
+            oc_vencida: string | null;
+            /** Oc Vencida Proveedor */
+            oc_vencida_proveedor: string | null;
+            /** Oc Vencida Fecha Esperada */
+            oc_vencida_fecha_esperada: string | null;
+            /** Oc Vencida Unidades */
+            oc_vencida_unidades: number;
+            /** Proxima Llegada */
+            proxima_llegada: string | null;
+            /** Proxima Llegada Unidades */
+            proxima_llegada_unidades: number;
+            /** Dias Sin Stock Sin Accion */
+            dias_sin_stock_sin_accion: number;
+            /** Ventas En Riesgo Cop */
+            ventas_en_riesgo_cop: number;
+            /** Margen En Riesgo Cop */
+            margen_en_riesgo_cop: number;
+            /** Cantidad Recomendada Ml */
+            cantidad_recomendada_ml: number | null;
+            /** Alert Id */
+            alert_id?: string | null;
+            /** Bandeja */
+            bandeja?: string | null;
         };
         /** FragmentoPolitica */
         FragmentoPolitica: {
@@ -1262,6 +1509,63 @@ export interface components {
             naturaleza: string;
             /** Horizonte Dias */
             horizonte_dias?: number | null;
+        };
+        /** LineaMargen */
+        LineaMargen: {
+            /** Linea */
+            linea: string;
+            /**
+             * Estado
+             * @enum {string}
+             */
+            estado: "normal" | "caida" | "bajo_minimo" | "sin_datos";
+            /** Margen 7D Pct */
+            margen_7d_pct: number | null;
+            /** Base 8 Ventanas Pct */
+            base_8_ventanas_pct: number | null;
+            /** Caida Pp */
+            caida_pp: number | null;
+            /** Desviacion Base Pp */
+            desviacion_base_pp: number | null;
+            /**
+             * Z
+             * @description Caída en desviaciones de la línea base; fuerza de la señal, no probabilidad
+             */
+            z: number | null;
+            /** Margen 28D Pct */
+            margen_28d_pct: number | null;
+            /**
+             * Margen Proyectado Pct
+             * @description Precios y volumen de 28 días con los costos vigentes
+             */
+            margen_proyectado_pct: number | null;
+            /** Margen Minimo Pct */
+            margen_minimo_pct: number;
+            /** Ventas 7D Cop */
+            ventas_7d_cop: number;
+            /** Margen Perdido Mes Cop */
+            margen_perdido_mes_cop: number;
+            /** Parte Explicada */
+            parte_explicada: number | null;
+            /**
+             * Residuo Pp
+             * @description Caída sin causa detectada; si no supera el umbral, la caída queda explicada
+             */
+            residuo_pp: number | null;
+            /** Causas Explicacion */
+            causas_explicacion: components["schemas"]["CausaLinea"][];
+            /**
+             * Explicada Por
+             * @description Alerta de la causa principal si las causas detectadas explican la caída
+             */
+            explicada_por: string | null;
+            /**
+             * Alert Id
+             * @description Alerta propia de la línea, si la caída no tiene causa detectada
+             */
+            alert_id: string | null;
+            /** Serie */
+            serie: components["schemas"]["PuntoMargen"][];
         };
         /** LineaOferta */
         LineaOferta: {
@@ -1465,6 +1769,43 @@ export interface components {
             /** Seccion */
             seccion: string;
         };
+        /** PrecioFueraLista */
+        PrecioFueraLista: {
+            /** Sku */
+            sku: string;
+            /** Linea */
+            linea: string;
+            /** Precio Unitario Cop */
+            precio_unitario_cop: number;
+            /** Lista Vigente Cop */
+            lista_vigente_cop: number;
+            /** Costo Unitario Cop */
+            costo_unitario_cop: number;
+            /** Lineas */
+            lineas: number;
+            /** Vendedores */
+            vendedores: string;
+            /** Numero Vendedores */
+            numero_vendedores: number;
+            /** Lineas Bajo Costo */
+            lineas_bajo_costo: number;
+            /** Fuga Cop */
+            fuga_cop: number;
+            /** Fuga Mensual Cop */
+            fuga_mensual_cop: number;
+            /**
+             * Desde
+             * Format: date
+             */
+            desde: string;
+            /**
+             * Hasta
+             * Format: date
+             */
+            hasta: string;
+            /** Alert Id */
+            alert_id: string | null;
+        };
         /** Probabilidad */
         Probabilidad: {
             /** Valor */
@@ -1477,6 +1818,21 @@ export interface components {
          * @enum {string}
          */
         ProveedorDecisor: "jev" | "alternativa";
+        /** PuntoMargen */
+        PuntoMargen: {
+            /**
+             * Fecha
+             * Format: date
+             * @description Último día de la ventana de 7 días
+             */
+            fecha: string;
+            /** Margen Pct */
+            margen_pct: number | null;
+            /** Margen Minimo Pct */
+            margen_minimo_pct: number | null;
+            /** Ventas Cop */
+            ventas_cop: number;
+        };
         /** ReajusteOrden */
         ReajusteOrden: {
             /** Oc Id */
@@ -1704,6 +2060,40 @@ export interface components {
          * @enum {string}
          */
         ResultadoVerificacion: "ok" | "evidencia_insuficiente";
+        /** RevisionPrecio */
+        RevisionPrecio: {
+            /** Proveedor Id */
+            proveedor_id: string;
+            /**
+             * Fecha Alza
+             * Format: date
+             */
+            fecha_alza: string;
+            /**
+             * Fecha Limite
+             * Format: date
+             */
+            fecha_limite: string;
+            /**
+             * Estado
+             * @enum {string}
+             */
+            estado: "en_plazo" | "vencida" | "revisada";
+            /** Dias Habiles Restantes */
+            dias_habiles_restantes: number;
+            /** Alza Max Pct */
+            alza_max_pct: number;
+            /** Lineas */
+            lineas: string[];
+            /** Margen Perdido Mes Cop */
+            margen_perdido_mes_cop: number;
+            /** Ventas Bajo Costo */
+            ventas_bajo_costo: number;
+            /** Skus */
+            skus: components["schemas"]["SkuRevision"][];
+            /** Alert Id */
+            alert_id: string | null;
+        };
         /** Seguimiento */
         Seguimiento: {
             /**
@@ -1763,6 +2153,33 @@ export interface components {
          * @enum {string}
          */
         Severidad: "critica" | "alta" | "media" | "baja";
+        /** SkuRevision */
+        SkuRevision: {
+            /** Sku */
+            sku: string;
+            /** Linea */
+            linea: string | null;
+            /** Costo Anterior Cop */
+            costo_anterior_cop: number;
+            /** Costo Nuevo Cop */
+            costo_nuevo_cop: number;
+            /** Alza Pct */
+            alza_pct: number;
+            /** Lista Vigente Cop */
+            lista_vigente_cop: number | null;
+            /** Lista Revisada */
+            lista_revisada: boolean;
+            /** Margen Neto Antes Pct */
+            margen_neto_antes_pct: number | null;
+            /** Margen Neto Ahora Pct */
+            margen_neto_ahora_pct: number | null;
+            /** Margen Minimo Pct */
+            margen_minimo_pct: number | null;
+            /** Margen Perdido Mes Cop */
+            margen_perdido_mes_cop: number;
+            /** Lineas Bajo Costo Desde Alza */
+            lineas_bajo_costo_desde_alza: number;
+        };
         /** SolicitudChat */
         SolicitudChat: {
             /** Pregunta */
@@ -2208,6 +2625,118 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ControlSemanal"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    control_margen_margen_control_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControlMargen"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    riesgo_abastecimiento_inventario_riesgo_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControlAbastecimiento"];
                 };
             };
             /** @description Not Found */

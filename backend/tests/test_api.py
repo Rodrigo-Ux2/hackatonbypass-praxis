@@ -106,7 +106,10 @@ def test_analizar_sin_credenciales_responde_503(monkeypatch):
 
 def test_analizar_tipo_no_soportado_es_conflicto(monkeypatch):
     _con_orquestador_falso(monkeypatch)
-    r = cliente.post("/alertas/A-0003/analizar")
+    # Todos los tipos de los datos de ejemplo ya tienen escenario: se usa uno que todavía no lo tiene.
+    sin_escenario = almacen.alertas["A-0007"].model_copy(update={"alert_id": "A-9000", "tipo": TipoAlerta.oc_retrasada})
+    monkeypatch.setitem(almacen.alertas, "A-9000", sin_escenario)
+    r = cliente.post("/alertas/A-9000/analizar")
     assert r.status_code == 409 and r.json()["codigo"] == "tipo_no_soportado"
 
 

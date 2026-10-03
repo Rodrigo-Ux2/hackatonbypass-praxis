@@ -8,7 +8,7 @@ from typing import Any
 import psycopg
 
 from agentes.acciones import alternativas_mora
-from agentes import descuentos
+from agentes import descuentos, margen, quiebre
 from agentes.consultas import consultas_mora
 from agentes.politicas import FIN_POL_004, COM_POL_002, OPE_POL_007, Extracto
 from agentes.retencion import alternativas_retencion
@@ -31,6 +31,8 @@ class Escenario:
     desde_snapshot: Callable[[Any, Alerta], list[ConsultaRegistrada]] | None = None
     # Con base de datos usa `consultas` (SQL) y el snapshot solo queda de respaldo sin base de datos.
     prefiere_sql: bool = False
+    # Preguntas adicionales para el evaluador: (alternativas, consultas) -> (estado, preguntas noul).
+    preguntas_jev: Callable[[list[Alternativa], dict[str, ConsultaRegistrada]], tuple[dict, dict]] | None = None
 
 
 EVIDENCIA_CARTERA = (
@@ -77,6 +79,31 @@ ESCENARIOS: dict[TipoAlerta, Escenario] = {
         consultas=lambda conexion, alerta: [],
         alternativas=descuentos.alternativas_descuentos,
         desde_snapshot=descuentos.evidencia,
+    ),
+    TipoAlerta.margen_erosion: Escenario(
+        tipo=TipoAlerta.margen_erosion,
+        contexto=margen.CONTEXTO_MARGEN,
+        politicas=(*OPE_POL_007, *COM_POL_002),
+        consultas=lambda conexion, alerta: [],
+        alternativas=margen.alternativas_margen,
+        desde_snapshot=margen.evidencia,
+    ),
+    TipoAlerta.quiebre_stock: Escenario(
+        tipo=TipoAlerta.quiebre_stock,
+        contexto=quiebre.CONTEXTO,
+        politicas=OPE_POL_007,
+        consultas=lambda conexion, alerta: [],
+        alternativas=quiebre.alternativas_quiebre,
+        desde_snapshot=quiebre.evidencia,
+        preguntas_jev=quiebre.preguntas_jev,
+    ),
+    TipoAlerta.precio_fuera_lista: Escenario(
+        tipo=TipoAlerta.precio_fuera_lista,
+        contexto=margen.CONTEXTO_PRECIO,
+        politicas=(*OPE_POL_007, *COM_POL_002),
+        consultas=lambda conexion, alerta: [],
+        alternativas=margen.alternativas_margen,
+        desde_snapshot=margen.evidencia,
     ),
     # Cartera: evidencia SQL (tendencia, antigüedad, exposición y modelo ML); el snapshot solo sin base de datos.
     **{e.tipo: e for e in (

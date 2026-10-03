@@ -18,10 +18,10 @@ El ejemplo común de estas guías sitúa el kit en `data/Kit_Equipos`. En este w
 | `POSTGRES_PASSWORD`, `CENTINELA_RO_PASSWORD`, `CENTINELA_APP_PASSWORD` | Credenciales distintas para administración, lectura y aplicación |
 | `DB_PORT` | Puerto del host; ajusta también las tres URL locales si lo cambias |
 | `ANTHROPIC_API_KEY` | Habilita agentes si hay una fuente; no hace falta para reglas, pricing o inventario |
-| `TYPESAFE_API_KEY`, `JEV_MODEL` | Decisor JEV opcional; hay respaldo Claude |
+| `TYPESAFE_API_KEY`, `JEV_MODEL` | Decisor JEV opcional; en quiebre de stock también valida el peligro y evalúa éxito/riesgo de cada opción. Sin clave responde el respaldo Claude y el expediente lo indica |
 | `PRICING_MODEL_DIR` | Raíz de artefactos por corte o un artefacto concreto; por defecto `backend/artifacts/pricing` |
 | `INVENTARIO_KIT_DIR` | Fuente CSV de inventario; prevalece sobre `KIT_DIR` |
-| `INVENTARIO_MODELO_DIR` | Artefacto LightGBM; por defecto `backend/artifacts/inventario` |
+| `INVENTARIO_MODELO_DIR` | Artefacto LightGBM o una carpeta por corte (`<AAAA-MM-DD>/`); se usa el último entrenado hasta el corte. Por defecto `backend/artifacts/inventario` |
 | `CORS_ORIGINS` | Orígenes permitidos por la API; predeterminado `http://localhost:3000` |
 | `API_URL`, `NEXT_PUBLIC_API_URL` | URL servidor/navegador del frontend; la segunda se fija al compilar |
 

@@ -7,6 +7,7 @@ import type { components } from "@/lib/api-tipos";
 import { formatoPesos } from "@/lib/formato";
 
 type Alternativa = components["schemas"]["Alternativa"];
+type EvaluacionOpciones = components["schemas"]["EvaluacionOpciones"];
 
 const MOTIVO_MINIMO = 10;
 
@@ -17,12 +18,14 @@ export function Dictamen({
   recomendada,
   letras,
   version,
+  evaluacion = null,
 }: {
   alertId: string;
   alternativas: Alternativa[];
   recomendada: string;
   letras: Record<string, string>;
   version: number;
+  evaluacion?: EvaluacionOpciones | null;
 }) {
   const [accion, setAccion] = useState(recomendada);
   const [rechazando, setRechazando] = useState(false);
@@ -85,6 +88,15 @@ export function Dictamen({
                 <span className="mt-1 block text-[14px] text-tinta-3">
                   {alt.responsable} · {alt.permitida_por}
                 </span>
+                {(() => {
+                  const juicio = evaluacion?.opciones.find((o) => o.accion_id === alt.accion_id);
+                  return juicio && (
+                    <span className="mt-1 block text-[14px] font-semibold text-tinta">
+                      {evaluacion?.proveedor === "jev" ? "JEV" : "Evaluador de respaldo"}: éxito {Math.round(juicio.probabilidad_exito * 100)}%
+                      {" "}· riesgo {Math.round(juicio.probabilidad_riesgo * 100)}%
+                    </span>
+                  );
+                })()}
                 <span className="mt-2 block text-[14px] text-tinta-2">
                   {(alt.pasos ?? []).map((paso) => (
                     <span key={paso.paso_id} className="block">{paso.responsable}: {paso.descripcion}</span>

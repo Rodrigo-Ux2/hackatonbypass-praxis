@@ -24,7 +24,9 @@ Entradas principales: [Cumplimiento del kit](cumplimiento-kit.md), [autoridad y 
 | Churn | Detección automática, investigación, tareas comerciales y seguimiento | [Guía](escenarios/churn/README.md), [datos y reglas](escenarios/churn/datos-y-reglas.md), [alcance y límites](escenarios/churn/alcance-y-limitaciones.md), [replay](escenarios/churn/evaluacion-kit.json) |
 | Mora | Detector automático, evidencia CSV/PostgreSQL, propuesta, aprobación, tareas y cierre sandbox | [Guía](escenarios/mora/README.md), [consultas y política](escenarios/mora/consultas-y-politica.md) |
 | Descuentos | Control semanal PASA/NO PASA por vendedor, alerta al gerente, evaluación de beneficio con Claude y medidas de COM-POL-002 | [Guía](escenarios/descuentos/README.md) |
-| Pricing | Modelo CatBoost y optimizador ante nuevo costo; API/CLI | [Guía y evaluaciones](escenarios/pricing/README.md) |
+| Margen | Alza de costo sin revisión de precio (OPE-POL-007), precio bajo la lista, caída de margen por línea con puente contable; agentes, medidas, API y pantalla | [Guía](escenarios/margen/README.md), [replay](escenarios/margen/evaluacion-kit.json) |
+| Pricing | Modelo CatBoost y optimizador ante nuevo costo; API/CLI, simulador en la pantalla Margen y anexo del flujo de margen | [Guía y evaluaciones](escenarios/pricing/README.md) |
+| Quiebre de stock | Control diario de cobertura y órdenes vencidas, quiebre proyectado con LightGBM, opciones de proveedor con riesgo-beneficio evaluadas por JEV, aprobación y sandbox | [Guía](escenarios/quiebre/README.md), [replay](escenarios/quiebre/evaluacion-kit.json) |
 | Inventario | Modelo LightGBM, compras y reajustes de OC; pantalla/API/CLI | [Guía](escenarios/inventario/README.md) |
 
 ## Fuentes y mantenimiento

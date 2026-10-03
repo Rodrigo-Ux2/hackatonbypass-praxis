@@ -2,7 +2,7 @@
 
 Revisión del 2026-10-03, después de integrar `origin/Inventario` en `main`. [Arquitectura](../../arquitectura-actual.md) · [operación](../../operacion-y-validacion.md).
 
-Módulo independiente del grafo de alertas y de JEV. Entrena un LightGBM global con los CSV del kit,
+El plan de compras no crea alertas por sí mismo; el [escenario de quiebre de stock](../quiebre/README.md) usa su pronóstico cada día para detectar el peligro y llevar las opciones de proveedor, evaluadas por JEV, a la Bandeja. Entrena un LightGBM global con los CSV del kit,
 pronostica por SKU/bodega y convierte la demanda en un plan mensual de compras. La pantalla
 `/inventario` permite filtrar por corte, horizonte, SKU y bodega, y consultar reajustes exactos.
 No emite, modifica ni cancela órdenes en la fuente de datos.
@@ -38,7 +38,7 @@ $env:INVENTARIO_MODELO_DIR='./artifacts/inventario'
 .venv/Scripts/python.exe -m uvicorn plataforma.app:app --port 8000
 ```
 
-Desde `frontend/`, `pnpm dev` abre la aplicación. No hacen falta claves de Claude/JEV para inventario.
+Desde `frontend/`, `pnpm dev` abre la aplicación. El plan no necesita claves de Claude/JEV; el análisis de un quiebre sí.
 Con Docker, configure `KIT_DIR=./data/Kit_Equipos` para la ubicación común de estas guías. Compose monta ese kit y
 `backend/artifacts/` en la API como solo lectura. El entrenamiento se ejecuta antes de iniciar la API;
 un GET nunca entrena. La imagen incluye `libgomp1`, requerido por LightGBM en Linux. Compose monta los artefactos en `/app/artifacts` y configura `INVENTARIO_MODELO_DIR=/app/artifacts/inventario`; convive con los artefactos de pricing en otra subcarpeta.
@@ -80,7 +80,8 @@ riesgo ni JEV en el entrenamiento o la predicción. Los identificadores de SKU y
 - Los hiperparámetros son fijos; no se elige configuración usando estos folds. Los horizontes de
   folds sucesivos pueden solaparse: las métricas describen decisiones por origen/horizonte.
 - La predicción rechaza un corte anterior a `entrenado_hasta`; para replay se entrena un artefacto
-  truncando los datos a ese corte. Series con menos de 90 días usan un promedio reciente explícito.
+  truncando los datos a ese corte. `INVENTARIO_MODELO_DIR` puede contener un artefacto o una carpeta por
+  corte (`<AAAA-MM-DD>/`); el servicio usa el último entrenado hasta el corte pedido. Series con menos de 90 días usan un promedio reciente explícito.
 - Una categoría nueva se codifica como desconocida. Los ceros no generan divisiones por cero:
   WAPE/sesgo porcentual son `null` cuando toda la demanda observada es cero.
 

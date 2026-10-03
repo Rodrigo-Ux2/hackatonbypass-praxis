@@ -56,3 +56,20 @@ export async function cerrarEpisodio(alertId: string, entrada: components["schem
 export async function prepararOferta(alertId: string, entrada: components["schemas"]["SolicitudOferta"]): Promise<ResultadoAccion> {
   return ejecutar(() => api(`/alertas/${encodeURIComponent(alertId)}/oferta`, { method: "POST", body: JSON.stringify(entrada) }));
 }
+
+export type ResultadoSimulacion =
+  | { ok: true; resultado: components["schemas"]["ResultadoPricing"] }
+  | { ok: false; mensaje: string };
+
+/** Simulación de precio ante un nuevo costo; la API la registra en la bitácora y no cambia ningún precio. */
+export async function simularPrecio(solicitud: components["schemas"]["SolicitudPricing"]): Promise<ResultadoSimulacion> {
+  try {
+    const resultado = await api<components["schemas"]["ResultadoPricing"]>("/pricing/simular", {
+      method: "POST", body: JSON.stringify(solicitud),
+    });
+    return { ok: true, resultado };
+  } catch (error) {
+    const mensaje = error instanceof FalloApi ? error.message : "No se pudo conectar con la API de Centinela. Intente de nuevo.";
+    return { ok: false, mensaje };
+  }
+}

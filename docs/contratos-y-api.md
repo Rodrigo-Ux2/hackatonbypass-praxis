@@ -11,6 +11,8 @@ Fuente de verdad: [modelos Pydantic](../backend/contratos/) y [OpenAPI exportado
 | `paquete.py` | Causa, afirmaciones, alternativas, recomendación, verificación, trazas, evaluación de beneficio opcional y decisión humana |
 | `seguimiento.py` | Registro comercial y observaciones posteriores |
 | `pricing.py` | Solicitud de costo, curva, escenarios, confianza y resultado de simulación |
+| `inventario.py` | Plan mensual de compras y `ControlAbastecimiento` (riesgo de quiebre del día) |
+| `margen.py` | Control de margen: líneas con serie y explicación, revisiones de precio con plazo hábil, deriva y precios bajo la lista |
 | `inventario.py` | Plan por SKU/bodega, periodos, stock y reajustes de órdenes |
 | `descuentos.py` | Control semanal PASA/NO PASA por vendedor según COM-POL-002 |
 | `api.py` | Respuestas de simulación, detalle, lista, bitácora y error |
@@ -22,8 +24,8 @@ Fechas de negocio en ISO; horas de eventos con zona horaria. Moneda COP. Los con
 | Método | Ruta | Comportamiento |
 |---|---|---|
 | GET | `/simulacion` | Fecha actual y límites |
-| POST | `/simulacion/avanzar` | `dias` entre 1 y 31; barrido diario de churn y descuentos, Vigía SQL de cartera y verificación de resultado en el día final, y análisis automático de las alertas nuevas de Bandeja. 503 `datos_no_disponibles` si el Vigía no alcanza la base: el reloj no avanza |
-| POST | `/simulacion/evaluar` | Barrido de churn y descuentos al corte actual; 503 sin fuente. La mora la detecta el Vigía SQL al avanzar |
+| POST | `/simulacion/avanzar` | `dias` entre 1 y 31; barrido diario de churn, descuentos, margen y quiebre, Vigía SQL de cartera y verificación de resultado en el día final, y análisis automático de las alertas nuevas de Bandeja. 503 `datos_no_disponibles` si el Vigía o la base no responden: el reloj no avanza |
+| POST | `/simulacion/evaluar` | Barrido de churn, descuentos, margen y quiebre al corte actual; 503 sin fuente. La mora la detecta el Vigía SQL al avanzar |
 | POST | `/simulacion/reiniciar` | `dia` opcional; reinicia estado de demo, no ejecuta barrido; con día inicial descarta las alertas de ejemplo posteriores |
 | GET | `/alertas` | Filtros `estado`, `bandeja`, `tipo`, `severidad`; orden por importe e importe agregado con deduplicación de exposición |
 | GET | `/alertas/{alert_id}` | Alerta, paquete si existe, consultas referenciadas, `ejecuciones` y `verificaciones` (resultado a 7, 30 y 60 días de la ejecución, para cartera y churn) |
@@ -39,6 +41,8 @@ Fechas de negocio en ISO; horas de eventos con zona horaria. Moneda COP. Los con
 | POST | `/alertas/{alert_id}/tareas/{paso_id}` | Registrar realización o fallo con dependencias |
 | POST | `/alertas/{alert_id}/cierre` | Cierre explícito con motivo y evidencia actual |
 | GET | `/descuentos/control` | `semana_fin` opcional; PASA/NO PASA por vendedor en una semana cerrada al reloj, con enlace al expediente |
+| GET | `/inventario/riesgo` | Control de abastecimiento al día simulado: cobertura, órdenes vencidas, quiebre proyectado y enlace al expediente; 503 sin kit de inventario |
+| GET | `/margen/control` | Control de margen al día simulado con enlace a los expedientes; 422 antes de la vigencia de OPE-POL-007, 503 sin fuente |
 | POST | `/pricing/simular` | Costo nuevo, SKU y corte igual al reloj; registra evidencia y bitácora |
 | GET | `/politicas` | `modulo` y `corte` obligatorios; fragmentos vigentes con metadatos, huella y texto para embeddings |
 | GET | `/inventario/modelo` | Metadatos del artefacto LightGBM |

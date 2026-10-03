@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { RiesgoQuiebre } from "@/componentes/riesgo-quiebre";
 import { api, FalloApi, type EstadoSimulacion, type PlanInventario } from "@/lib/api";
 import { formatoFechaCorta, formatoNumero } from "@/lib/formato";
 
@@ -47,6 +48,8 @@ export default async function Inventario({ searchParams }: PageProps<"/inventari
         Las recomendaciones quedan pendientes de revisión; las órdenes existentes conservan sus cantidades.
       </p>
 
+      <RiesgoQuiebre />
+
       <form action="/inventario" method="get" className="my-6 flex flex-wrap items-end gap-4 border-y border-linea py-5">
         <label className="text-sm font-semibold">Fecha de corte
           <input className={campo} type="date" name="corte" required defaultValue={corte} />
@@ -80,7 +83,7 @@ export default async function Inventario({ searchParams }: PageProps<"/inventari
           <p>Validación temporal: error absoluto medio <strong>{metrica("mae")} unidades</strong>; WAPE <strong>{metrica("wape_pct")}%</strong>.
             Referencia de los últimos 30 días: {metrica("mae", "baseline_30d")} unidades de error y {metrica("wape_pct", "baseline_30d")}% WAPE.</p>
           <p className="mt-1 text-tinta-2">Modelo entrenado hasta {formatoFechaCorta(plan.modelo_entrenado_hasta)}.
-            Cobertura: A 10 días, B 7 días y C 5 días. Evaluación de proveedores: {plan.evaluacion_proveedores_aplicada ? "ajuste aplicado" : "pendiente"}.</p>
+            Cobertura: A 10 días, B 7 días y C 5 días. Los proveedores se evalúan en cada caso de riesgo de quiebre (arriba), no en este plan.</p>
           <p className="mt-1 text-tinta-2">Demanda objetivo: {plan.objetivo_demanda === "pedidos" ? "unidades solicitadas, incluidas cancelaciones sin fecha conocida" : "salidas de inventario atendidas"}.</p>
         </div>
 

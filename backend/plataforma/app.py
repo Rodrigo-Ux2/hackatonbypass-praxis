@@ -21,6 +21,8 @@ from agentes.ejecutor import AccionNoPermitida, validar as validar_accion
 from agentes.orquestador import crear_orquestador
 from contratos.alerta import Alerta, Bandeja, EstadoAlerta, Severidad, TipoAlerta
 from contratos.descuentos import ControlSemanal
+from contratos.margen import ControlMargen
+from contratos.inventario import ControlAbastecimiento
 from contratos.api import Bitacora, DetalleAlerta, Error, EstadoSimulacion, ListaAlertas, ResultadoAvance
 from contratos.paquete import DecisionHumana
 from contratos.oferta import SolicitudOferta
@@ -31,6 +33,8 @@ from plataforma.trabajos import procesar_uno
 from datos.clientes import fuente_configurada
 from vigia.clientes import barrer
 from vigia import descuentos as vigia_descuentos
+from vigia import margen as vigia_margen
+from vigia import quiebre as vigia_quiebre
 from plataforma.almacen import FECHA_FIN, FECHA_INICIO, Almacen, TransicionInvalida
 from vigia import DatosNoDisponibles, crear_monitor, crear_vigia
 from plataforma.inventario import router as inventario_router
@@ -155,8 +159,10 @@ def simular_pricing(solicitud: SolicitudPricing):
 
 
 def _barrer_todo(snapshot):
-    # La mora la detecta el Vigía SQL (vigia/mora.py) al avanzar el reloj; aquí solo churn y descuentos.
-    nuevas = [*barrer(almacen, snapshot), *vigia_descuentos.barrer(almacen, snapshot)]
+    # La mora la detecta el Vigía SQL (vigia/mora.py) al avanzar el reloj; aquí churn, descuentos, margen y quiebre.
+    # Margen va después de descuentos: enlaza el precio fuera de lista con los expedientes de cada vendedor.
+    nuevas = [*barrer(almacen, snapshot), *vigia_descuentos.barrer(almacen, snapshot),
+              *vigia_margen.barrer(almacen, snapshot), *vigia_quiebre.barrer(almacen, snapshot)]
     from vigia.clientes import relacionar
     for alerta in almacen.alertas.values():
         if alerta.tipo == 'cliente_en_fuga' and alerta.entidad.entidad_id in snapshot.clientes:
@@ -181,6 +187,62 @@ def control_descuentos(semana_fin: date | None = None) -> ControlSemanal:
                    in almacen.alertas else None} for v in control['vendedores']]
     no_pasan = sum(v['resultado'] == 'NO PASA' for v in vendedores)
     return ControlSemanal(**{**control, 'vendedores': vendedores}, pasan=len(vendedores)-no_pasan, no_pasan=no_pasan)
+
+
+@app.get('/margen/control', response_model=ControlMargen, responses=RESPUESTAS_ERROR)
+@atomico
+def control_margen() -> ControlMargen:
+    """Margen por línea, revisiones de precio de OPE-POL-007 y precios fuera de lista al día simulado."""
+    from datos.margen import control_margen as calcular
+    if fuente is None:
+        raise HTTPException(503, ('sin_fuente', 'Configure DATABASE_URL o CENTINELA_DATOS=csv y KIT_DIR'))
+    corte = almacen.fecha_simulada
+    control = calcular(fuente(corte))
+    if control is None:
+        raise HTTPException(422, ('politica_no_vigente', f'OPE-POL-007 no estaba vigente el {corte}'))
+
+    def existente(episodio):
+        ident = vigia_margen.id_alerta(vigia_margen.tipo_de(episodio), episodio)
+        return ident if ident in almacen.alertas else None
+
+    lineas = []
+    for l in control['lineas']:
+        propia = next((a.alert_id for a in almacen.alertas.values() if a.tipo == 'margen_erosion'
+                       and a.estado_episodio == 'activo' and (a.episodio or '').startswith(f"margen:linea:{l['linea']}:")), None)
+        causa = l['explicada_por_episodio']
+        lineas.append({**l, 'alert_id': propia,
+                       'explicada_por': (existente(causa) if causa and causa.startswith('margen:') else causa),
+                       'causas_explicacion': [{**c, 'alert_id': existente(c['episodio']) if c['episodio'].startswith('margen:') else None}
+                                              for c in l['causas_explicacion']]})
+    from datos.margen import episodio_alza, episodio_precio
+    revisiones = [{**e, 'skus': e['filas'], 'alert_id': existente(episodio_alza(e['proveedor_id'], e['fecha_alza']))}
+                  for e in control['revisiones']]
+    precios = [{**p, 'alert_id': existente(episodio_precio(p['sku'], p['precio_unitario_cop']))}
+               for p in control['precios_fuera_lista']]
+    return ControlMargen(**{**control, 'lineas': lineas, 'revisiones': revisiones, 'precios_fuera_lista': precios})
+
+
+@app.get('/inventario/riesgo', response_model=ControlAbastecimiento, responses=RESPUESTAS_ERROR)
+@atomico
+def riesgo_abastecimiento() -> ControlAbastecimiento:
+    """SKU y bodegas bajo la cobertura mínima o con órdenes vencidas al día simulado, con su proyección."""
+    from datos.quiebre import control_abastecimiento
+    if fuente is None:
+        raise HTTPException(503, ('sin_fuente', 'Configure DATABASE_URL o CENTINELA_DATOS=csv y KIT_DIR'))
+    corte = almacen.fecha_simulada
+    datos_inv, modelo_inv = vigia_quiebre.cargar_inventario(corte)
+    if datos_inv is None:
+        raise HTTPException(503, ('inventario_no_configurado', 'Configure INVENTARIO_KIT_DIR o KIT_DIR con los CSV del kit'))
+    control = control_abastecimiento(fuente(corte), datos_inv, modelo_inv)
+    if control is None:
+        raise HTTPException(422, ('politica_no_vigente', f'OPE-POL-007 no estaba vigente el {corte}'))
+    activas = {a.entidad.entidad_id: a for a in almacen.alertas.values()
+               if a.tipo == 'quiebre_stock' and a.estado_episodio == 'activo'}
+    filas = []
+    for f in control['filas']:
+        alerta = activas.get(f"{f['sku']}:{f['bodega_id']}")
+        filas.append({**f, 'alert_id': alerta.alert_id if alerta else None, 'bandeja': str(alerta.bandeja) if alerta else None})
+    return ControlAbastecimiento(**{**control, 'filas': filas})
 
 
 def _analizar_nuevas(nuevas: list[str], tareas: BackgroundTasks) -> None:
@@ -320,6 +382,23 @@ def analizar(alert_id: str, tareas: BackgroundTasks) -> Alerta:
             if fila['resultado'] == 'PASA':
                 alerta.estado_episodio = 'en_observacion'
                 alerta.titulo = f'{alerta.entidad.entidad_id}: el control actualizado pasa; revisar el cierre'
+            for q in qs: almacen.consultas[q.query_id] = q
+        elif alerta.tipo == 'quiebre_stock':
+            datos_inv, modelo_inv = vigia_quiebre.cargar_inventario(snapshot.corte)
+            resultado = vigia_quiebre.construir(snapshot, datos_inv, modelo_inv, alerta.episodio) if datos_inv is not None else None
+            if resultado is None:
+                raise HTTPException(409, ('sin_evidencia', 'El SKU ya no está bajo el mínimo ni tiene órdenes vencidas'))
+            actual, qs = resultado
+            for campo in ('titulo', 'metricas', 'impacto', 'evidence_refs', 'confianza', 'severidad'):
+                setattr(alerta, campo, getattr(actual, campo))
+            for q in qs: almacen.consultas[q.query_id] = q
+        elif alerta.tipo in ('margen_erosion', 'precio_fuera_lista'):
+            resultado = vigia_margen.construir(snapshot, alerta.episodio)
+            if resultado is None:
+                raise HTTPException(409, ('sin_evidencia', 'La causa ya no tiene evidencia al día simulado'))
+            actual, qs = resultado
+            for campo in ('titulo', 'metricas', 'impacto', 'evidence_refs', 'confianza', 'severidad', 'estado_episodio'):
+                setattr(alerta, campo, getattr(actual, campo))
             for q in qs: almacen.consultas[q.query_id] = q
     almacen.cambiar_estado(alert_id, EstadoAlerta.en_analisis, "orquestador")
     programar('analizar', alert_id, tareas)

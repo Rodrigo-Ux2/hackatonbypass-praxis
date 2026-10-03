@@ -52,6 +52,46 @@ class PlanSkuBodega(BaseModel):
     ordenes_fuera_plan: list[ReajusteOrden]
 
 
+class FilaAbastecimiento(BaseModel):
+    sku: str
+    bodega_id: str
+    linea: str | None
+    clase_abc: str
+    proveedor_id: str | None
+    estado: Literal['critico', 'en_peligro', 'oc_retrasada', 'bajo_minimo']
+    existencia: float
+    demanda_30d: float
+    cobertura_dias: float | None
+    cobertura_minima_dias: int
+    pendientes_despacho_unidades: int
+    demanda_diaria_proyectada: float
+    metodo_demanda: Literal['lightgbm', 'promedio_salidas_30d']
+    dias_hasta_quiebre: float | None
+    fecha_quiebre_estimada: date | None
+    ocs_vencidas: int
+    oc_vencida: str | None
+    oc_vencida_proveedor: str | None
+    oc_vencida_fecha_esperada: date | None
+    oc_vencida_unidades: int
+    proxima_llegada: date | None
+    proxima_llegada_unidades: int
+    dias_sin_stock_sin_accion: int
+    ventas_en_riesgo_cop: int
+    margen_en_riesgo_cop: int
+    cantidad_recomendada_ml: int | None
+    alert_id: str | None = None
+    bandeja: str | None = None
+
+
+class ControlAbastecimiento(BaseModel):
+    fecha_corte: date
+    politica: list[str]
+    coberturas: dict[str, int]
+    horizonte_dias: int
+    modelo_entrenado_hasta: str | None = Field(description='Modelo LightGBM usado para la demanda; nulo si se usó el promedio de 30 días')
+    filas: list[FilaAbastecimiento]
+
+
 class PlanInventario(BaseModel):
     version: str = '1.0'
     fecha_corte: date

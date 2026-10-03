@@ -98,10 +98,10 @@ def verificar_analisis(analisis: dict[str, Any], consultas: dict[str, ConsultaRe
             row=dict(zip(consulta.columnas,consulta.filas[ref['fila']]))
             valor=row[ref['columna']]
             entidades={str(v) for k,v in {**consulta.parametros,**row}.items()
-                       if k in ('cliente_id','vendedor_id','sku','linea','entidad_id')}
+                       if k in ('cliente_id','vendedor_id','sku','linea','proveedor_id','entidad_id')}
             columna=ref['columna'].lower()
             unidad=('COP' if columna.endswith('_cop') or columna in ('ventas','costo','cupo_credito') else
-                    '%' if 'pct' in columna else 'días' if 'dias' in columna else
+                    '%' if 'pct' in columna else 'puntos' if columna.endswith('_pp') else 'días' if 'dias' in columna else
                     'veces' if 'veces' in columna else 'coeficiente' if columna=='cv' else 'cantidad')
             if (isinstance(valor,bool) or not isinstance(valor,(int,float)) or float(valor)!=ref['valor']
                 or ref['unidad']!=unidad or ref['entidad'] not in entidades

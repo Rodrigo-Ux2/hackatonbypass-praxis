@@ -489,6 +489,124 @@
         }
       }
     },
+    "/margen/control": {
+      "get": {
+        "summary": "Control Margen",
+        "description": "Margen por línea, revisiones de precio de OPE-POL-007 y precios fuera de lista al día simulado.",
+        "operationId": "control_margen_margen_control_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ControlMargen"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/inventario/riesgo": {
+      "get": {
+        "summary": "Riesgo Abastecimiento",
+        "description": "SKU y bodegas bajo la cobertura mínima o con órdenes vencidas al día simulado, con su proyección.",
+        "operationId": "riesgo_abastecimiento_inventario_riesgo_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ControlAbastecimiento"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/simulacion/avanzar": {
       "post": {
         "summary": "Avanzar",
@@ -1893,6 +2011,48 @@
         ],
         "title": "Causa"
       },
+      "CausaLinea": {
+        "properties": {
+          "episodio": {
+            "type": "string",
+            "title": "Episodio"
+          },
+          "componente": {
+            "type": "string",
+            "title": "Componente",
+            "description": "sku: todo el puente de los SKU de la causa; descuento_fuera_politica: exceso sobre el tope"
+          },
+          "aporte_pp": {
+            "type": "number",
+            "title": "Aporte Pp"
+          },
+          "parte": {
+            "type": "number",
+            "title": "Parte",
+            "description": "Fracción de la caída que explica esta causa"
+          },
+          "alert_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alert Id",
+            "description": "Nulo para la causa que vigila el control de descuentos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "episodio",
+          "componente",
+          "aporte_pp",
+          "parte"
+        ],
+        "title": "CausaLinea"
+      },
       "CierreEpisodio": {
         "properties": {
           "motivo": {
@@ -2079,7 +2239,10 @@
             "default": [
               "cliente_en_fuga",
               "descuento_fuera_politica",
-              "mora_creciente"
+              "mora_creciente",
+              "margen_erosion",
+              "precio_fuera_lista",
+              "quiebre_stock"
             ]
           },
           "reglas": {
@@ -2187,6 +2350,131 @@
           "ejecutada_en"
         ],
         "title": "ConsultaRegistrada"
+      },
+      "ControlAbastecimiento": {
+        "properties": {
+          "fecha_corte": {
+            "type": "string",
+            "format": "date",
+            "title": "Fecha Corte"
+          },
+          "politica": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Politica"
+          },
+          "coberturas": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Coberturas"
+          },
+          "horizonte_dias": {
+            "type": "integer",
+            "title": "Horizonte Dias"
+          },
+          "modelo_entrenado_hasta": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Modelo Entrenado Hasta",
+            "description": "Modelo LightGBM usado para la demanda; nulo si se usó el promedio de 30 días"
+          },
+          "filas": {
+            "items": {
+              "$ref": "#/components/schemas/FilaAbastecimiento"
+            },
+            "type": "array",
+            "title": "Filas"
+          }
+        },
+        "type": "object",
+        "required": [
+          "fecha_corte",
+          "politica",
+          "coberturas",
+          "horizonte_dias",
+          "modelo_entrenado_hasta",
+          "filas"
+        ],
+        "title": "ControlAbastecimiento"
+      },
+      "ControlMargen": {
+        "properties": {
+          "fecha_corte": {
+            "type": "string",
+            "format": "date",
+            "title": "Fecha Corte"
+          },
+          "politica": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Politica"
+          },
+          "umbral_caida_pp": {
+            "type": "number",
+            "title": "Umbral Caida Pp"
+          },
+          "umbral_alza_pct": {
+            "type": "number",
+            "title": "Umbral Alza Pct"
+          },
+          "plazo_dias_habiles": {
+            "type": "integer",
+            "title": "Plazo Dias Habiles"
+          },
+          "lineas": {
+            "items": {
+              "$ref": "#/components/schemas/LineaMargen"
+            },
+            "type": "array",
+            "title": "Lineas"
+          },
+          "revisiones": {
+            "items": {
+              "$ref": "#/components/schemas/RevisionPrecio"
+            },
+            "type": "array",
+            "title": "Revisiones"
+          },
+          "deriva": {
+            "items": {
+              "$ref": "#/components/schemas/DerivaCosto"
+            },
+            "type": "array",
+            "title": "Deriva"
+          },
+          "precios_fuera_lista": {
+            "items": {
+              "$ref": "#/components/schemas/PrecioFueraLista"
+            },
+            "type": "array",
+            "title": "Precios Fuera Lista"
+          }
+        },
+        "type": "object",
+        "required": [
+          "fecha_corte",
+          "politica",
+          "umbral_caida_pp",
+          "umbral_alza_pct",
+          "plazo_dias_habiles",
+          "lineas",
+          "revisiones",
+          "deriva",
+          "precios_fuera_lista"
+        ],
+        "title": "ControlMargen"
       },
       "ControlSemanal": {
         "properties": {
@@ -2638,6 +2926,16 @@
                 "type": "null"
               }
             ]
+          },
+          "evaluacion_opciones": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EvaluacionOpciones"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -2738,6 +3036,84 @@
           "urgencia"
         ],
         "title": "Decisor"
+      },
+      "DerivaCosto": {
+        "properties": {
+          "sku": {
+            "type": "string",
+            "title": "Sku"
+          },
+          "linea": {
+            "type": "string",
+            "title": "Linea"
+          },
+          "proveedor_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proveedor Id"
+          },
+          "fecha_lista": {
+            "type": "string",
+            "format": "date",
+            "title": "Fecha Lista"
+          },
+          "costo_referencia_cop": {
+            "type": "number",
+            "title": "Costo Referencia Cop"
+          },
+          "costo_vigente_cop": {
+            "type": "number",
+            "title": "Costo Vigente Cop"
+          },
+          "alza_acumulada_pct": {
+            "type": "number",
+            "title": "Alza Acumulada Pct"
+          },
+          "lista_vigente_cop": {
+            "type": "number",
+            "title": "Lista Vigente Cop"
+          },
+          "margen_lista_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margen Lista Pct"
+          },
+          "margen_minimo_pct": {
+            "type": "number",
+            "title": "Margen Minimo Pct"
+          },
+          "margen_perdido_mes_cop": {
+            "type": "integer",
+            "title": "Margen Perdido Mes Cop"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sku",
+          "linea",
+          "proveedor_id",
+          "fecha_lista",
+          "costo_referencia_cop",
+          "costo_vigente_cop",
+          "alza_acumulada_pct",
+          "lista_vigente_cop",
+          "margen_lista_pct",
+          "margen_minimo_pct",
+          "margen_perdido_mes_cop"
+        ],
+        "title": "DerivaCosto"
       },
       "DetalleAlerta": {
         "properties": {
@@ -3071,6 +3447,90 @@
         "title": "EvaluacionBeneficio",
         "description": "Juicio del Analista sobre si una práctica fuera de política trajo beneficio. Es contexto, no dictamen."
       },
+      "EvaluacionOpcion": {
+        "properties": {
+          "accion_id": {
+            "type": "string",
+            "title": "Accion Id"
+          },
+          "probabilidad_exito": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Probabilidad Exito",
+            "description": "Probabilidad de que la opción resuelva el caso a tiempo"
+          },
+          "probabilidad_riesgo": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Probabilidad Riesgo",
+            "description": "Probabilidad de un riesgo material para el negocio"
+          }
+        },
+        "type": "object",
+        "required": [
+          "accion_id",
+          "probabilidad_exito",
+          "probabilidad_riesgo"
+        ],
+        "title": "EvaluacionOpcion"
+      },
+      "EvaluacionOpciones": {
+        "properties": {
+          "proveedor": {
+            "$ref": "#/components/schemas/ProveedorDecisor"
+          },
+          "modelo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Modelo"
+          },
+          "probabilidad_peligro": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Probabilidad Peligro"
+          },
+          "opciones": {
+            "items": {
+              "$ref": "#/components/schemas/EvaluacionOpcion"
+            },
+            "type": "array",
+            "title": "Opciones",
+            "default": []
+          },
+          "calibrado_en_dominio": {
+            "type": "boolean",
+            "title": "Calibrado En Dominio",
+            "default": false
+          },
+          "alcance": {
+            "type": "string",
+            "title": "Alcance",
+            "default": "Probabilidades del evaluador sobre la evidencia calculada; no están calibradas con resultados de la empresa ni sustituyen las cifras de riesgo-beneficio de cada opción."
+          }
+        },
+        "type": "object",
+        "required": [
+          "proveedor"
+        ],
+        "title": "EvaluacionOpciones",
+        "description": "Juicio del evaluador (JEV o respaldo) sobre el peligro del caso y cada opción. No está calibrado."
+      },
       "EventoBitacora": {
         "properties": {
           "secuencia": {
@@ -3122,6 +3582,249 @@
           "huella"
         ],
         "title": "EventoBitacora"
+      },
+      "FilaAbastecimiento": {
+        "properties": {
+          "sku": {
+            "type": "string",
+            "title": "Sku"
+          },
+          "bodega_id": {
+            "type": "string",
+            "title": "Bodega Id"
+          },
+          "linea": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Linea"
+          },
+          "clase_abc": {
+            "type": "string",
+            "title": "Clase Abc"
+          },
+          "proveedor_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proveedor Id"
+          },
+          "estado": {
+            "type": "string",
+            "enum": [
+              "critico",
+              "en_peligro",
+              "oc_retrasada",
+              "bajo_minimo"
+            ],
+            "title": "Estado"
+          },
+          "existencia": {
+            "type": "number",
+            "title": "Existencia"
+          },
+          "demanda_30d": {
+            "type": "number",
+            "title": "Demanda 30D"
+          },
+          "cobertura_dias": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cobertura Dias"
+          },
+          "cobertura_minima_dias": {
+            "type": "integer",
+            "title": "Cobertura Minima Dias"
+          },
+          "pendientes_despacho_unidades": {
+            "type": "integer",
+            "title": "Pendientes Despacho Unidades"
+          },
+          "demanda_diaria_proyectada": {
+            "type": "number",
+            "title": "Demanda Diaria Proyectada"
+          },
+          "metodo_demanda": {
+            "type": "string",
+            "enum": [
+              "lightgbm",
+              "promedio_salidas_30d"
+            ],
+            "title": "Metodo Demanda"
+          },
+          "dias_hasta_quiebre": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dias Hasta Quiebre"
+          },
+          "fecha_quiebre_estimada": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fecha Quiebre Estimada"
+          },
+          "ocs_vencidas": {
+            "type": "integer",
+            "title": "Ocs Vencidas"
+          },
+          "oc_vencida": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Oc Vencida"
+          },
+          "oc_vencida_proveedor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Oc Vencida Proveedor"
+          },
+          "oc_vencida_fecha_esperada": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Oc Vencida Fecha Esperada"
+          },
+          "oc_vencida_unidades": {
+            "type": "integer",
+            "title": "Oc Vencida Unidades"
+          },
+          "proxima_llegada": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proxima Llegada"
+          },
+          "proxima_llegada_unidades": {
+            "type": "integer",
+            "title": "Proxima Llegada Unidades"
+          },
+          "dias_sin_stock_sin_accion": {
+            "type": "integer",
+            "title": "Dias Sin Stock Sin Accion"
+          },
+          "ventas_en_riesgo_cop": {
+            "type": "integer",
+            "title": "Ventas En Riesgo Cop"
+          },
+          "margen_en_riesgo_cop": {
+            "type": "integer",
+            "title": "Margen En Riesgo Cop"
+          },
+          "cantidad_recomendada_ml": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cantidad Recomendada Ml"
+          },
+          "alert_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alert Id"
+          },
+          "bandeja": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bandeja"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sku",
+          "bodega_id",
+          "linea",
+          "clase_abc",
+          "proveedor_id",
+          "estado",
+          "existencia",
+          "demanda_30d",
+          "cobertura_dias",
+          "cobertura_minima_dias",
+          "pendientes_despacho_unidades",
+          "demanda_diaria_proyectada",
+          "metodo_demanda",
+          "dias_hasta_quiebre",
+          "fecha_quiebre_estimada",
+          "ocs_vencidas",
+          "oc_vencida",
+          "oc_vencida_proveedor",
+          "oc_vencida_fecha_esperada",
+          "oc_vencida_unidades",
+          "proxima_llegada",
+          "proxima_llegada_unidades",
+          "dias_sin_stock_sin_accion",
+          "ventas_en_riesgo_cop",
+          "margen_en_riesgo_cop",
+          "cantidad_recomendada_ml"
+        ],
+        "title": "FilaAbastecimiento"
       },
       "FragmentoPolitica": {
         "properties": {
@@ -3388,6 +4091,198 @@
           "query_ids"
         ],
         "title": "ImpactoEsperado"
+      },
+      "LineaMargen": {
+        "properties": {
+          "linea": {
+            "type": "string",
+            "title": "Linea"
+          },
+          "estado": {
+            "type": "string",
+            "enum": [
+              "normal",
+              "caida",
+              "bajo_minimo",
+              "sin_datos"
+            ],
+            "title": "Estado"
+          },
+          "margen_7d_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margen 7D Pct"
+          },
+          "base_8_ventanas_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base 8 Ventanas Pct"
+          },
+          "caida_pp": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Caida Pp"
+          },
+          "desviacion_base_pp": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Desviacion Base Pp"
+          },
+          "z": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Z",
+            "description": "Caída en desviaciones de la línea base; fuerza de la señal, no probabilidad"
+          },
+          "margen_28d_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margen 28D Pct"
+          },
+          "margen_proyectado_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margen Proyectado Pct",
+            "description": "Precios y volumen de 28 días con los costos vigentes"
+          },
+          "margen_minimo_pct": {
+            "type": "number",
+            "title": "Margen Minimo Pct"
+          },
+          "ventas_7d_cop": {
+            "type": "integer",
+            "title": "Ventas 7D Cop"
+          },
+          "margen_perdido_mes_cop": {
+            "type": "integer",
+            "title": "Margen Perdido Mes Cop"
+          },
+          "parte_explicada": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parte Explicada"
+          },
+          "residuo_pp": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Residuo Pp",
+            "description": "Caída sin causa detectada; si no supera el umbral, la caída queda explicada"
+          },
+          "causas_explicacion": {
+            "items": {
+              "$ref": "#/components/schemas/CausaLinea"
+            },
+            "type": "array",
+            "title": "Causas Explicacion"
+          },
+          "explicada_por": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Explicada Por",
+            "description": "Alerta de la causa principal si las causas detectadas explican la caída"
+          },
+          "alert_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alert Id",
+            "description": "Alerta propia de la línea, si la caída no tiene causa detectada"
+          },
+          "serie": {
+            "items": {
+              "$ref": "#/components/schemas/PuntoMargen"
+            },
+            "type": "array",
+            "title": "Serie"
+          }
+        },
+        "type": "object",
+        "required": [
+          "linea",
+          "estado",
+          "margen_7d_pct",
+          "base_8_ventanas_pct",
+          "caida_pp",
+          "desviacion_base_pp",
+          "z",
+          "margen_28d_pct",
+          "margen_proyectado_pct",
+          "margen_minimo_pct",
+          "ventas_7d_cop",
+          "margen_perdido_mes_cop",
+          "parte_explicada",
+          "residuo_pp",
+          "causas_explicacion",
+          "explicada_por",
+          "alert_id",
+          "serie"
+        ],
+        "title": "LineaMargen"
       },
       "LineaOferta": {
         "properties": {
@@ -3870,6 +4765,93 @@
         ],
         "title": "PoliticaRef"
       },
+      "PrecioFueraLista": {
+        "properties": {
+          "sku": {
+            "type": "string",
+            "title": "Sku"
+          },
+          "linea": {
+            "type": "string",
+            "title": "Linea"
+          },
+          "precio_unitario_cop": {
+            "type": "number",
+            "title": "Precio Unitario Cop"
+          },
+          "lista_vigente_cop": {
+            "type": "number",
+            "title": "Lista Vigente Cop"
+          },
+          "costo_unitario_cop": {
+            "type": "number",
+            "title": "Costo Unitario Cop"
+          },
+          "lineas": {
+            "type": "integer",
+            "title": "Lineas"
+          },
+          "vendedores": {
+            "type": "string",
+            "title": "Vendedores"
+          },
+          "numero_vendedores": {
+            "type": "integer",
+            "title": "Numero Vendedores"
+          },
+          "lineas_bajo_costo": {
+            "type": "integer",
+            "title": "Lineas Bajo Costo"
+          },
+          "fuga_cop": {
+            "type": "integer",
+            "title": "Fuga Cop"
+          },
+          "fuga_mensual_cop": {
+            "type": "integer",
+            "title": "Fuga Mensual Cop"
+          },
+          "desde": {
+            "type": "string",
+            "format": "date",
+            "title": "Desde"
+          },
+          "hasta": {
+            "type": "string",
+            "format": "date",
+            "title": "Hasta"
+          },
+          "alert_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alert Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sku",
+          "linea",
+          "precio_unitario_cop",
+          "lista_vigente_cop",
+          "costo_unitario_cop",
+          "lineas",
+          "vendedores",
+          "numero_vendedores",
+          "lineas_bajo_costo",
+          "fuga_cop",
+          "fuga_mensual_cop",
+          "desde",
+          "hasta",
+          "alert_id"
+        ],
+        "title": "PrecioFueraLista"
+      },
       "Probabilidad": {
         "properties": {
           "valor": {
@@ -3897,6 +4879,50 @@
           "alternativa"
         ],
         "title": "ProveedorDecisor"
+      },
+      "PuntoMargen": {
+        "properties": {
+          "fecha": {
+            "type": "string",
+            "format": "date",
+            "title": "Fecha",
+            "description": "Último día de la ventana de 7 días"
+          },
+          "margen_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margen Pct"
+          },
+          "margen_minimo_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margen Minimo Pct"
+          },
+          "ventas_cop": {
+            "type": "integer",
+            "title": "Ventas Cop"
+          }
+        },
+        "type": "object",
+        "required": [
+          "fecha",
+          "margen_pct",
+          "margen_minimo_pct",
+          "ventas_cop"
+        ],
+        "title": "PuntoMargen"
       },
       "ReajusteOrden": {
         "properties": {
@@ -4476,6 +5502,89 @@
         ],
         "title": "ResultadoVerificacion"
       },
+      "RevisionPrecio": {
+        "properties": {
+          "proveedor_id": {
+            "type": "string",
+            "title": "Proveedor Id"
+          },
+          "fecha_alza": {
+            "type": "string",
+            "format": "date",
+            "title": "Fecha Alza"
+          },
+          "fecha_limite": {
+            "type": "string",
+            "format": "date",
+            "title": "Fecha Limite"
+          },
+          "estado": {
+            "type": "string",
+            "enum": [
+              "en_plazo",
+              "vencida",
+              "revisada"
+            ],
+            "title": "Estado"
+          },
+          "dias_habiles_restantes": {
+            "type": "integer",
+            "title": "Dias Habiles Restantes"
+          },
+          "alza_max_pct": {
+            "type": "number",
+            "title": "Alza Max Pct"
+          },
+          "lineas": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Lineas"
+          },
+          "margen_perdido_mes_cop": {
+            "type": "integer",
+            "title": "Margen Perdido Mes Cop"
+          },
+          "ventas_bajo_costo": {
+            "type": "integer",
+            "title": "Ventas Bajo Costo"
+          },
+          "skus": {
+            "items": {
+              "$ref": "#/components/schemas/SkuRevision"
+            },
+            "type": "array",
+            "title": "Skus"
+          },
+          "alert_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alert Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "proveedor_id",
+          "fecha_alza",
+          "fecha_limite",
+          "estado",
+          "dias_habiles_restantes",
+          "alza_max_pct",
+          "lineas",
+          "margen_perdido_mes_cop",
+          "ventas_bajo_costo",
+          "skus",
+          "alert_id"
+        ],
+        "title": "RevisionPrecio"
+      },
       "Seguimiento": {
         "properties": {
           "fecha": {
@@ -4592,6 +5701,109 @@
           "baja"
         ],
         "title": "Severidad"
+      },
+      "SkuRevision": {
+        "properties": {
+          "sku": {
+            "type": "string",
+            "title": "Sku"
+          },
+          "linea": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Linea"
+          },
+          "costo_anterior_cop": {
+            "type": "number",
+            "title": "Costo Anterior Cop"
+          },
+          "costo_nuevo_cop": {
+            "type": "number",
+            "title": "Costo Nuevo Cop"
+          },
+          "alza_pct": {
+            "type": "number",
+            "title": "Alza Pct"
+          },
+          "lista_vigente_cop": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lista Vigente Cop"
+          },
+          "lista_revisada": {
+            "type": "boolean",
+            "title": "Lista Revisada"
+          },
+          "margen_neto_antes_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margen Neto Antes Pct"
+          },
+          "margen_neto_ahora_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margen Neto Ahora Pct"
+          },
+          "margen_minimo_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margen Minimo Pct"
+          },
+          "margen_perdido_mes_cop": {
+            "type": "integer",
+            "title": "Margen Perdido Mes Cop"
+          },
+          "lineas_bajo_costo_desde_alza": {
+            "type": "integer",
+            "title": "Lineas Bajo Costo Desde Alza"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sku",
+          "linea",
+          "costo_anterior_cop",
+          "costo_nuevo_cop",
+          "alza_pct",
+          "lista_vigente_cop",
+          "lista_revisada",
+          "margen_neto_antes_pct",
+          "margen_neto_ahora_pct",
+          "margen_minimo_pct",
+          "margen_perdido_mes_cop",
+          "lineas_bajo_costo_desde_alza"
+        ],
+        "title": "SkuRevision"
       },
       "SolicitudChat": {
         "properties": {

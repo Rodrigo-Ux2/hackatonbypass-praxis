@@ -141,6 +141,38 @@ export default async function Expediente({ params }: PageProps<"/bandeja/[id]">)
               <p className="mt-2 text-[14px] text-tinta-2">{paquete.evaluacion_beneficio.alcance}</p>
             </section>
           )}
+          {paquete.evaluacion_opciones && (
+            <section className="border-l-4 border-sello bg-sello-suave px-4 py-3">
+              <h2 className="text-[15px] font-semibold tracking-[0.04em] text-tinta-3 uppercase">
+                Validación de {paquete.evaluacion_opciones.proveedor === "jev" ? "JEV" : "evaluador de respaldo (JEV no disponible)"}
+              </h2>
+              {paquete.evaluacion_opciones.probabilidad_peligro != null && (
+                <p className="mt-2 text-[16px]">
+                  Probabilidad de quiebre si no se actúa:{" "}
+                  <span className="cifra font-semibold">{Math.round(paquete.evaluacion_opciones.probabilidad_peligro * 100)}%</span>
+                  {paquete.evaluacion_opciones.probabilidad_peligro < 0.5 && " · el evaluador no confirma el peligro que marcó la regla"}
+                </p>
+              )}
+              <table className="mt-3 w-full text-[14px]">
+                <caption className="sr-only">Probabilidad de éxito y de riesgo de cada opción según el evaluador.</caption>
+                <thead><tr className="text-left text-tinta-3">
+                  <th scope="col" className="py-1 font-semibold">Opción</th>
+                  <th scope="col" className="py-1 font-semibold">Éxito</th>
+                  <th scope="col" className="py-1 font-semibold">Riesgo</th>
+                </tr></thead>
+                <tbody>{paquete.evaluacion_opciones.opciones.map((o) => (
+                  <tr key={o.accion_id} className="border-t border-linea-suave">
+                    <th scope="row" className="py-1 pr-3 text-left font-normal">
+                      {paquete.alternativas.find((a) => a.accion_id === o.accion_id)?.descripcion ?? o.accion_id}
+                    </th>
+                    <td className="cifra py-1 pr-3">{Math.round(o.probabilidad_exito * 100)}%</td>
+                    <td className="cifra py-1">{Math.round(o.probabilidad_riesgo * 100)}%</td>
+                  </tr>))}
+                </tbody>
+              </table>
+              <p className="mt-2 text-[14px] text-tinta-2">{paquete.evaluacion_opciones.alcance}</p>
+            </section>
+          )}
           <section>
             <h2 className="text-[15px] font-semibold tracking-[0.04em] text-tinta-3 uppercase">Hallazgos verificados</h2>
             <ul className="mt-2 space-y-2">
@@ -165,7 +197,7 @@ export default async function Expediente({ params }: PageProps<"/bandeja/[id]">)
             Revisión de la propuesta: {paquete.recomendacion.decisor.proveedor === "jev" ? "Jev" : "Proveedor alternativo"}.
             {paquete.recomendacion.discrepancia && " Hay discrepancias; revise las alternativas y la evidencia."}
             {paquete.recomendacion.decisor.motivo_fallback && " Jev no estuvo disponible en esta revisión."}
-            {" La valoración no es una probabilidad de recuperación del cliente."}
+            {" La valoración no es una probabilidad de que la acción logre su resultado."}
           </section>}
           {paquete.politica_aplicable.length > 0 && (
             <section>
@@ -243,6 +275,7 @@ export default async function Expediente({ params }: PageProps<"/bandeja/[id]">)
           alternativas={paquete.alternativas}
           recomendada={paquete.recomendacion.estratega_accion_id}
           letras={Object.fromEntries(letras)}
+          evaluacion={paquete.evaluacion_opciones ?? null}
         />
       )}
 

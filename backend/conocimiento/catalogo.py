@@ -53,6 +53,10 @@ class FragmentoPolitica(BaseModel):
             if not isinstance(m.get('linea'), str) or not m['linea'].strip():
                 raise ValueError('Falta la línea del margen mínimo')
             self._porcentaje('margen_minimo_pct')
+        if 'aumento_costo_pct_mayor_a' in m or 'plazo_revision_dias_habiles' in m:
+            self._porcentaje('aumento_costo_pct_mayor_a')
+            if type(m.get('plazo_revision_dias_habiles')) is not int or m['plazo_revision_dias_habiles'] <= 0:
+                raise ValueError('El plazo de revisión de precios debe ser un entero positivo de días hábiles')
         if self.id.startswith('COM-POL-002-TOPE-'):
             if not isinstance(m.get('segmento'), str) or not m['segmento'].strip():
                 raise ValueError('Falta el segmento del tope')
@@ -163,6 +167,17 @@ def margen_minimo(linea: str, corte: date) -> float:
     if len(filas) != 1:
         raise PoliticaInvalida(f'Falta un margen mínimo único vigente para {linea} al {corte}')
     return float(filas[0].metadata['margen_minimo_pct'])
+
+
+def revision_precios(corte: date) -> FragmentoPolitica | None:
+    """Regla de OPE-POL-007 que exige revisar el precio tras un alza de costo; None antes de su vigencia."""
+    vigentes = politicas_para('pricing', corte)
+    if not vigentes:
+        return None
+    filas = [f for f in vigentes if f.codigo == 'OPE-POL-007' and 'aumento_costo_pct_mayor_a' in f.metadata]
+    if len(filas) != 1:
+        raise PoliticaInvalida(f'Falta una regla única de revisión de precios vigente al {corte}')
+    return filas[0]
 
 
 def topes_descuento(segmento: str, corte: date) -> dict[str, Any]:

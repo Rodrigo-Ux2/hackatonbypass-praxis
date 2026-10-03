@@ -73,7 +73,7 @@ Los ID conocidos del kit son ejemplos de evaluación, nunca reglas del detector.
 | ID de muestra | Caso / entidad | Interpretación |
 |---|---|---|
 | A-0001 | Mora, C0496 | Tendencia de pago y saldo; grafo disponible, detector pendiente |
-| A-0002 | Margen de Hogar, proveedor PR08 | Alza de costo en cuatro SKU; pricing permite simular por SKU, sin emitir esta alerta |
+| A-0002 | Margen de Hogar, proveedor PR08 | Alza de costo en cuatro SKU; con fuente configurada, el [control de margen](escenarios/margen/README.md) crea el expediente real el día del alza |
 | A-0003 | Stock, P0119 en BOD-MDE | Cobertura y retraso de OC-003421; no es un resultado del nuevo plan mensual |
 | A-0004 | Descuentos, V03 | Líneas sobre tope sin aprobación; con fuente configurada, el [control de descuentos](escenarios/descuentos/README.md) crea expedientes semanales reales |
 | A-0005 | Churn, C0061 | Muestra separada del episodio que produce el detector en un replay |
