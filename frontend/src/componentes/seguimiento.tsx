@@ -1,6 +1,7 @@
 import { MarcaAnexo, Resultado } from "@/componentes/etiquetas";
 import type { VerificacionResultado as Revision } from "@/lib/api";
 import { formatoFechaCorta } from "@/lib/formato";
+import { Nota } from "@/componentes/etiquetas";
 
 const HORIZONTES = [7, 30, 60];
 const DIA_MS = 86_400_000;
@@ -28,15 +29,12 @@ export function Seguimiento({
 
   return (
     <section aria-labelledby="seguimiento-titulo" className="mt-10 max-w-[68ch]">
-      <h2 id="seguimiento-titulo" className="text-[16px] font-semibold text-tinta">
+      <h2 id="seguimiento-titulo" className="flex items-center gap-1 text-[16px] font-semibold text-tinta">
         Qué pasó después
+        <Nota alinear="izquierda" texto="Revisión a los 7, 30 y 60 días de la ejecución, con los datos de cada fecha. Un resultado favorable no demuestra que la acción lo causó." />
       </h2>
-      <p className="mt-2 text-[15px] text-tinta-2">
-        Centinela revisa el resultado a los 7, 30 y 60 días de la ejecución, con los datos de cada fecha. Un resultado
-        favorable no demuestra que la acción lo causó.{" "}
-        {cerrada
-          ? "El seguimiento quedó cerrado."
-          : `${revisiones.length} de ${HORIZONTES.length} revisiones hechas.`}
+      <p className="mt-1 text-[14px] text-tinta-2">
+        {cerrada ? "Seguimiento cerrado." : `${revisiones.length} de ${HORIZONTES.length} revisiones`}
       </p>
 
       <ol className="mt-5 border-l border-linea">

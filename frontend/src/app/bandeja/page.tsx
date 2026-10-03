@@ -4,7 +4,7 @@ import { Severidad } from "@/componentes/etiquetas";
 import { IconoTipo } from "@/componentes/iconos";
 import { api, type EstadoSimulacion, type ListaAlertas } from "@/lib/api";
 import { agruparDigest, resumenBandeja } from "@/lib/digest";
-import { ETIQUETA_IMPACTO, ETIQUETA_TIPO, esDeCartera, formatoFechaLarga, formatoPesos, porDecidir } from "@/lib/formato";
+import { contar, ETIQUETA_IMPACTO, ETIQUETA_TIPO, esDeCartera, formatoFechaLarga, formatoPesos, porDecidir } from "@/lib/formato";
 
 /** Resumen del día: el dinero en juego y las tres decisiones de mayor valor, en lenguaje de negocio. */
 export default async function ResumenDelDia() {
@@ -32,19 +32,19 @@ export default async function ResumenDelDia() {
         </h1>
         {enRiesgo > 0 && (
           <p className="mt-4 inline-flex items-center rounded-doc bg-ambar px-3 py-2 font-display text-[18px] font-semibold text-marino">
-            <span className="cifra">{formatoPesos(enRiesgo)}</span>&nbsp;comprometidos si no se actúa
+            <span className="cifra">{formatoPesos(enRiesgo)}</span>&nbsp;en juego
           </p>
         )}
         {perdidas > 0 && (
           <p className="mt-3 text-[16px] text-rechazo">
-            {formatoPesos(perdidas)} de pérdidas facturadas por ventas bajo costo esperan revisión del gerente.
+            <span className="cifra font-semibold">{formatoPesos(perdidas)}</span> en ventas bajo costo por revisar
           </p>
         )}
       </header>
 
       {claves.length > 0 && (
         <section aria-labelledby="claves" className="px-5 py-6 sm:px-8">
-          <h2 id="claves" className="text-[16px] font-semibold text-tinta">Las decisiones de mayor valor</h2>
+          <h2 id="claves" className="text-[16px] font-semibold text-tinta">Mayor valor</h2>
           <ol className="mt-4 space-y-2.5">
             {claves.map((a) => (
               <li key={a.alert_id}>
@@ -71,29 +71,24 @@ export default async function ResumenDelDia() {
 
       {(carteraRutinaria.length > 0 || rutinarios.length > 0) && (
         <section aria-labelledby="ademas" className="border-t border-linea-suave px-5 py-6 sm:px-8">
-          <h2 id="ademas" className="text-[16px] font-semibold text-tinta">Además, sin decisión inmediata</h2>
-          <ul className="mt-3 space-y-2 text-[15px] text-tinta-2">
+          <h2 id="ademas" className="text-[16px] font-semibold text-tinta">Rutinario, sin decisión inmediata</h2>
+          <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
             {carteraRutinaria.length > 0 && (
-              <li>
-                Cartera: {carteraRutinaria.length} {carteraRutinaria.length === 1 ? "cliente tiene" : "clientes tienen"} avisos rutinarios con{" "}
-                <span className="cifra font-semibold text-tinta">{formatoPesos(vencidoCartera)}</span> vencidos según el último aviso.{" "}
-                <Link href="/cartera" className="text-marino underline">Revisarlos en Cartera</Link>
-              </li>
+              <Link href="/cartera" className="rounded-doc border border-linea p-4 no-underline transition-[border-color] duration-150 ease-[var(--ease-salida)] hover:border-tinta-3">
+                <p className="text-[14px] text-tinta-2">Cartera · {contar(carteraRutinaria.length, "cliente")}</p>
+                <p className="cifra mt-1 font-display text-[20px] font-semibold text-tinta">{formatoPesos(vencidoCartera)}</p>
+              </Link>
             )}
             {rutinarios.length > 0 && (
-              <li>
-                {rutinarios.length} {rutinarios.length === 1 ? "cliente tiene" : "clientes tienen"} incumplimientos rutinarios sin decidir
-                {vencidoRutinario > 0 && <>, con <span className="cifra font-semibold text-tinta">{formatoPesos(vencidoRutinario)}</span> vencidos</>}.
-                Están en la pestaña Rutinarios.
-              </li>
+              <div className="rounded-doc border border-linea p-4">
+                <p className="text-[14px] text-tinta-2">Otros incumplimientos · {contar(rutinarios.length, "cliente")}</p>
+                <p className="cifra mt-1 font-display text-[20px] font-semibold text-tinta">{vencidoRutinario > 0 ? formatoPesos(vencidoRutinario) : "—"}</p>
+              </div>
             )}
-          </ul>
+          </div>
         </section>
       )}
 
-      <p className="border-t border-linea-suave px-5 py-4 text-[14px] text-tinta-3 sm:px-8">
-        Cada cifra de un expediente cita la consulta que la produjo. Abra un expediente para ver qué pasa si no se actúa y qué cambia con cada opción.
-      </p>
     </article>
   );
 }

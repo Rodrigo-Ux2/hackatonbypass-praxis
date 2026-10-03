@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Anexo } from "@/componentes/anexo";
+import { Nota } from "@/componentes/etiquetas";
 import type { components } from "@/lib/api-tipos";
 
 type Respuesta = components["schemas"]["RespuestaChat"];
@@ -64,8 +65,8 @@ export function Chat({ alertId }: { alertId?: string }) {
     <div className="space-y-6" aria-live="polite">
       {turnos.length === 0 && (
         <div className="rounded-doc border border-dashed border-linea bg-papel p-5">
-          <p className="font-semibold text-tinta">Empiece con una de estas preguntas</p>
-          <div className="mt-3 flex flex-wrap gap-2">
+          <p className="sr-only">Preguntas sugeridas</p>
+          <div className="flex flex-wrap gap-2">
             {sugerencias.map((s) => (
               <button key={s} type="button" onClick={() => setPregunta(s)}
                 className="min-h-10 rounded-doc border border-linea bg-escritorio px-3 text-left text-[14px] text-tinta-2 transition-colors duration-150 ease-[var(--ease-salida)] hover:border-marino hover:text-marino">
@@ -102,7 +103,8 @@ export function Chat({ alertId }: { alertId?: string }) {
         className="w-full resize-none rounded-doc border border-linea bg-papel p-3 text-[16px]"
         placeholder={alertId ? "¿Cómo está la cartera del cliente?" : "Ventas entre 2026-08-01 y 2026-08-31"} />
       <div className="mt-2 flex flex-wrap items-center gap-3">
-        <p className="flex-1 text-[13px] text-tinta-3">Enter para enviar. Sin modelo configurado, use fechas YYYY-MM-DD e identificadores como C0061.</p>
+        <p className="flex flex-1 items-center gap-1 text-[13px] text-tinta-3">Enter para enviar
+          <Nota alinear="izquierda" texto="Sin modelo configurado, use fechas YYYY-MM-DD e identificadores como C0061. Cada pregunta es independiente." /></p>
         <button disabled={pendiente || pregunta.trim().length < 3}
           className="min-h-11 rounded-doc bg-marino px-5 font-semibold text-papel transition-colors duration-150 ease-[var(--ease-salida)] hover:bg-marino-2 disabled:opacity-50">
           {pendiente ? "Consultando…" : "Consultar"}

@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { CABECERA_TABLA, MARCO_TABLA } from "@/componentes/control";
+import { Nota } from "@/componentes/etiquetas";
 import type { ControlAbastecimiento } from "@/lib/api";
 import { formatoFechaCorta, formatoNumero, formatoPesos } from "@/lib/formato";
 
@@ -13,15 +14,12 @@ const BODEGA: Record<string, string> = { "BOD-MDE": "Medellín", "BOD-BOG": "Bog
 export function RiesgoQuiebre({ control, error }: { control: ControlAbastecimiento | null; error: string }) {
   return (
     <section aria-labelledby="titulo-riesgo">
-      <h2 id="titulo-riesgo" className="font-display text-[22px] font-semibold">Riesgo de quiebre al día</h2>
-      <p className="mt-1 max-w-3xl text-sm text-tinta-2">
-        Cobertura = existencia ÷ salidas promedio de 30 días, contra el mínimo de su clase. El quiebre se proyecta con la
-        demanda del modelo{control?.modelo_entrenado_hasta ? ` entrenado hasta el ${formatoFechaCorta(control.modelo_entrenado_hasta)}` : " (promedio de 30 días: no hay un modelo entrenado hasta este corte)"} y
-        una orden vencida no cuenta como suministro. Los casos con proveedor incumplido o críticos llegan a la Bandeja con
-        opciones evaluadas por JEV.
-      </p>
+      <h2 id="titulo-riesgo" className="flex items-center gap-2 font-display text-[22px] font-semibold">
+        Riesgo de quiebre al día
+        <Nota alinear="izquierda" texto={`Cobertura = existencia ÷ salidas promedio de 30 días, contra el mínimo de su clase. El quiebre se proyecta con la demanda del modelo${control?.modelo_entrenado_hasta ? ` entrenado hasta el ${formatoFechaCorta(control.modelo_entrenado_hasta)}` : " (promedio de 30 días: no hay modelo entrenado a este corte)"}; una orden vencida no cuenta como suministro.`} />
+      </h2>
       {error && <p role="alert" className="mt-3 text-rechazo">{error}</p>}
-      {control && control.filas.length === 0 && <p className="mt-3 text-tinta-2">Ningún producto está bajo su cobertura mínima ni tiene órdenes vencidas.</p>}
+      {control && control.filas.length === 0 && <p className="mt-3 text-tinta-2">Todo con cobertura.</p>}
       {control && control.filas.length > 0 && (
         <div className={`mt-3 ${MARCO_TABLA}`}>
           <table className="w-full text-sm">

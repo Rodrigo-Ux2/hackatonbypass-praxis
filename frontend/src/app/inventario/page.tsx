@@ -1,9 +1,10 @@
 import Link from "next/link";
 
-import { AvisoError, BOTON_PRIMARIO, CAMPO, CabeceraControl, Cifra, Indicadores, Lectura } from "@/componentes/control";
+import { AvisoError, BOTON_PRIMARIO, CAMPO, CabeceraControl, Cifra, Dato, Indicadores, Lectura } from "@/componentes/control";
+import { Nota } from "@/componentes/etiquetas";
 import { RiesgoQuiebre } from "@/componentes/riesgo-quiebre";
 import { api, FalloApi, type ControlAbastecimiento, type EstadoSimulacion, type PlanInventario } from "@/lib/api";
-import { contar, formatoFechaCorta, formatoNumero, formatoPesos } from "@/lib/formato";
+import { formatoFechaCorta, formatoNumero, formatoPesos } from "@/lib/formato";
 
 
 const etiquetas = { mantener: "Mantener", aumentar: "Aumentar", reducir: "Reducir", cancelar: "Cancelar" };
@@ -54,39 +55,39 @@ export default async function Inventario({ searchParams }: PageProps<"/inventari
 
   return (
     <main className="mx-auto max-w-[1440px] space-y-8 px-4 py-8 lg:px-8">
-      <CabeceraControl titulo="Inventario y abastecimiento" politicas={["OPE-POL-007 · Abastecimiento"]}>
-        Riesgo de quiebre al día, demanda prevista por producto y bodega, cobertura de seguridad y cantidades que conviene
-        ajustar. Las recomendaciones quedan pendientes de revisión; las órdenes existentes conservan sus cantidades.
-      </CabeceraControl>
+      <CabeceraControl titulo="Inventario y abastecimiento" politicas={["OPE-POL-007"]}
+        nota="Riesgo de quiebre al día y plan de compras por producto y bodega. Las recomendaciones quedan pendientes de revisión; las órdenes existentes conservan sus cantidades." />
 
       {riesgo && (
         <>
           <Indicadores items={[
-            { nombre: "Ventas en riesgo por quiebre", valor: formatoPesos(ventasEnRiesgo), destacado: ventasEnRiesgo > 0 },
-            { nombre: "Productos críticos o en peligro", valor: formatoNumero(graves.length), detalle: `${formatoNumero(filas.length)} bajo cobertura o con orden vencida` },
-            { nombre: "Órdenes de compra vencidas", valor: formatoNumero(ordenesVencidas), detalle: "no cuentan como suministro" },
-            { nombre: "Primer quiebre estimado", valor: primerQuiebre ? formatoFechaCorta(primerQuiebre) : "Ninguno" },
+            { nombre: "Ventas en riesgo", valor: formatoPesos(ventasEnRiesgo), destacado: ventasEnRiesgo > 0 },
+            { nombre: "Críticos", valor: formatoNumero(graves.length), detalle: `${formatoNumero(filas.length)} bajo mínimo` },
+            { nombre: "Órdenes vencidas", valor: formatoNumero(ordenesVencidas), nota: "Una orden vencida no cuenta como suministro." },
+            { nombre: "Primer quiebre", valor: primerQuiebre ? formatoFechaCorta(primerQuiebre) : "Ninguno" },
           ]} />
           <Lectura
             situacion={filas.length === 0
-              ? <p>Ningún producto está bajo su cobertura mínima ni tiene órdenes vencidas.</p>
-              : <ul className="space-y-1.5">{graves.slice(0, 4).map((f) => (
-                <li key={`${f.sku}:${f.bodega_id}`}><span className="font-semibold text-tinta">{f.sku} · {f.bodega_id}:</span>{" "}
-                  {f.cobertura_dias == null ? "sin cobertura medible" : `${formatoNumero(f.cobertura_dias)} días de cobertura`} (mínimo {f.cobertura_minima_dias})</li>))}
-                {graves.length === 0 && <li>{contar(filas.length, "producto")} bajo su mínimo, ninguno crítico.</li>}
-              </ul>}
+              ? <p>Todo con cobertura.</p>
+              : <>{(graves.length > 0 ? graves : filas).slice(0, 4).map((f) => (
+                <Dato key={`${f.sku}:${f.bodega_id}`} tono={graves.length > 0 ? "rechazo" : "tinta"}
+                  valor={f.cobertura_dias == null ? "—" : `${formatoNumero(f.cobertura_dias)} / ${f.cobertura_minima_dias} días`}>{f.sku} · {f.bodega_id}</Dato>))}
+              </>}
             sinActuar={<>
               {ventasEnRiesgo > 0 ? <>
                 <Cifra tono="rechazo">{formatoPesos(ventasEnRiesgo)}</Cifra>
-                <p>en ventas que no se podrían atender si se agota el inventario.</p>
-              </> : <p>Sin ventas en riesgo cuantificadas al corte.</p>}
-              {primerQuiebre && <p>El primer quiebre se estima para el <span className="font-semibold text-tinta">{formatoFechaCorta(primerQuiebre)}</span>.</p>}
-              {ordenesVencidas > 0 && <p>{contar(ordenesVencidas, "orden vencida", "órdenes vencidas")} no {ordenesVencidas === 1 ? "llegó" : "llegaron"} y no se cuentan como suministro.</p>}
+                <p className="text-[14px]">en ventas sin atender</p>
+              </> : <p>Sin ventas en riesgo cuantificadas.</p>}
+              {primerQuiebre && <Dato valor={formatoFechaCorta(primerQuiebre)} tono="rechazo">Primer quiebre</Dato>}
+              {ordenesVencidas > 0 && <Dato valor={formatoNumero(ordenesVencidas)}>Órdenes que no llegaron</Dato>}
             </>}
             accion={<>
-              {plan && <p>Comprar <span className="font-semibold text-tinta">{formatoNumero(compraAdicional)} unidades</span> adicionales y reajustar {formatoNumero(ajustes)} órdenes en el primer periodo, según el plan de abajo.</p>}
-              {!plan && !filas.some((f) => f.alert_id) && <p>Revisar la cobertura de los productos de la tabla y adelantar entregas antes de la fecha de quiebre.</p>}
-              {filas.some((f) => f.alert_id) && <p>Los casos críticos o con proveedor incumplido están en la Bandeja con opciones evaluadas por JEV.</p>}
+              {plan && <>
+                <Dato tono="exito" valor={`${formatoNumero(compraAdicional)} u.`}>Comprar adicional</Dato>
+                <Dato tono="exito" valor={formatoNumero(ajustes)}>Órdenes a reajustar</Dato>
+              </>}
+              {!plan && filas.length > 0 && <p>Adelantar entregas antes del quiebre.</p>}
+              {filas.some((f) => f.alert_id) && <Dato tono="exito" valor={formatoNumero(filas.filter((f) => f.alert_id).length)}>Casos con opciones JEV</Dato>}
             </>}
           />
         </>
@@ -120,16 +121,11 @@ export default async function Inventario({ searchParams }: PageProps<"/inventari
           { nombre: "Unidades adicionales", valor: formatoNumero(compraAdicional), detalle: "primer periodo" },
           { nombre: "Órdenes a reajustar", valor: formatoNumero(ajustes), detalle: "primer periodo" },
         ]} />
-        <div className="rounded-doc bg-marino-suave p-4 text-sm">
-          <p>Validación temporal: error absoluto medio <strong>{metrica("mae")} unidades</strong>; WAPE <strong>{metrica("wape_pct")}%</strong>.
-            Referencia de los últimos 30 días: {metrica("mae", "baseline_30d")} unidades de error y {metrica("wape_pct", "baseline_30d")}% WAPE.</p>
-          <p className="mt-1 text-tinta-2">Modelo entrenado hasta {formatoFechaCorta(plan.modelo_entrenado_hasta)}.
-            Cobertura: A 10 días, B 7 días y C 5 días. Los proveedores se evalúan en cada caso de riesgo de quiebre (arriba), no en este plan.</p>
-          <p className="mt-1 text-tinta-2">Demanda objetivo: {plan.objetivo_demanda === "pedidos" ? "unidades solicitadas, incluidas cancelaciones sin fecha conocida" : "salidas de inventario atendidas"}.</p>
-        </div>
-
-        <p className="text-sm text-tinta-2">Las unidades adicionales se asignan a aumentar una orden existente o crear una nueva.
-          El inventario inicial de cada mes incorpora el plan del mes anterior.</p>
+        <p className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-doc bg-marino-suave px-4 py-3 text-sm">
+          <span>Error del modelo <strong className="cifra">{metrica("mae")} u.</strong> · WAPE <strong className="cifra">{metrica("wape_pct")}%</strong></span>
+          <span className="text-tinta-2">referencia 30 días: {metrica("mae", "baseline_30d")} u. · {metrica("wape_pct", "baseline_30d")}%</span>
+          <Nota alinear="derecha" className="ml-auto" texto={`Validación temporal. Modelo entrenado hasta ${formatoFechaCorta(plan.modelo_entrenado_hasta)}. Cobertura: A 10 días, B 7 y C 5. Demanda objetivo: ${plan.objetivo_demanda === "pedidos" ? "unidades solicitadas, incluidas cancelaciones sin fecha conocida" : "salidas de inventario atendidas"}. Las unidades adicionales aumentan una orden existente o crean una nueva; cada mes parte del plan del anterior.`} />
+        </p>
         <div className="space-y-6">
           {visibles.map((serie) => (
             <article key={`${serie.sku}:${serie.bodega_id}`} className="rounded-doc border border-linea bg-papel p-4 sm:p-6">

@@ -75,9 +75,7 @@ export function ListaExpedientes({ bandeja, digest }: { bandeja: Alerta[]; diges
             </div>
             {listas[pestana].length === 0 ? (
               <p className="rounded-doc border border-dashed border-linea px-4 py-6 text-[15px] text-tinta-2">
-                {pestana === "pendientes"
-                  ? "No hay expedientes por decidir a esta fecha. Avance el reloj para que los vigías revisen el día siguiente."
-                  : "Todavía no hay expedientes decididos."}
+                {pestana === "pendientes" ? "Nada por decidir hoy." : "Sin decisiones todavía."}
               </p>
             ) : (
               <ol className="space-y-2.5">
@@ -91,11 +89,9 @@ export function ListaExpedientes({ bandeja, digest }: { bandeja: Alerta[]; diges
 
         {pestana === "rutinarios" && (
           <>
-            <p className="mt-4 mb-3 text-[14px] text-tinta-2">
-              {digest.length} avisos de {grupos.length} clientes. Se agrupan por cliente y no piden decisión inmediata.
-            </p>
+            <h2 className="mt-4 mb-3 text-[15px] font-semibold text-tinta">{digest.length} avisos</h2>
             {grupos.length === 0 ? (
-              <p className="rounded-doc border border-dashed border-linea px-4 py-6 text-[15px] text-tinta-2">Sin incumplimientos rutinarios.</p>
+              <p className="rounded-doc border border-dashed border-linea px-4 py-6 text-[15px] text-tinta-2">Sin avisos.</p>
             ) : (
               <ol className="space-y-2.5">
                 {grupos.map((g) => {

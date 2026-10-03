@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { AvisoError, CABECERA_TABLA, CabeceraControl, Cifra, Indicadores, Lectura, MARCO_TABLA } from "@/componentes/control";
+import { AvisoError, CABECERA_TABLA, CabeceraControl, Cifra, Dato, Indicadores, Lectura, MARCO_TABLA, Reglas } from "@/componentes/control";
 import { TarjetaCaso } from "@/componentes/tarjeta-caso";
 import { api, FalloApi, type Alerta, type ControlCartera, type ListaAlertas } from "@/lib/api";
 import {
@@ -16,12 +16,12 @@ import {
 type Cliente = ControlCartera["clientes"][number];
 
 /** Tramos y acción de FIN-POL-004 sección 4 (seguimiento y escalamiento), con la redacción de la política. */
-const TRAMOS: Record<string, { nombre: string; accion: string }> = {
-  al_dia: { nombre: "Al día", accion: "Aún no vence." },
-  "1_15": { nombre: "1 a 15 días", accion: "Recordatorio de pago. Analista de cartera." },
-  "16_30": { nombre: "16 a 30 días", accion: "Llamada y acuerdo de pago; alertar al vendedor." },
-  "31_60": { nombre: "31 a 60 días", accion: "Pedidos nuevos solo de contado. Jefe de cartera." },
-  mas_60: { nombre: "Más de 60 días", accion: "Bloquear despachos y escalar a Dirección Financiera." },
+const TRAMOS: Record<string, { nombre: string; accion: string; corta: string }> = {
+  al_dia: { nombre: "Al día", accion: "Aún no vence.", corta: "—" },
+  "1_15": { nombre: "1 a 15 días", accion: "Recordatorio de pago. Analista de cartera.", corta: "Recordar pago" },
+  "16_30": { nombre: "16 a 30 días", accion: "Llamada y acuerdo de pago; alertar al vendedor.", corta: "Llamar y pactar pago" },
+  "31_60": { nombre: "31 a 60 días", accion: "Pedidos nuevos solo de contado. Jefe de cartera.", corta: "Solo de contado" },
+  mas_60: { nombre: "Más de 60 días", accion: "Bloquear despachos y escalar a Dirección Financiera.", corta: "Bloquear y escalar" },
 };
 /** Del tramo más sano al más grave; el color solo refuerza el nombre del tramo. */
 const COLOR_TRAMO: Record<string, string> = {
@@ -79,10 +79,8 @@ export default async function Cartera() {
 
   return (
     <main className="mx-auto max-w-[1440px] space-y-8 px-4 py-8 lg:px-8">
-      <CabeceraControl titulo="Cartera y cobranza" politicas={["FIN-POL-004 · Crédito y cobranza"]}>
-        Cada día se revisa la antigüedad de las facturas abiertas, el saldo frente al cupo, el peso de cada cliente en
-        el vencido total y si paga cada vez más tarde frente a su propio histórico. Un saldo vencido es exposición, no una pérdida.
-      </CabeceraControl>
+      <CabeceraControl titulo="Cartera y cobranza" politicas={["FIN-POL-004"]}
+        nota="Revisión diaria de antigüedad, saldo frente al cupo, peso en el vencido total y tendencia de pago. Un saldo vencido es exposición, no una pérdida." />
 
       {error && <AvisoError>{error}</AvisoError>}
       {control && (
@@ -90,14 +88,13 @@ export default async function Cartera() {
           <Indicadores items={[
             { nombre: "Vencido total", valor: formatoPesos(control.vencido_total_cop), destacado: control.vencido_total_cop > 0,
               detalle: `al ${formatoFechaCorta(control.fecha_corte)}` },
-            { nombre: "Clientes con más de 15 días", valor: formatoNumero(control.clientes_mas_15) },
-            { nombre: "Clientes sobre su cupo", valor: formatoNumero(control.clientes_sobre_cupo) },
-            { nombre: "Pagan cada vez más tarde", valor: formatoNumero(control.clientes_tendencia), detalle: "frente a su propio histórico" },
+            { nombre: "Más de 15 días", valor: formatoNumero(control.clientes_mas_15) },
+            { nombre: "Sobre su cupo", valor: formatoNumero(control.clientes_sobre_cupo) },
+            { nombre: "Pagan más tarde", valor: formatoNumero(control.clientes_tendencia), nota: "Mediana reciente de días de pago mayor a 1,5 veces su histórico." },
           ]} />
 
           <Lectura
             situacion={<>
-              <p>Saldo abierto por antigüedad:</p>
               <div className="flex h-3 overflow-hidden bg-linea-suave" role="img"
                 aria-label={control.tramos.map((t) => `${TRAMOS[t.tramo].nombre}: ${formatoPesos(t.saldo_cop)}`).join("; ")}>
                 {control.tramos.map((t) => (
@@ -109,24 +106,24 @@ export default async function Cartera() {
                   <li key={t.tramo} className="flex items-center gap-2">
                     <span aria-hidden className={`size-2.5 shrink-0 ${COLOR_TRAMO[t.tramo]}`} />
                     <span>{TRAMOS[t.tramo].nombre}</span>
-                    <span className="cifra ml-auto font-semibold text-tinta">{formatoPesos(t.saldo_cop)}</span>
+                    <span className="cifra ml-auto text-[13px] text-tinta-3">{contar(t.clientes, "cliente")}</span>
+                    <span className="cifra w-32 text-right font-semibold text-tinta">{formatoPesos(t.saldo_cop)}</span>
                   </li>
                 ))}
               </ul>
             </>}
+            notaSinActuar="Lo vencido entre 16 y 30 días pasa a 31-60 en menos de dos semanas si no se cobra; ahí la política exige vender solo de contado. Es exposición, no pérdida."
             sinActuar={<>
               <Cifra tono="rechazo">{formatoPesos(saldo("16_30"))}</Cifra>
-              <p>vencidos entre 16 y 30 días pasan al tramo de 31 a 60 en menos de dos semanas si no se cobran; ahí la política exige vender solo de contado.</p>
-              <p><span className="cifra font-semibold text-tinta">{formatoPesos(saldo("mas_60"))}</span> ya superan 60 días ({contar(clientesTramo("mas_60"), "cliente")}) y piden bloqueo de despachos.</p>
-              {control.clientes_sobre_cupo > 0 && <p>{contar(control.clientes_sobre_cupo, "cliente")} seguirían comprando por encima de su cupo.</p>}
+              <p className="text-[14px]">pasa a 31–60 días en ≤ 2 semanas</p>
+              <Dato valor={formatoPesos(saldo("mas_60"))} tono="rechazo">Ya en más de 60 días</Dato>
+              {control.clientes_sobre_cupo > 0 && <Dato valor={formatoNumero(control.clientes_sobre_cupo)}>Clientes sobre cupo</Dato>}
             </>}
             accion={<>
-              <ul className="space-y-2">
-                {["16_30", "31_60", "mas_60"].filter((t) => clientesTramo(t) > 0).map((t) => (
-                  <li key={t}><span className="font-semibold text-tinta">{TRAMOS[t].nombre} ({contar(clientesTramo(t), "cliente")}):</span> {TRAMOS[t].accion}</li>
-                ))}
-              </ul>
-              {porDecidirHoy.length > 0 && <p>{contar(porDecidirHoy.length, "expediente")} {porDecidirHoy.length === 1 ? "espera" : "esperan"} decisión: ábralos abajo para ver las opciones y sus consecuencias.</p>}
+              {["16_30", "31_60", "mas_60"].filter((t) => clientesTramo(t) > 0).map((t) => (
+                <Dato key={t} valor={contar(clientesTramo(t), "cliente")}>{TRAMOS[t].corta}</Dato>
+              ))}
+              {porDecidirHoy.length > 0 && <Dato valor={formatoNumero(porDecidirHoy.length)} tono="exito">Expedientes por decidir</Dato>}
             </>}
           />
 
@@ -135,43 +132,16 @@ export default async function Cartera() {
               Por decidir · {formatoNumero(porDecidirHoy.length)}
             </h2>
             {porDecidirHoy.length === 0 ? (
-              <p className="mt-2 text-tinta-2">Ningún expediente de cartera espera decisión a esta fecha.</p>
+              <p className="mt-2 text-tinta-2">Nada por decidir.</p>
             ) : (
               <ul className="mt-3 grid gap-2.5 md:grid-cols-2 xl:grid-cols-3">
                 {porDecidirHoy.map((a) => <TarjetaCaso key={a.alert_id} alerta={a} />)}
               </ul>
             )}
           </section>
-          <section aria-labelledby="titulo-tramos">
-            <h2 id="titulo-tramos" className="font-display text-[22px] font-semibold">Saldo abierto por antigüedad</h2>
-            <div className={`mt-3 ${MARCO_TABLA}`}>
-              <table className="w-full text-sm">
-                <caption className="sr-only">Saldo abierto por tramo de días vencidos y acción que manda la política.</caption>
-                <thead>
-                  <tr className={CABECERA_TABLA}>
-                    {["Tramo", "Saldo", "Facturas", "Clientes", "Qué manda FIN-POL-004"].map((c) => (
-                      <th scope="col" key={c} className="px-3 py-2 font-semibold">{c}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {control.tramos.map((t) => (
-                    <tr key={t.tramo} className="border-b border-linea-suave">
-                      <th scope="row" className="px-3 py-3 text-left font-medium">{TRAMOS[t.tramo].nombre}</th>
-                      <td className="cifra px-3 py-3">{formatoPesos(t.saldo_cop)}</td>
-                      <td className="cifra px-3 py-3">{formatoNumero(t.facturas)}</td>
-                      <td className="cifra px-3 py-3">{formatoNumero(t.clientes)}</td>
-                      <td className="px-3 py-3 text-tinta-2">{TRAMOS[t.tramo].accion}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </section>
-
           <section aria-labelledby="titulo-clientes">
             <h2 id="titulo-clientes" className="font-display text-[22px] font-semibold">
-              Clientes con un disparador de la política · {formatoNumero(control.clientes.length)}
+              Clientes en seguimiento · {formatoNumero(control.clientes.length)}
             </h2>
             <div className={`mt-3 ${MARCO_TABLA}`}>
               <table className="w-full text-sm">
@@ -213,11 +183,12 @@ export default async function Cartera() {
             </div>
           </section>
 
-          <ul className="list-disc space-y-1 pl-5 text-sm text-tinta-2">
-            <li>Días de pago: mediana del histórico del cliente frente a sus facturas recientes. Paga cada vez más tarde cuando la reciente supera 1,5 veces la histórica.</li>
-            <li>Un saldo sobre el cupo abre expediente solo si además tiene facturas con más de 15 días vencidas.</li>
-            <li>Concentración (más del 10% del vencido total) y el tramo de más de 60 días piden decisión cuando el vencido llega a 5 millones; con menos, quedan como seguimiento rutinario.</li>
-          </ul>
+          <Reglas items={[
+            "Días de pago: mediana del histórico del cliente frente a sus facturas recientes. Paga cada vez más tarde cuando la reciente supera 1,5 veces la histórica.",
+            "Un saldo sobre el cupo abre expediente solo si además tiene facturas con más de 15 días vencidas.",
+            "Concentración (más del 10% del vencido total) y el tramo de más de 60 días piden decisión cuando el vencido llega a 5 millones; con menos, quedan como seguimiento rutinario.",
+            ...Object.values(TRAMOS).filter((t) => t.corta !== "—").map((t) => `${t.nombre}: ${t.accion}`),
+          ]} />
         </>
       )}
     </main>

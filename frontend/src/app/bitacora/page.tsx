@@ -63,10 +63,8 @@ export default async function PaginaBitacora({ searchParams }: PageProps<"/bitac
 
   return (
     <main className="mx-auto max-w-[1080px] space-y-6 px-4 py-8 lg:px-8">
-      <CabeceraControl titulo="Bitácora" politicas={["Auditoría encadenada"]}>
-        Todo lo que hicieron el reloj, los agentes y las personas, en orden. Cada evento guarda la huella del anterior,
-        así que cualquier cambio posterior rompe la cadena.
-      </CabeceraControl>
+      <CabeceraControl titulo="Bitácora" politicas={["Auditoría encadenada"]}
+        nota="Todo lo que hicieron el reloj, los agentes y las personas. Cada evento guarda la huella del anterior: cualquier cambio posterior rompe la cadena." />
 
       <p role="status" className={`flex items-center gap-2 rounded-doc border px-4 py-3 text-[15px] ${
         integra ? "border-exito/30 bg-exito-suave text-exito" : "border-rechazo/40 bg-rechazo-suave font-semibold text-rechazo"}`}>
@@ -89,7 +87,7 @@ export default async function PaginaBitacora({ searchParams }: PageProps<"/bitac
 
       {recientes.length === 0 ? (
         <p className="rounded-doc border border-dashed border-linea px-4 py-8 text-[16px] text-tinta-2">
-          Todavía no hay eventos. Aparecen al avanzar el reloj, al analizar o al decidir un expediente.
+          Sin eventos todavía.
         </p>
       ) : (
         <ol className="relative space-y-3 before:absolute before:top-2 before:bottom-2 before:left-[19px] before:w-px before:bg-linea">

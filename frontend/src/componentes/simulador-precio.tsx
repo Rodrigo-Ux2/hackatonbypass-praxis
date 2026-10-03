@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 
 import { simularPrecio, type ResultadoSimulacion } from "@/app/acciones";
+import { Nota } from "@/componentes/etiquetas";
 
 const pesos = new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 });
 const numero = new Intl.NumberFormat("es-CO", { maximumFractionDigits: 1 });
@@ -22,13 +23,9 @@ export function SimuladorPrecio({ fechaCorte, skuInicial = "", costoInicial }: {
   const r = respuesta?.ok ? respuesta.resultado : null;
 
   return (
-    <section id="simulador" aria-labelledby="titulo-simulador" className="mt-10 border-t border-linea pt-6">
-      <h2 id="titulo-simulador" className="font-display text-[20px] font-semibold">Simular un precio ante un nuevo costo</h2>
-      <p className="mt-2 max-w-3xl text-sm text-tinta-2">
-        Usa el modelo de demanda entrenado hasta el corte y descarta precios bajo el margen mínimo de la línea. Por encima
-        del precio más alto observado, la caída de demanda depende sobre todo de la elasticidad de referencia, que es un
-        supuesto. El resultado no cambia ningún precio.
-      </p>
+    <section id="simulador" aria-labelledby="titulo-simulador" className="rounded-doc border border-linea bg-papel p-5">
+      <h2 id="titulo-simulador" className="flex items-center gap-2 font-display text-[20px] font-semibold">Simular un precio ante un nuevo costo
+        <Nota alinear="izquierda" texto="Usa el modelo de demanda entrenado hasta el corte y descarta precios bajo el margen mínimo. Sobre el precio más alto observado, la caída de demanda depende de la elasticidad de referencia, que es un supuesto. No cambia ningún precio." /></h2>
       <form className="mt-4 flex flex-wrap items-end gap-4" onSubmit={(e) => {
         e.preventDefault();
         iniciar(async () => setRespuesta(await simularPrecio({

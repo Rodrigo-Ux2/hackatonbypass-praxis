@@ -1,10 +1,11 @@
 import Link from "next/link";
 
-import { AvisoError, CABECERA_TABLA, CabeceraControl, Cifra, Indicadores, Lectura, MARCO_TABLA } from "@/componentes/control";
+import { AvisoError, CABECERA_TABLA, CabeceraControl, Cifra, Dato, Indicadores, Lectura, MARCO_TABLA } from "@/componentes/control";
+import { Nota } from "@/componentes/etiquetas";
 import { GraficoMargen } from "@/componentes/grafico-margen";
 import { SimuladorPrecio } from "@/componentes/simulador-precio";
 import { api, FalloApi, type ControlMargen, type EstadoSimulacion } from "@/lib/api";
-import { contar, formatoFechaCorta, formatoNumero, formatoPesos } from "@/lib/formato";
+import { formatoFechaCorta, formatoNumero, formatoPesos } from "@/lib/formato";
 
 type Linea = ControlMargen["lineas"][number];
 
@@ -23,16 +24,18 @@ function Explicacion({ linea }: { linea: Linea }) {
   if (linea.estado === "caida" && linea.explicada_por !== null) {
     const principal = linea.causas_explicacion[0];
     return <p className="mt-2 text-sm text-tinta-2">
-      Explicada por causas ya detectadas ({pct((linea.parte_explicada ?? 0)*100, 0)} de la caída):{" "}
+      Explica {pct((linea.parte_explicada ?? 0)*100, 0)}:{" "}
       {principal?.alert_id ? <Expediente id={principal.alert_id} /> : principal?.episodio === "descuentos:fuera_politica"
-        ? "descuentos sobre el tope (control de descuentos)" : principal?.episodio}. No se abre otro expediente.
+        ? "descuentos sobre el tope" : principal?.episodio}
+      <Nota texto="La caída ya la explica una causa detectada; no se abre otro expediente." />
     </p>;
   }
   if (linea.estado === "caida") {
-    return <p className="mt-2 text-sm text-rechazo">Sin una causa única detectada: <Expediente id={linea.alert_id} /></p>;
+    return <p className="mt-2 text-sm text-rechazo">Sin causa única: <Expediente id={linea.alert_id} /></p>;
   }
   if (linea.estado === "bajo_minimo") {
-    return <p className="mt-2 text-sm text-tinta-2">Margen de 28 días bajo el mínimo sin una caída reciente: revisión mensual en el Digest.</p>;
+    return <p className="mt-2 text-sm text-tinta-2">Revisión mensual en el Digest
+      <Nota texto="Margen de 28 días bajo el mínimo sin una caída reciente." /></p>;
   }
   return null;
 }
@@ -62,57 +65,52 @@ export default async function Margen({ searchParams }: PageProps<"/margen">) {
 
   return (
     <main className="mx-auto max-w-[1440px] space-y-8 px-4 py-8 lg:px-8">
-      <CabeceraControl titulo="Margen y precios" politicas={["OPE-POL-007 · Costos y márgenes", "COM-POL-002 · Precios y descuentos"]}>
-        Un alza de costo de más de {control ? pct(control.umbral_alza_pct, 0) : "5%"} exige revisar el precio en{" "}
-        {control?.plazo_dias_habiles ?? 10} días hábiles, ninguna línea debe quedar bajo su margen mínimo y no se vende bajo
-        costo sin aprobación escrita. Si una causa ya detectada explica la caída de una línea, no se abre otro expediente.
-      </CabeceraControl>
+      <CabeceraControl titulo="Margen y precios" politicas={["OPE-POL-007", "COM-POL-002"]}
+        nota={`Un alza de costo de más de ${control ? pct(control.umbral_alza_pct, 0) : "5%"} exige revisar el precio en ${control?.plazo_dias_habiles ?? 10} días hábiles; ninguna línea debe quedar bajo su margen mínimo y no se vende bajo costo sin aprobación escrita. Si una causa ya detectada explica la caída, no se abre otro expediente.`} />
 
       {error && <AvisoError>{error}</AvisoError>}
       {control && <>
         <Indicadores items={[
-          { nombre: "Margen mensual en riesgo por alzas", valor: formatoPesos(enRiesgo), destacado: enRiesgo > 0, detalle: `al ${formatoFechaCorta(control.fecha_corte)}` },
-          { nombre: "Revisiones de precio pendientes", valor: formatoNumero(pendientes.length),
+          { nombre: "Margen en riesgo al mes", valor: formatoPesos(enRiesgo), destacado: enRiesgo > 0, detalle: `al ${formatoFechaCorta(control.fecha_corte)}` },
+          { nombre: "Revisiones pendientes", valor: formatoNumero(pendientes.length),
             detalle: vencidas.length > 0 ? `${formatoNumero(vencidas.length)} con plazo vencido` : "todas en plazo" },
-          { nombre: "Líneas con caída o bajo mínimo", valor: formatoNumero(enCaida.length), detalle: `de ${formatoNumero(lineas.length)} líneas` },
-          { nombre: "Precios bajo la lista en 7 días", valor: formatoNumero(control.precios_fuera_lista.length), detalle: "sin descuento registrado" },
+          { nombre: "Líneas en caída", valor: formatoNumero(enCaida.length), detalle: `de ${formatoNumero(lineas.length)} líneas` },
+          { nombre: "Precios bajo lista", valor: formatoNumero(control.precios_fuera_lista.length), detalle: "últimos 7 días" },
         ]} />
 
         <Lectura
           situacion={<>
-            {enCaida.length === 0
-              ? <p>Ninguna línea cae sobre el umbral ni está bajo su margen mínimo.</p>
-              : <ul className="space-y-1.5">{enCaida.map((l) => (
-                <li key={l.linea}>
-                  <span className="font-semibold text-tinta">{l.linea}:</span> {pct(l.margen_7d_pct, 2)} frente a una base de {pct(l.base_8_ventanas_pct, 2)}
-                  {l.caida_pp != null && l.caida_pp > 0 && <span className="cifra font-semibold text-rechazo"> (▼ {formatoNumero(l.caida_pp)} pts)</span>}
-                </li>))}</ul>}
-            <p>{contar(control.revisiones.length, "proveedor", "proveedores")} con alzas de costo sobre el umbral.</p>
+            {enCaida.length === 0 && <p>Todas las líneas en rango.</p>}
+            {enCaida.map((l) => (
+              <Dato key={l.linea} tono="rechazo" valor={l.caida_pp != null && l.caida_pp > 0 ? `▼ ${formatoNumero(l.caida_pp)} pts` : pct(l.margen_7d_pct, 2)}>{l.linea}</Dato>
+            ))}
+            <Dato valor={formatoNumero(control.revisiones.length)}>Proveedores con alza</Dato>
           </>}
           sinActuar={<>
             {enRiesgo + fuga === 0
-              ? <p>Hoy no hay margen cuantificado en riesgo: no hay alzas sin ajustar ni precios bajo la lista.</p>
+              ? <p>Nada en riesgo hoy.</p>
               : <>
                 <Cifra tono="rechazo">{formatoPesos(enRiesgo + fuga)}</Cifra>
-                <p>al mes: {formatoPesos(enRiesgo)} de margen perdido por alzas sin ajustar y {formatoPesos(fuga)} de fuga por precios bajo la lista.</p>
+                <p className="text-[14px]">al mes</p>
+                <Dato valor={formatoPesos(enRiesgo)}>Alzas sin ajustar</Dato>
+                <Dato valor={formatoPesos(fuga)}>Precios bajo lista</Dato>
               </>}
-            {vencidas.length > 0 && <p className="font-semibold text-rechazo">{contar(vencidas.length, "revisión", "revisiones")} ya incumplen el plazo de la política.</p>}
+            {vencidas.length > 0 && <Dato valor={formatoNumero(vencidas.length)} tono="rechazo">Plazos vencidos</Dato>}
           </>}
           accion={<>
-            {skusPendientes === 0 && control.precios_fuera_lista.length === 0 && <p>No hay precios que corregir hoy.</p>}
-            {skusPendientes > 0 && <p>Revisar el precio de <span className="font-semibold text-tinta">{formatoNumero(skusPendientes)} SKU</span>
-              {proximoPlazo && <> antes del {formatoFechaCorta(proximoPlazo.fecha_limite)} (primer plazo)</>}.</p>}
-            {control.precios_fuera_lista.length > 0 && <p>Corregir {formatoNumero(control.precios_fuera_lista.length)} precios facturados bajo la lista o registrar su descuento.</p>}
-            <p><Link href="#simulador" className="font-semibold text-marino underline">Simular un precio</Link> para ver su efecto en volumen y margen antes de decidir.</p>
+            {skusPendientes === 0 && control.precios_fuera_lista.length === 0 && <p>Nada que corregir.</p>}
+            {skusPendientes > 0 && <Dato tono="exito" valor={`${formatoNumero(skusPendientes)} SKU`}>
+              Revisar precio{proximoPlazo && ` antes del ${formatoFechaCorta(proximoPlazo.fecha_limite)}`}</Dato>}
+            {control.precios_fuera_lista.length > 0 && <Dato tono="exito" valor={formatoNumero(control.precios_fuera_lista.length)}>Corregir precios bajo lista</Dato>}
+            <p className="pt-1"><Link href="#simulador" className="font-semibold text-marino underline">Simular un precio</Link></p>
           </>}
         />
 
         <section aria-labelledby="titulo-lineas">
-          <h2 id="titulo-lineas" className="font-display text-[22px] font-semibold">Margen por línea, ventanas de 7 días</h2>
-          <p className="mt-1 text-sm text-tinta-2">
-            Regla de metricas.yaml: caída de más de {formatoNumero(control.umbral_caida_pp)} puntos frente al promedio de las 8
-            ventanas previas. La línea discontinua es el mínimo de la línea en OPE-POL-007.
-          </p>
+          <h2 id="titulo-lineas" className="flex items-center gap-2 font-display text-[22px] font-semibold">
+            Margen por línea
+            <Nota alinear="izquierda" texto={`Ventanas de 7 días. Caída: más de ${formatoNumero(control.umbral_caida_pp)} puntos frente al promedio de las 8 ventanas previas. La línea discontinua es el mínimo de OPE-POL-007.`} />
+          </h2>
           <div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {lineas.map((l) => (
               <article key={l.linea} className={`rounded-doc border bg-papel p-4 ${l.estado === "caida" ? "border-rechazo/40" : "border-linea"}`}>

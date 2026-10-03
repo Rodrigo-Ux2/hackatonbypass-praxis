@@ -58,3 +58,31 @@ export function Resultado({ resultado }: { resultado: string }) {
     </span>
   );
 }
+
+/**
+ * Nota al margen: los matices (supuestos, alcance, calibración) quedan a un toque o al pasar el cursor.
+ * El texto completo va en aria-label para lectores de pantalla; el globo es solo visual.
+ */
+export function Nota({ texto, className = "", alinear = "centro" }: { texto: string; className?: string; alinear?: "centro" | "derecha" | "izquierda" }) {
+  const posicion = { centro: "left-1/2 -translate-x-1/2", derecha: "right-0", izquierda: "left-0" }[alinear];
+  return (
+    <span className={`group relative inline-flex align-middle ${className}`}>
+      <button
+        type="button"
+        aria-label={`Nota: ${texto}`}
+        className="grid size-6 place-items-center rounded-full text-tinta-3 transition-colors duration-150 ease-[var(--ease-salida)] hover:text-marino focus-visible:text-marino"
+      >
+        <svg aria-hidden width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6">
+          <circle cx="10" cy="10" r="7.25" />
+          <path d="M10 9.25v4.5M10 6.6v.1" strokeLinecap="round" />
+        </svg>
+      </button>
+      <span
+        aria-hidden
+        className={`pointer-events-none absolute bottom-full ${posicion} z-20 mb-1.5 hidden w-max max-w-[min(18rem,80vw)] rounded-doc bg-marino px-3 py-2 text-left text-[13px] leading-snug font-normal text-papel shadow-[0_8px_20px_-8px_rgba(15,35,65,0.45)] group-focus-within:block group-hover:block`}
+      >
+        {texto}
+      </span>
+    </span>
+  );
+}

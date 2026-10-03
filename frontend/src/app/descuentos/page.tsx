@@ -1,8 +1,8 @@
 import Link from "next/link";
 
-import { AvisoError, BOTON_PRIMARIO, CABECERA_TABLA, CAMPO, CabeceraControl, Cifra, Indicadores, Lectura, MARCO_TABLA } from "@/componentes/control";
+import { AvisoError, BOTON_PRIMARIO, CABECERA_TABLA, CAMPO, CabeceraControl, Cifra, Dato, Indicadores, Lectura, MARCO_TABLA, Reglas } from "@/componentes/control";
 import { api, FalloApi, type ControlSemanal } from "@/lib/api";
-import { contar, formatoFechaCorta, formatoNumero, formatoPesos } from "@/lib/formato";
+import { formatoFechaCorta, formatoNumero, formatoPesos } from "@/lib/formato";
 
 const columnas = ["Vendedor", "Región", "Resultado", "Líneas", "Fuera de política", "Aprobables", "Bajo costo",
   "Precio fuera de lista", "Exceso sobre el tope", "Semanas seguidas", "Expediente"];
@@ -31,11 +31,8 @@ export default async function Descuentos({ searchParams }: PageProps<"/descuento
 
   return (
     <main className="mx-auto max-w-[1440px] space-y-8 px-4 py-8 lg:px-8">
-      <CabeceraControl titulo="Descuentos por vendedor" politicas={["COM-POL-002 · Precios y descuentos"]}>
-        Cada semana se compara cada línea vendida con el tope de descuento de su segmento. Quien supera el tope sin
-        aprobación no pasa y llega a la Bandeja del gerente; el Analista evalúa si la práctica trajo beneficio, sin cambiar
-        el resultado ni las medidas de la política.
-      </CabeceraControl>
+      <CabeceraControl titulo="Descuentos por vendedor" politicas={["COM-POL-002"]}
+        nota="Cada semana se compara cada línea vendida con el tope de su segmento. Quien lo supera sin aprobación no pasa y llega a la Bandeja; el Analista evalúa si hubo beneficio, sin cambiar el resultado ni las medidas." />
 
       <form action="/descuentos" method="get" className="flex flex-wrap items-end gap-4 rounded-doc border border-linea bg-papel p-4">
         <label className="text-sm font-semibold">Semana que termina el
@@ -55,7 +52,7 @@ export default async function Descuentos({ searchParams }: PageProps<"/descuento
 
         <Lectura
           situacion={<>
-            <p>{formatoNumero(control.no_pasan)} de {formatoNumero(control.pasan + control.no_pasan)} vendedores dieron descuentos sobre el tope de su segmento esta semana.</p>
+            <Dato valor={`${formatoNumero(control.no_pasan)} de ${formatoNumero(control.pasan + control.no_pasan)}`} tono="rechazo">Sobre el tope</Dato>
             <div className="flex h-3 overflow-hidden bg-linea-suave" role="img" aria-label={`${control.pasan} pasan y ${control.no_pasan} no pasan`}>
               <span className="bg-exito" style={{ width: `${(control.pasan / Math.max(1, control.pasan + control.no_pasan)) * 100}%` }} />
               <span className="bg-rechazo" style={{ width: `${(control.no_pasan / Math.max(1, control.pasan + control.no_pasan)) * 100}%` }} />
@@ -63,18 +60,18 @@ export default async function Descuentos({ searchParams }: PageProps<"/descuento
           </>}
           sinActuar={<>
             {exceso === 0
-              ? <p>Esta semana no hubo descuentos sobre el tope.</p>
+              ? <p>Nada sobre el tope esta semana.</p>
               : <>
                 <Cifra tono="rechazo">{formatoPesos(exceso)}</Cifra>
-                <p>de descuento sobre el tope solo en esta semana; la práctica se repite mientras nadie la revise.</p>
+                <p className="text-[14px]">por semana, mientras nadie lo revise</p>
               </>}
-            {alBorde > 0 && <p>{contar(alBorde, "vendedor", "vendedores")} ya {alBorde === 1 ? "acumula" : "acumulan"} semanas seguidas fuera de política; con {formatoNumero(control.umbral_semanas_consecutivas)} pierden la facultad de cotizar sin revisión.</p>}
-            {pierden > 0 && <p className="font-semibold text-rechazo">{contar(pierden, "vendedor", "vendedores")} ya {pierden === 1 ? "cotiza" : "cotizan"} solo con revisión previa.</p>}
+            {alBorde > 0 && <Dato valor={formatoNumero(alBorde)}>{`Camino a perder cotización (${formatoNumero(control.umbral_semanas_consecutivas)} sem.)`}</Dato>}
+            {pierden > 0 && <Dato valor={formatoNumero(pierden)} tono="rechazo">Ya cotizan con revisión</Dato>}
           </>}
           accion={<>
-            {conExpediente > 0 && <p>Decidir {contar(conExpediente, "expediente")} en la Bandeja, con la evaluación de beneficio del Analista.</p>}
-            {aprobables > 0 && <p>{formatoNumero(aprobables)} líneas eran aprobables: pedir la aprobación especial antes de cotizar, no después.</p>}
-            {noPasan.length === 0 && <p>Nada que corregir esta semana.</p>}
+            {conExpediente > 0 && <Dato valor={formatoNumero(conExpediente)} tono="exito">Expedientes por decidir</Dato>}
+            {aprobables > 0 && <Dato valor={formatoNumero(aprobables)} tono="exito">Líneas: pedir aprobación antes</Dato>}
+            {noPasan.length === 0 && <p>Nada que corregir.</p>}
           </>}
         />
 
@@ -101,11 +98,11 @@ export default async function Descuentos({ searchParams }: PageProps<"/descuento
             </tr>)}</tbody>
           </table>
         </div>
-        <ul className="list-disc space-y-1 pl-5 text-sm text-tinta-2">
-          <li>Aprobables: líneas fuera de política que no superaban el tope especial; la aprobación se pide antes de cotizar y no es retroactiva.</li>
-          <li>Con {formatoNumero(control.umbral_semanas_consecutivas)} semanas seguidas fuera de política el vendedor pierde la facultad de cotizar sin revisión previa.</li>
-          {bajoCostoDentroTope > 0 && <li>{formatoNumero(bajoCostoDentroTope)} líneas se vendieron bajo costo con un descuento permitido: es un problema de precio o costo, no del vendedor, y no cambia su resultado.</li>}
-        </ul>
+        <Reglas items={[
+          "Aprobables: líneas fuera de política que no superaban el tope especial; la aprobación se pide antes de cotizar y no es retroactiva.",
+          `Con ${formatoNumero(control.umbral_semanas_consecutivas)} semanas seguidas fuera de política el vendedor pierde la facultad de cotizar sin revisión previa.`,
+          ...(bajoCostoDentroTope > 0 ? [`${formatoNumero(bajoCostoDentroTope)} líneas se vendieron bajo costo con un descuento permitido: es un problema de precio o costo, no del vendedor, y no cambia su resultado.`] : []),
+        ]} />
       </>}
     </main>
   );

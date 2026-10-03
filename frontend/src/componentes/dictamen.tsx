@@ -3,7 +3,7 @@
 import { useState, useTransition, type ReactNode } from "react";
 
 import { decidir } from "@/app/acciones";
-import { MarcaAnexo } from "@/componentes/etiquetas";
+import { MarcaAnexo, Nota } from "@/componentes/etiquetas";
 import type { components } from "@/lib/api-tipos";
 import { formatoPesos } from "@/lib/formato";
 
@@ -43,13 +43,14 @@ function SiApruebas({ alt, juicio, proveedor, montoSinActuar, letras }: {
         <svg aria-hidden width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.75">
           <path d="m5 10.5 3.2 3L15 6.5" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
-        Si apruebas esta opción
+        Si apruebas
+        <Nota className="ml-auto" alinear="derecha" texto={`Escenario condicional, no resultado garantizado.${alt.impacto_esperado.supuestos?.length ? ` Supuestos: ${alt.impacto_esperado.supuestos.join(" ")}` : ""} Responsable: ${alt.responsable}; autorizada por ${alt.permitida_por}.`} />
       </h3>
       <p className="mt-1 text-[15px] font-semibold text-tinta">{alt.descripcion}</p>
       {esperado == null ? (
-        <p className="mt-3 text-[16px] text-tinta">
-          <span className="font-display text-[22px] font-semibold">Impacto no cuantificado.</span>{" "}
-          La opción no trae un monto esperado; decida por pasos y riesgos.
+        <p className="mt-3 flex items-center gap-1 font-display text-[22px] font-semibold text-tinta">
+          No cuantificado
+          <Nota texto="La opción no trae un monto esperado; decida por pasos y riesgos." />
         </p>
       ) : (
         <p className="mt-3">
@@ -57,8 +58,7 @@ function SiApruebas({ alt, juicio, proveedor, montoSinActuar, letras }: {
             {formatoPesos(esperado)}
           </span>
           <span className="text-[15px] text-tinta-2">
-            esperados como escenario condicional
-            {alt.impacto_esperado.horizonte_dias ? ` a ${alt.impacto_esperado.horizonte_dias} días` : ""}
+            esperado{alt.impacto_esperado.horizonte_dias ? ` · ${alt.impacto_esperado.horizonte_dias} días` : ""}
             {alt.impacto_esperado.query_ids.map((q) => <MarcaAnexo key={q} letra={letras[q]} />)}
           </span>
         </p>
@@ -80,9 +80,12 @@ function SiApruebas({ alt, juicio, proveedor, montoSinActuar, letras }: {
 
       {juicio && (
         <div className="mt-4 space-y-2.5">
-          <Medidor nombre="Probabilidad de éxito" valor={juicio.probabilidad_exito} tono="exito" />
-          <Medidor nombre="Probabilidad de riesgo material" valor={juicio.probabilidad_riesgo} tono="rechazo" />
-          <p className="text-[13px] text-tinta-3">{proveedor === "jev" ? "Según JEV" : "Según el evaluador de respaldo"}; no calibrado con resultados de la empresa.</p>
+          <Medidor nombre="Éxito" valor={juicio.probabilidad_exito} tono="exito" />
+          <Medidor nombre="Riesgo material" valor={juicio.probabilidad_riesgo} tono="rechazo" />
+          <p className="flex items-center gap-1 text-[13px] text-tinta-3">
+            {proveedor === "jev" ? "JEV" : "Evaluador de respaldo"}
+            <Nota texto="Probabilidades no calibradas con resultados de la empresa." />
+          </p>
         </div>
       )}
 
@@ -113,7 +116,7 @@ function SiApruebas({ alt, juicio, proveedor, montoSinActuar, letras }: {
 
       {(alt.riesgos.length > 0 || (alt.restricciones ?? []).length > 0) && (
         <div className="mt-4">
-          <p className="text-[14px] font-semibold text-tinta">Riesgos y límites</p>
+          <p className="text-[14px] font-semibold text-tinta">Riesgos</p>
           <ul className="mt-1.5 list-disc space-y-1 pl-4 text-[14px] text-tinta-2">
             {alt.riesgos.map((r) => <li key={r}>{r}</li>)}
             {(alt.restricciones ?? []).map((r) => <li key={r}>{r}</li>)}
@@ -122,7 +125,6 @@ function SiApruebas({ alt, juicio, proveedor, montoSinActuar, letras }: {
       )}
 
       <div className="mt-auto pt-4 text-[13px] text-tinta-3">
-        <p>Responsable: {alt.responsable} · autorizada por {alt.permitida_por}</p>
         {typeof alt.parametros?.nota === "string" && <p>Indicaciones guardadas: {alt.parametros.nota || "sin indicaciones adicionales"}</p>}
         {typeof alt.parametros?.plazo_dias === "number" && <p>Plazo guardado: {alt.parametros.plazo_dias} días</p>}
         {alt.parametros?.oferta != null && (
@@ -201,12 +203,9 @@ export function Dictamen({
         <h2 id="opciones-titulo" className="flex items-center gap-3 text-[18px] font-semibold text-tinta">
           <span aria-hidden className="cifra grid size-7 place-items-center rounded-doc bg-marino-suave text-[14px] text-marino">2</span>
           Elige una opción
+          {editable && <span className="rounded-doc border border-linea px-1.5 text-[12px] font-normal text-tinta-3">v{version}</span>}
         </h2>
-        <p className="mt-1 text-[14px] text-tinta-2">
-          {editable
-            ? `Versión ${version} de la propuesta. Elegir una opción actualiza sus consecuencias abajo. Aprobar solo genera borradores sandbox (CFO simulado).`
-            : "Compare las opciones que se evaluaron; este expediente no está abierto a decisión."}
-        </p>
+        {!editable && <p className="mt-1 text-[14px] text-tinta-2">Solo consulta: el expediente no está abierto a decisión.</p>}
         <fieldset className="mt-4" disabled={pendiente}>
           <legend className="sr-only">Opción a comparar{editable ? " y ejecutar en borrador" : ""}</legend>
           <div className={`grid gap-2.5 ${alternativas.length > 1 ? "sm:grid-cols-2" : ""} ${alternativas.length > 2 ? "xl:grid-cols-3" : ""}`}>
@@ -261,7 +260,7 @@ export function Dictamen({
         <section aria-label="Dictamen" className="sticky bottom-0 z-10 border-t border-linea bg-papel/95 px-5 py-4 backdrop-blur-sm sm:px-8 lg:rounded-b-doc">
           {editando && (
             <div className="mb-4 space-y-3">
-              <p className="text-[14px] text-tinta-2">Guardar crea una nueva versión. Revísela y apruébela después.</p>
+              <p className="text-[14px] text-tinta-2">Guardar crea la versión {version + 1}.</p>
               <label className="block text-[15px] font-semibold">Indicaciones para el responsable
                 <textarea value={nota} maxLength={1000} onChange={(e) => setNota(e.target.value)}
                   className="mt-1 block w-full rounded-doc border border-linea p-2 font-normal" rows={3} />
@@ -283,7 +282,7 @@ export function Dictamen({
           {rechazando && (
             <div className="mb-4">
               <label htmlFor="motivo" className="block text-[15px] font-semibold">Motivo del rechazo</label>
-              <p id="motivo-ayuda" className="text-[14px] text-tinta-3">Centinela lo tendrá en cuenta la próxima vez que vea un caso igual.</p>
+              <p id="motivo-ayuda" className="text-[14px] text-tinta-3">Se recuerda en casos iguales.</p>
               <textarea
                 id="motivo"
                 rows={3}
@@ -310,6 +309,7 @@ export function Dictamen({
                 >
                   {pendiente ? "Registrando…" : "Aprobar borrador"}
                 </button>
+                <Nota alinear="izquierda" texto="CFO simulado. Aprobar solo genera borradores sandbox y no concede excepciones de otras autoridades." />
                 {(elegida.pasos?.length ?? 0) > 0 && !editando && (
                   <button type="button" onClick={() => {
                     const p = elegida.parametros;
@@ -347,7 +347,6 @@ export function Dictamen({
               Ver trazabilidad
             </button>
           </div>
-          <p className="mt-2 hidden text-[13px] text-tinta-3 sm:block">CFO simulado. Aprobar solo genera borradores sandbox y no concede excepciones de otras autoridades.</p>
           {error && <p role="alert" className="mt-2 text-[15px] text-rechazo">{error}</p>}
         </section>
       )}

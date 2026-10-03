@@ -5,7 +5,7 @@ import { AnalisisAgentes } from "@/componentes/analisis-agentes";
 import { Anexo } from "@/componentes/anexo";
 import { Dictamen } from "@/componentes/dictamen";
 import { CerrarEpisodio, EjecucionPlan } from "@/componentes/ejecucion-plan";
-import { Estado, MarcaAnexo, Severidad } from "@/componentes/etiquetas";
+import { Estado, MarcaAnexo, Nota, Severidad } from "@/componentes/etiquetas";
 import { Evidencia } from "@/componentes/evidencia";
 import { IconoTipo } from "@/componentes/iconos";
 import { InformeGerente } from "@/componentes/informe-gerente";
@@ -73,9 +73,10 @@ export default async function Expediente({ params }: PageProps<"/bandeja/[id]">)
         <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[14px] text-tinta-2">
           <IconoTipo tipo={alerta.tipo} className="text-tinta-2" />
           <span>{ETIQUETA_TIPO[alerta.tipo] ?? alerta.tipo} · {alerta.entidad.etiqueta}</span>
-          <span className={alerta.confianza.nivel === "alta" ? "font-semibold text-exito" : "text-tinta-2"}>
+          <span className={`inline-flex items-center ${alerta.confianza.nivel === "alta" ? "font-semibold text-exito" : "text-tinta-2"}`}>
             Confianza {alerta.confianza.nivel}
             {alerta.confianza.valor != null && ` ${Math.round(alerta.confianza.valor * 100)}%`}
+            <Nota texto={`${alerta.confianza.motivo}. Juicio no calibrado.`} />
           </span>
           <span className="ml-auto text-tinta-3">Expediente {alerta.alert_id} · {formatoFechaLarga(alerta.fecha_simulada)}</span>
         </p>
@@ -99,7 +100,6 @@ export default async function Expediente({ params }: PageProps<"/bandeja/[id]">)
           </span>
         </div>
         {paquete && <p className="mt-5 max-w-[68ch] text-[18px] leading-snug text-tinta text-pretty">{paquete.resumen}</p>}
-        <p className="mt-4 text-[15px] text-tinta-3">{alerta.confianza.motivo}</p>
 
         {decision && <div className="mt-5"><Sello aprobado={decision.estado === "aprobada"} actor={decision.actor} en={decision.en} /></div>}
         {alerta.cerrada_por_recompra && (
@@ -112,11 +112,11 @@ export default async function Expediente({ params }: PageProps<"/bandeja/[id]">)
         )}
         <p className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-[15px]">
           <Link href={`/chat?alerta=${encodeURIComponent(id)}`} className="inline-flex min-h-11 items-center text-marino underline">
-            Preguntar por la evidencia en el chat
+            Preguntar al chat
           </Link>
           {(alerta.relacionadas?.length ?? 0) > 0 && (
             <span className="inline-flex min-h-11 flex-wrap items-center gap-x-2 text-tinta-2">
-              Relacionados:
+              Relacionados
               {alerta.relacionadas?.map((rel) => <Link key={rel} className="text-marino underline" href={`/bandeja/${rel}`}>{rel}</Link>)}
             </span>
           )}
@@ -129,7 +129,7 @@ export default async function Expediente({ params }: PageProps<"/bandeja/[id]">)
           <div className="max-w-[68ch] space-y-5 text-[16px]">
             {paqueteAnterior && (
               <div className="rounded-doc border border-ambar bg-ambar-suave p-4">
-                <p>Esta es la versión anterior del paquete. El reanálisis aún no produjo una propuesta aprobable; revise el estado y la bitácora.</p>
+                <p>Versión anterior: el reanálisis aún no produce una propuesta aprobable.</p>
                 {abierto && <AnalisisAgentes alertId={id} estado={alerta.estado} apiUrl={API_URL} />}
               </div>
             )}
@@ -138,7 +138,8 @@ export default async function Expediente({ params }: PageProps<"/bandeja/[id]">)
                 <p>{paquete.que_paso}</p>
                 <div>
                   <h3 className="text-[15px] font-semibold text-tinta">
-                    {paquete.causa.estado === "desconocida" ? "Causa por confirmar" : "Por qué ocurre (hipótesis)"}
+                    {paquete.causa.estado === "desconocida" ? "Causa por confirmar" : "Por qué ocurre"}
+                    {paquete.causa.estado !== "desconocida" && <Nota texto="Hipótesis de los agentes, no causa confirmada." />}
                   </h3>
                   <p className="mt-1 text-tinta-2">
                     {paquete.causa.texto}
@@ -159,13 +160,13 @@ export default async function Expediente({ params }: PageProps<"/bandeja/[id]">)
                 {paquete.evaluacion_beneficio && (
                   <div className="rounded-doc bg-marino-suave p-4">
                     <h3 className="text-[15px] font-semibold text-tinta">
-                      ¿Beneficio o mala práctica? {ETIQUETA_BENEFICIO[paquete.evaluacion_beneficio.clasificacion] ?? paquete.evaluacion_beneficio.clasificacion}
+                      {ETIQUETA_BENEFICIO[paquete.evaluacion_beneficio.clasificacion] ?? paquete.evaluacion_beneficio.clasificacion}
+                      <Nota texto={paquete.evaluacion_beneficio.alcance} />
                     </h3>
                     <p className="mt-1 text-tinta-2">
                       {paquete.evaluacion_beneficio.justificacion}
                       {paquete.evaluacion_beneficio.query_ids.map((q) => <MarcaAnexo key={q} letra={letra(q)} />)}
                     </p>
-                    <p className="mt-2 text-[14px] text-tinta-3">{paquete.evaluacion_beneficio.alcance}</p>
                   </div>
                 )}
                 {(paquete.evidencia_faltante?.length ?? 0) > 0 && (
@@ -179,26 +180,25 @@ export default async function Expediente({ params }: PageProps<"/bandeja/[id]">)
               <InformeGerente alertId={alerta.alert_id} informe={alerta.informe} abierto={alerta.estado_episodio !== "cerrado"} parte="hechos" />
             ) : (
               <p className="text-tinta-2">
-                {alerta.estado === "evidencia_insuficiente"
-                  ? "Los agentes no encontraron evidencia suficiente para proponer una acción. El detalle está en la bitácora."
-                  : "Las señales de la derecha dispararon la alerta. Los agentes todavía no investigan la causa ni preparan opciones."}
+                {alerta.estado === "evidencia_insuficiente" ? "Evidencia insuficiente para proponer una acción." : "Sin análisis de causa todavía."}
               </p>
             )}
             {politica ? (
               <blockquote className="border-l border-marino pl-4">
-                <p className="text-[13px] font-semibold text-tinta-2">Política verificada · {politica.codigo} sección {politica.seccion}</p>
+                <p className="text-[13px] font-semibold text-tinta-2">{politica.codigo} §{politica.seccion}</p>
                 <p className="mt-1 text-[15px] text-tinta-2">{politica.extracto}</p>
                 {politica.marcado_sospechoso && <p className="mt-1 text-[13px] text-rechazo">Contiene instrucciones; se trató como dato.</p>}
               </blockquote>
             ) : alerta.politica_refs.length > 0 && (
-              <p className="text-[14px] text-tinta-2">
-                Política aplicable: {alerta.politica_refs.map((p) => `${p.codigo} sección ${p.seccion}`).join(" · ")}
+              <p className="flex flex-wrap gap-2">
+                {alerta.politica_refs.map((p) => (
+                  <span key={`${p.codigo}${p.seccion}`} className="rounded-doc border border-linea px-2 py-0.5 text-[13px] text-tinta-2">{p.codigo} §{p.seccion}</span>
+                ))}
               </p>
             )}
           </div>
           <aside aria-label="Señales medidas" className="self-start rounded-doc border border-linea p-5">
-            <h3 className="text-[15px] font-semibold text-tinta">Señales medidas</h3>
-            <p className="mb-4 text-[13px] text-tinta-3">Lo que disparó la alerta, contra su referencia.</p>
+            <h3 className="mb-4 text-[15px] font-semibold text-tinta">Señales medidas</h3>
             <MetricasCaso metricas={alerta.metricas} letra={letra} />
           </aside>
         </div>
@@ -228,9 +228,7 @@ export default async function Expediente({ params }: PageProps<"/bandeja/[id]">)
                 <InformeGerente alertId={alerta.alert_id} informe={alerta.informe} abierto={alerta.estado_episodio !== "cerrado"} parte="acciones" />
               ) : (
                 <>
-                  <p className="mt-2 text-[15px] text-tinta-2">
-                    Las opciones y sus consecuencias aparecen cuando los agentes analizan el caso con la evidencia del corte.
-                  </p>
+                  <p className="mt-2 text-[15px] text-tinta-2">Sin opciones todavía.</p>
                   {abierto && <div className="mt-auto pt-4"><AnalisisAgentes alertId={alerta.alert_id} estado={alerta.estado} apiUrl={API_URL} /></div>}
                 </>
               )}
@@ -293,10 +291,10 @@ export default async function Expediente({ params }: PageProps<"/bandeja/[id]">)
             )}
           </div>
         )}
-        <h3 className="mt-8 text-[16px] font-semibold text-tinta">Anexos: cómo se llegó aquí</h3>
-        <p className="mt-1 mb-6 max-w-[68ch] text-[15px] text-tinta-2">
-          Cada cifra del expediente viene de una de estas consultas, ejecutadas con la fecha de corte indicada.
-        </p>
+        <h3 className="mt-8 mb-6 flex items-center gap-1 text-[16px] font-semibold text-tinta">
+          Anexos
+          <Nota alinear="izquierda" texto="Cada cifra del expediente viene de una de estas consultas, ejecutadas con la fecha de corte indicada." />
+        </h3>
         <div className="space-y-8">
           {consultas.map((c) => <Anexo key={c.query_id} letra={letras.get(c.query_id)!} consulta={c} />)}
         </div>

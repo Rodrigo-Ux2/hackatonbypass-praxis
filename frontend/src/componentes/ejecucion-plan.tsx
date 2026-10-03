@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { actualizarTarea, cerrarEpisodio } from "@/app/acciones";
 import type { components } from "@/lib/api-tipos";
+import { Nota } from "@/componentes/etiquetas";
 
 type Esquemas = components["schemas"];
 
@@ -39,9 +40,9 @@ function Tarea({ alertId, fecha, tarea }: { alertId: string; fecha: string; tare
 
 export function EjecucionPlan({ alertId, fecha, ejecuciones }: { alertId: string; fecha: string; ejecuciones: Esquemas["EjecucionSandbox"][] }) {
   return <section className="mt-8 border-t border-linea pt-6">
-    <h2 className="font-display text-[20px] font-semibold">Artefactos sandbox y tareas</h2>
-    <p className="mt-2 text-tinta-2">La aprobación prepara borradores. Registre por separado lo realizado y el resultado del contacto. Identidad: CFO simulado.</p>
-    {ejecuciones.length === 0 && <p className="mt-3">Todavía no hay artefactos aprobados.</p>}
+    <h2 className="flex items-center gap-1 font-display text-[20px] font-semibold">Artefactos sandbox y tareas
+      <Nota alinear="izquierda" texto="La aprobación prepara borradores. Registre por separado lo realizado y el resultado del contacto. Identidad: CFO simulado." /></h2>
+    {ejecuciones.length === 0 && <p className="mt-3 text-tinta-2">Sin artefactos aprobados.</p>}
     {ejecuciones.map((e) => <div key={e.clave} className="mt-4">
       <p className="font-semibold">{e.accion_id} · versión {e.version_paquete} · aprobó {e.aprobado_por ?? "ver bitácora"}</p>
       <ul className="mt-3 space-y-3">{e.artefactos.map((t, i) => <Tarea key={t.paso_id ?? i} alertId={alertId} fecha={fecha} tarea={t} />)}</ul>
@@ -54,8 +55,7 @@ export function CerrarEpisodio({ alertId, consultas }: { alertId: string; consul
   const [evidencia, setEvidencia] = useState(consultas[0]?.query_id ?? "");
   const [error, setError] = useState("");
   const [pendiente, iniciar] = useTransition();
-  return <details className="mt-8 border-t border-linea pt-4"><summary className="cursor-pointer font-semibold">Cerrar episodio con evidencia</summary>
-    <p className="my-3 text-sm">Documente la revisión. Una recompra solo cierra la ausencia; no acredita recuperación sostenida ni atribución causal. Para obtener evidencia actual, consulte el cliente en Chat y recargue el expediente.</p>
+  return <details className="mt-8 border-t border-linea pt-4"><summary className="cursor-pointer font-semibold">Cerrar episodio con evidencia <Nota texto="Documente la revisión. Una recompra solo cierra la ausencia; no acredita recuperación sostenida ni atribución causal. Para evidencia actual, consulte al cliente en Chat y recargue." /></summary>
     <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); iniciar(async () => {
       const r = await cerrarEpisodio(alertId, { motivo, query_ids: [evidencia], usuario: "cfo.demo", rol: "gerencia" });
       setError(r.ok ? "" : r.mensaje);

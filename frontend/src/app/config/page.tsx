@@ -6,9 +6,8 @@ export default async function Configuracion() {
   const config = await api<components["schemas"]["ConfiguracionDemo"]>("/config");
   const tarjeta = "rounded-doc border border-linea bg-papel p-5";
   return <main className="mx-auto max-w-[1080px] space-y-6 px-4 py-8 lg:px-8">
-    <CabeceraControl titulo="Configuración de la demo" politicas={[`Perfil ${config.perfil}`, `Autonomía ${config.autonomia}`]}>
-      {config.identidad} La aprobación habilita únicamente artefactos sandbox.
-    </CabeceraControl>
+    <CabeceraControl titulo="Configuración" politicas={[`Perfil ${config.perfil}`, `Autonomía ${config.autonomia}`]}
+      nota={`${config.identidad} La aprobación habilita únicamente artefactos sandbox.`} />
     <section aria-labelledby="reglas" className={tarjeta}>
       <h2 id="reglas" className="font-display text-[20px] font-semibold">Reglas oficiales</h2>
       <dl className="mt-4 grid gap-4 sm:grid-cols-2">{Object.entries(config.reglas).map(([k, v]) => (

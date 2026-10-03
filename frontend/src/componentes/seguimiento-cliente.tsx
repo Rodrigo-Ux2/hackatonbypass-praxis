@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { registrarSeguimiento } from "@/app/acciones";
 import type { components } from "@/lib/api-tipos";
 import { formatoFechaCorta } from "@/lib/formato";
+import { Nota } from "@/componentes/etiquetas";
 
 export function SeguimientoCliente({ alertId, fecha, datos }: {
   alertId: string; fecha: string; datos: components["schemas"]["Seguimientos"];
@@ -12,8 +13,8 @@ export function SeguimientoCliente({ alertId, fecha, datos }: {
   const [error, setError] = useState<string | null>(null);
   const [pendiente, iniciar] = useTransition();
   return <section className="mt-8 border-t border-linea pt-6" aria-labelledby="seguimiento-titulo">
-    <h2 id="seguimiento-titulo" className="text-[20px] font-semibold">Seguimiento comercial</h2>
-    <p className="mt-2 text-[14px] text-tinta-2">Contactos y observaciones del equipo. El resultado a 7, 30 y 60 días se revisa aparte, en «Qué pasó después».</p>
+    <h2 id="seguimiento-titulo" className="flex items-center gap-1 font-display text-[20px] font-semibold">Seguimiento comercial
+      <Nota alinear="izquierda" texto="Contactos y observaciones del equipo. El resultado a 7, 30 y 60 días se revisa aparte, en «Qué pasó después»." /></h2>
     <ul className="mt-3 space-y-2">
       {datos.registros?.map((r) => <li key={r.seguimiento_id}>{formatoFechaCorta(r.fecha)} · {r.nota}</li>)}
     </ul>

@@ -16,11 +16,12 @@ export default async function LayoutBandeja({ children }: LayoutProps<"/bandeja"
       <SoloConLista>
         <Indicadores items={[
           { nombre: "Decisiones pendientes", valor: String(resumen.pendientes.length),
-            detalle: resumen.criticas === 1 ? "1 de severidad alta" : `${resumen.criticas} de severidad alta` },
+            detalle: `${resumen.criticas} alta` },
           { nombre: "Dinero en juego", valor: formatoPesos(resumen.enRiesgo), destacado: resumen.enRiesgo > 0,
-            detalle: resumen.perdidas > 0 ? `más ${formatoPesos(resumen.perdidas)} de pérdida facturada` : "COP estimados, sin duplicar exposiciones" },
-          { nombre: "En seguimiento", valor: String(resumen.enSeguimiento), detalle: "Revisión a 7, 30 y 60 días" },
-          { nombre: "Aprobadas", valor: String(resumen.aprobadas), detalle: "Solo borradores sandbox" },
+            detalle: resumen.perdidas > 0 ? `+ ${formatoPesos(resumen.perdidas)} facturados bajo costo` : undefined,
+            nota: "Estimado en COP; cada exposición se cuenta una sola vez. Es exposición, no pérdida." },
+          { nombre: "En seguimiento", valor: String(resumen.enSeguimiento), detalle: "7 · 30 · 60 días" },
+          { nombre: "Aprobadas", valor: String(resumen.aprobadas), nota: "Aprobar solo genera borradores sandbox." },
         ]} />
       </SoloConLista>
       <div className="lg:mt-6 lg:grid lg:grid-cols-[380px_minmax(0,1fr)] lg:gap-6">

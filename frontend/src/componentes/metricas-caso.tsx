@@ -1,4 +1,4 @@
-import { MarcaAnexo } from "@/componentes/etiquetas";
+import { MarcaAnexo, Nota } from "@/componentes/etiquetas";
 import type { Alerta } from "@/lib/api";
 import { formatoNumero, formatoPesos } from "@/lib/formato";
 
@@ -22,6 +22,7 @@ export function MetricasCaso({ metricas, letra }: { metricas: Metrica[]; letra: 
               <span className="text-[14px] text-tinta-2 first-letter:uppercase">
                 {nombre(m)}
                 <MarcaAnexo letra={letra(m.query_id)} />
+                {m.umbral && <Nota texto={`Umbral: ${m.umbral}`} />}
               </span>
               {diferencia !== null && diferencia !== 0 && (
                 <span className="cifra shrink-0 font-display text-[18px] font-semibold text-tinta">
@@ -44,7 +45,7 @@ export function MetricasCaso({ metricas, letra }: { metricas: Metrica[]; letra: 
             <p className={`cifra mt-1.5 text-[13px] ${base === null ? "text-tinta-2" : "text-tinta-3"}`}>
               Actual <span className={base === null ? "font-semibold text-tinta" : ""}>{valor(m.valor, m.unidad)}</span>
               {base !== null && <> · referencia {valor(base, m.unidad)}</>}
-              {m.umbral && <> · umbral {m.umbral}</>}
+
             </p>
           </li>
         );
