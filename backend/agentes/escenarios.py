@@ -25,21 +25,39 @@ class Escenario:
     alternativas: Callable[[dict[str, ConsultaRegistrada]], list[Alternativa]]
 
 
-ESCENARIOS: dict[TipoAlerta, Escenario] = {
-    TipoAlerta.mora_creciente: Escenario(
-        tipo=TipoAlerta.mora_creciente,
-        contexto=("Un cliente paga cada vez más tarde frente a su propio histórico. Interesa si el deterioro es "
-                  "sostenido, cuánto saldo está vencido y en qué tramo, si sigue comprando y si supera su cupo. "
-                  "deteccion_mora es lo que vio el Vigía: mediana de días de pago de facturas recientes frente al "
-                  "histórico. riesgo_mora_ml y factores_riesgo_ml son un modelo estadístico entrenado con el historial "
-                  "de facturas hasta el día simulado: es evidencia de apoyo, no prueba. Si lo citas, preséntalo como "
-                  "probabilidad estimada por el modelo, con su puesto entre los clientes; si dice sin_modelo, no lo uses."),
-        politicas=FIN_POL_004,
-        consultas=lambda conexion, alerta: [
-            consulta_deteccion(conexion, alerta.entidad.entidad_id, alerta.fecha_simulada),
-            *consultas_mora(conexion, alerta.entidad.entidad_id, alerta.fecha_simulada),
-            *riesgo_mora(conexion, alerta.entidad.entidad_id, alerta.fecha_simulada),
-        ],
-        alternativas=alternativas_mora,
-    ),
-}
+EVIDENCIA_CARTERA = (
+    "deteccion_mora es la tendencia de pago: mediana de días de pago de facturas recientes frente al histórico. "
+    "riesgo_mora_ml y factores_riesgo_ml son un modelo estadístico entrenado con el historial de facturas hasta el "
+    "día simulado: es evidencia de apoyo, no prueba. Si lo citas, preséntalo como probabilidad estimada por el modelo, "
+    "con su puesto entre los clientes; si dice sin_modelo, no lo uses.")
+
+
+def _consultas_cartera(conexion: psycopg.Connection, alerta: Alerta) -> list[ConsultaRegistrada]:
+    """Misma evidencia para todos los casos de cartera de un cliente: tendencia, antigüedad, exposición y modelo."""
+    cliente, corte = alerta.entidad.entidad_id, alerta.fecha_simulada
+    return [consulta_deteccion(conexion, cliente, corte), *consultas_mora(conexion, cliente, corte),
+            *riesgo_mora(conexion, cliente, corte)]
+
+
+def _cartera(tipo: TipoAlerta, contexto: str) -> Escenario:
+    return Escenario(tipo=tipo, contexto=f"{contexto} {EVIDENCIA_CARTERA}", politicas=FIN_POL_004,
+                     consultas=_consultas_cartera, alternativas=alternativas_mora)
+
+
+ESCENARIOS: dict[TipoAlerta, Escenario] = {e.tipo: e for e in (
+    _cartera(TipoAlerta.mora_creciente,
+             "Un cliente paga cada vez más tarde frente a su propio histórico. Interesa si el deterioro es sostenido, "
+             "cuánto saldo está vencido y en qué tramo, si sigue comprando y si supera su cupo."),
+    _cartera(TipoAlerta.cartera_vencida,
+             "Un cliente entró a un tramo de mora de más de 15 días (FIN-POL-004 sección 4) sin alerta de tendencia: "
+             "puede ser un atraso puntual o una factura aislada sin pagar. Interesa cuánto está vencido, en qué "
+             "tramo, si es un patrón o un caso aislado, y qué acción manda la política para ese tramo."),
+    _cartera(TipoAlerta.sobrecupo,
+             "El saldo abierto de un cliente supera su cupo de crédito y tiene facturas con más de 15 días vencidas. "
+             "La política (FIN-POL-004 sección 3) no permite pedidos que dejen el saldo sobre el cupo sin aprobación "
+             "de la Dirección Financiera. Interesa cuánto excede el cupo, cuánto está vencido y si sigue comprando."),
+    _cartera(TipoAlerta.concentracion_cartera,
+             "Un cliente concentra más del 10% de toda la cartera vencida de la empresa (FIN-POL-004 sección 5), sin "
+             "alerta de tendencia abierta. Interesa cuánto pesa en el vencido total, en qué tramo está y el riesgo "
+             "de que no pague."),
+)}

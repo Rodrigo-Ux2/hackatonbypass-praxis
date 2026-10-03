@@ -5,8 +5,9 @@ import psycopg
 import pytest
 
 from agentes.consultas import conectar
+from vigia.cartera import detectar_cartera
 from vigia.mora import detectar_mora
-from vigia.resultados import revisar_mora
+from vigia.resultados import revisar_cartera
 
 URL = os.environ.get("DATABASE_URL")
 
@@ -57,9 +58,44 @@ def test_c0496_paga_lo_vencido_pero_sigue_atrasandose_y_queda_sin_resolver():
     with conectar(URL) as conexion:
         (deteccion,) = detectar_mora(conexion, date(2026, 7, 9))
         alerta = deteccion.armar("A-0100")
-        revisiones = {h: revisar_mora(conexion, alerta, date(2026, 7, 9), h)[0] for h in (7, 30, 60)}
+        revisiones = {h: revisar_cartera(conexion, alerta, date(2026, 7, 9), h)[0] for h in (7, 30, 60)}
     assert revisiones[7].resultado == "en_curso" and revisiones[7].etiqueta == "no pagó"
     pagado = revisiones[30]
     assert pagado.etiqueta == "pagó" and pagado.problema_activo and pagado.resultado == "en_curso"
     assert {m.nombre: m.valor for m in pagado.metricas}["monto_recuperado"] == 24_468_467
     assert revisiones[60].resultado == "sin_resolver"
+
+
+def _por_tipo(corte: date) -> dict[str, list]:
+    with conectar(URL) as conexion:
+        detecciones = detectar_cartera(conexion, corte)
+    agrupadas: dict[str, list] = {}
+    for d in detecciones:
+        agrupadas.setdefault(d.tipo, []).append(d)
+    return agrupadas
+
+
+def test_cartera_al_cierre_coincide_con_lo_verificado_de_c0496():
+    detecciones = _por_tipo(date(2026, 9, 30))
+    (concentracion,) = detecciones["concentracion_cartera"]
+    fila = dict(zip(concentracion.consultas[0].columnas, concentracion.consultas[0].filas[0]))
+    assert concentracion.clave_causa == "cliente:C0496" and concentracion.fusion is not None
+    assert (fila["pct_vencido_total"], fila["saldo_vencido_cop"], fila["max_dias_vencido"]) == (14.1, 48_647_744, 34)
+
+
+def test_tramos_y_sobrecupo_solo_con_mas_de_15_dias_vencido():
+    detecciones = _por_tipo(date(2026, 7, 9))
+    assert "concentracion_cartera" not in detecciones  # C0496 cruza el 10% el 2026-07-20
+    for d in detecciones["cartera_vencida"] + detecciones["sobrecupo"]:
+        alerta = d.armar("A-0100")
+        assert {m.nombre: m.valor for m in alerta.metricas}["max_dias_vencido"] > 15
+        assert alerta.bandeja == "digest" and d.suprimida_por == ("mora_creciente", d.clave_causa.split(":tramo")[0])
+    assert all(d.armar("A-0100").impacto.monto_cop > 0 for d in detecciones["sobrecupo"])
+
+
+def test_seguimiento_de_un_caso_de_digest():
+    with conectar(URL) as conexion:
+        deteccion = next(d for d in detectar_cartera(conexion, date(2026, 7, 9)) if d.tipo == "cartera_vencida")
+        seguimiento, consultas = revisar_cartera(conexion, deteccion.armar("A-0100"), date(2026, 7, 9), 60)
+    assert seguimiento.resultado in ("resuelta", "sin_resolver")
+    assert {m.query_id for m in seguimiento.metricas} <= {c.query_id for c in consultas}

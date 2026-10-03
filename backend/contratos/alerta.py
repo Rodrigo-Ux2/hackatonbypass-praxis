@@ -20,6 +20,7 @@ class TipoAlerta(StrEnum):
     oc_retrasada = "oc_retrasada"
     concentracion_cartera = "concentracion_cartera"
     cartera_vencida = "cartera_vencida"
+    sobrecupo = "sobrecupo"
     anomalia_estadistica = "anomalia_estadistica"
 
 

@@ -8,11 +8,13 @@ import psycopg
 
 from agentes.consultas import conectar
 from contratos.alerta import Alerta, TipoAlerta
+from vigia.cartera import detectar_cartera
 from vigia.deteccion import Deteccion
 from vigia.mora import detectar_mora
 from vigia.resultados import VERIFICADORES, Revision
 
-DETECTORES = {TipoAlerta.mora_creciente: detectar_mora}
+# El orden importa: la alerta de tendencia se crea antes de que los detectores de cartera se supriman o fusionen en ella.
+DETECTORES = {TipoAlerta.mora_creciente: detectar_mora, TipoAlerta.cartera_vencida: detectar_cartera}
 
 Vigia = Callable[[date], list[Deteccion]]
 # Verificación de resultado de una alerta ejecutada a un horizonte; None si su tipo todavía no tiene verificador.

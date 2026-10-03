@@ -14,7 +14,7 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
-from contratos.alerta import Alerta, CambioEstado, EstadoAlerta, transicion_valida
+from contratos.alerta import Alerta, CambioEstado, EstadoAlerta, Severidad, TipoAlerta, transicion_valida
 from contratos.api import EventoBitacora, ResultadoSeguimiento, Seguimiento
 from contratos.consulta import ConsultaRegistrada
 from contratos.paquete import DecisionHumana, DecisionPackage, RechazoPrevio, TipoDecision
@@ -27,6 +27,9 @@ DATOS_EJEMPLO = Path(__file__).with_name("datos_ejemplo.json")
 FECHA_INICIO = date(2025, 10, 1)
 FECHA_FIN = date(2026, 9, 30)
 HUELLA_INICIAL = "0" * 64
+CERRADAS = frozenset({EstadoAlerta.rechazada, EstadoAlerta.resuelta, EstadoAlerta.sin_resolver,
+                      EstadoAlerta.evidencia_insuficiente})
+GRAVEDAD = [Severidad.baja, Severidad.media, Severidad.alta, Severidad.critica]
 
 
 class TransicionInvalida(Exception):
@@ -61,6 +64,8 @@ class Almacen:
         self.sandbox: dict[str, dict[str, Any]] = {}
         # Verificaciones de resultado por alerta: también son las etiquetas de resultado para aprendizaje.
         self.seguimientos: dict[str, list[Seguimiento]] = {}
+        # Causas (tipo, clave) que se sumaron a otra alerta: cuentan como ya alertadas.
+        self.fusionadas: set[tuple[TipoAlerta, str]] = set()
 
     # --- reloj
     def avanzar(self, dias: int, vigia: Callable[[date], list[Deteccion]] | None = None,
@@ -129,10 +134,34 @@ class Almacen:
                                                "resultado": seguimiento.resultado})
 
     # --- alertas
+    def _abierta(self, tipo: TipoAlerta, clave_causa: str) -> Alerta | None:
+        return next((a for a in self.alertas.values()
+                     if a.tipo == tipo and a.clave_causa == clave_causa and a.estado not in CERRADAS), None)
+
+    def _fusionar(self, alerta: Alerta, deteccion: Deteccion) -> None:
+        fusion = deteccion.fusion
+        for consulta in deteccion.consultas:
+            self.consultas[consulta.query_id] = consulta
+        nombres = {m.nombre for m in fusion.metricas}
+        alerta.metricas = [m for m in alerta.metricas if m.nombre not in nombres] + fusion.metricas
+        alerta.evidence_refs = [*alerta.evidence_refs, *(c.query_id for c in deteccion.consultas)]
+        alerta.politica_refs = [*alerta.politica_refs, *(p for p in fusion.politica_refs if p not in alerta.politica_refs)]
+        alerta.severidad = max(alerta.severidad, fusion.severidad, key=GRAVEDAD.index)
+        alerta.alertas_agrupadas += 1
+        self.fusionadas.add((deteccion.tipo, deteccion.clave_causa))
+        self.registrar("alerta_fusionada", alerta.alert_id, {"tipo": deteccion.tipo, "clave_causa": deteccion.clave_causa})
+        self.publicar("alerta_fusionada", {"alert_id": alerta.alert_id, "tipo": deteccion.tipo})
+
     def _agregar(self, deteccion: Deteccion) -> Alerta | None:
         # ponytail: una alerta por causa en cada simulación, aunque se haya rechazado; reabrirla cuando el problema
         # vuelva tras resolverse llega con la verificación de resultado.
-        if any(a.tipo == deteccion.tipo and a.clave_causa == deteccion.clave_causa for a in self.alertas.values()):
+        causa = (deteccion.tipo, deteccion.clave_causa)
+        if causa in self.fusionadas or any((a.tipo, a.clave_causa) == causa for a in self.alertas.values()):
+            return None
+        if deteccion.suprimida_por and self._abierta(*deteccion.suprimida_por):
+            return None  # una alerta abierta ya cubre el caso (plan, sección 8: Bandeja si hay tendencia)
+        if deteccion.fusion and (destino := self._abierta(deteccion.fusion.tipo, deteccion.fusion.clave_causa)):
+            self._fusionar(destino, deteccion)
             return None
         numeros = [int(m[1]) for a in self.alertas if (m := re.fullmatch(r"A-(\d+)", a))]
         alerta = deteccion.armar(f"A-{max(numeros, default=0) + 1:04d}")

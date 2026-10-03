@@ -1765,6 +1765,7 @@
           "oc_retrasada",
           "concentracion_cartera",
           "cartera_vencida",
+          "sobrecupo",
           "anomalia_estadistica"
         ],
         "title": "TipoAlerta"

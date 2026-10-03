@@ -4,14 +4,14 @@ from datetime import date, timedelta
 from fastapi.testclient import TestClient
 
 from agentes.orquestador import Orquestador
-from contratos.alerta import Alerta, EstadoAlerta, Metrica, TipoAlerta, transicion_valida
+from contratos.alerta import Alerta, EstadoAlerta, Metrica, PoliticaRef, Severidad, TipoAlerta, transicion_valida
 from contratos.api import Seguimiento
 from plataforma import app as aplicacion
 from plataforma.almacen import DATOS_EJEMPLO
 from plataforma.app import almacen, app
 from tests.falsos import ClaudeFalso, guion_ok
 from vigia import DatosNoDisponibles
-from vigia.deteccion import Deteccion
+from vigia.deteccion import Deteccion, Fusion
 
 cliente = TestClient(app)
 USUARIO = {"usuario": "gerente", "rol": "gerencia"}
@@ -238,3 +238,44 @@ def test_si_la_verificacion_no_alcanza_la_base_nada_cambia(monkeypatch):
     r = cliente.post("/simulacion/avanzar", params={"dias": 7})
     assert r.status_code == 503 and cliente.get("/simulacion").json()["fecha_simulada"] == "2026-07-13"
     assert almacen.seguimientos == {} and almacen.alertas[alert_id].estado == EstadoAlerta.ejecutada
+
+
+def _deteccion(tipo, clave, corte, bandeja="bandeja", **extra):
+    plantilla = next(a for a in json.loads(DATOS_EJEMPLO.read_text(encoding="utf-8"))["alertas"]
+                     if a["alert_id"] == "A-0001")
+    armar = lambda alert_id: Alerta.model_validate({**plantilla, "alert_id": alert_id, "tipo": tipo, "clave_causa": clave,
+                                                    "bandeja": bandeja, "fecha_simulada": corte})
+    return Deteccion(tipo=tipo, clave_causa=clave, consultas=[], armar=armar, **extra)
+
+
+def test_cartera_se_suprime_con_tendencia_abierta_y_la_concentracion_se_fusiona(monkeypatch):
+    cubierta = (TipoAlerta.mora_creciente, "cliente:C0496")
+    concentracion = Fusion(tipo=TipoAlerta.mora_creciente, clave_causa="cliente:C0496", severidad=Severidad.critica,
+                           metricas=[Metrica(nombre="concentracion_cartera", valor=14.1, unidad="%", query_id="Q-0003")],
+                           politica_refs=[PoliticaRef(codigo="FIN-POL-004", seccion="5")])
+    monkeypatch.setattr(aplicacion, "vigia", lambda corte: [
+        _deteccion(TipoAlerta.mora_creciente, "cliente:C0496", corte),
+        _deteccion(TipoAlerta.cartera_vencida, "cliente:C0496:tramo:16_30", corte, "digest", suprimida_por=cubierta),
+        _deteccion(TipoAlerta.concentracion_cartera, "cliente:C0496", corte, fusion=concentracion),
+    ])
+    cliente.post("/simulacion/reiniciar", params={"dia": "2026-07-12"})
+    (alert_id,) = cliente.post("/simulacion/avanzar").json()["alertas_creadas"]
+    alerta = almacen.alertas[alert_id]
+    assert alerta.tipo == "mora_creciente" and alerta.alertas_agrupadas == 2 and alerta.severidad == "critica"
+    assert "concentracion_cartera" in {m.nombre for m in alerta.metricas}
+    assert cliente.post("/simulacion/avanzar").json()["alertas_creadas"] == []  # ni se repite la fusión
+    assert almacen.alertas[alert_id].alertas_agrupadas == 2
+
+
+def test_sin_tendencia_abierta_la_concentracion_crea_su_alerta_y_el_digest_no_se_analiza_solo(monkeypatch):
+    _con_orquestador_falso(monkeypatch)
+    fusion = Fusion(tipo=TipoAlerta.mora_creciente, clave_causa="cliente:C0061", severidad=Severidad.critica,
+                    metricas=[], politica_refs=[])
+    monkeypatch.setattr(aplicacion, "vigia", lambda corte: [
+        _deteccion(TipoAlerta.cartera_vencida, "cliente:C0061:tramo:mas_60", corte, "digest"),
+        _deteccion(TipoAlerta.concentracion_cartera, "cliente:C0061", corte, fusion=fusion),
+    ])
+    cliente.post("/simulacion/reiniciar", params={"dia": "2026-07-12"})
+    digest, propia = (almacen.alertas[i] for i in cliente.post("/simulacion/avanzar").json()["alertas_creadas"])
+    assert digest.estado == EstadoAlerta.nueva  # Digest: solo con el botón Analizar
+    assert propia.tipo == "concentracion_cartera" and propia.estado == EstadoAlerta.propuesta

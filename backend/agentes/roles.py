@@ -11,7 +11,7 @@ from contratos.alerta import Alerta
 from contratos.consulta import ConsultaRegistrada
 from contratos.paquete import Alternativa, RechazoPrevio
 
-PROMPT_VERSION = "mora-2"
+PROMPT_VERSION = "cartera-1"
 Nivel = Literal["alta", "media", "baja"]
 
 REGLAS = """Reglas que no se negocian:
