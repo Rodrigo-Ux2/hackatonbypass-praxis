@@ -55,7 +55,7 @@ export default async function Margen({ searchParams }: PageProps<"/margen">) {
 
   return (
     <main className="mx-auto max-w-[1440px] px-4 py-8 lg:px-8">
-      <p className="font-mono text-sm text-sello">CONTROL DE MARGEN · OPE-POL-007 · COM-POL-002</p>
+      <p className="font-mono text-sm text-marino">CONTROL DE MARGEN · OPE-POL-007 · COM-POL-002</p>
       <h1 className="mt-2 text-3xl font-semibold tracking-tight">Margen y precios</h1>
       <p className="mt-3 max-w-3xl text-tinta-2">
         Cada día se comparan los costos y las listas con la política: un alza de costo de más de{" "}
@@ -90,7 +90,7 @@ export default async function Margen({ searchParams }: PageProps<"/margen">) {
               <article key={l.linea} className="border border-linea bg-papel p-4">
                 <header className="flex flex-wrap items-baseline justify-between gap-2">
                   <h3 className="font-semibold">{l.linea}</h3>
-                  <span className={`text-sm font-semibold ${l.estado === "caida" ? "text-rechazo" : l.estado === "bajo_minimo" ? "text-kraft-tinta" : "text-tinta-2"}`}>
+                  <span className={`text-sm font-semibold ${l.estado === "caida" ? "text-rechazo" : l.estado === "bajo_minimo" ? "text-ambar-tinta" : "text-tinta-2"}`}>
                     {ESTADO_LINEA[l.estado]}
                   </span>
                 </header>

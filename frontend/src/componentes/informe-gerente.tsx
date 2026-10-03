@@ -48,7 +48,7 @@ export function InformeGerente({ alertId, informe, abierto }: { alertId: string;
             <input value={nota} maxLength={1000} onChange={(e) => setNota(e.target.value)}
               className="mt-1 block w-full rounded-doc border border-linea px-3 py-2" placeholder="Qué se decidió con el vendedor" />
           </label>
-          <button disabled={pendiente} className="min-h-11 rounded-doc bg-sello px-4 font-semibold text-papel disabled:opacity-60">
+          <button disabled={pendiente} className="min-h-11 rounded-doc bg-marino px-4 font-semibold text-papel disabled:opacity-60">
             {pendiente ? "Guardando…" : "Marcar como revisada"}
           </button>
           {error && <p role="alert" className="w-full text-rechazo">{error}</p>}

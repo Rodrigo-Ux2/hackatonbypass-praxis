@@ -6,7 +6,7 @@ export default async function Configuracion() {
   return <main className="mx-auto max-w-4xl space-y-7 p-6 lg:p-10">
     <h1 className="text-3xl font-semibold">Configuración de la demo</h1>
     <p>Perfil: <strong>{config.perfil}</strong> · Autonomía: <strong>{config.autonomia}</strong></p>
-    <p className="border-l-4 border-sello pl-4">{config.identidad} La aprobación habilita únicamente artefactos sandbox.</p>
+    <p className="border-l-4 border-marino pl-4">{config.identidad} La aprobación habilita únicamente artefactos sandbox.</p>
     <section><h2 className="text-xl font-semibold">Reglas oficiales</h2>
       <dl className="mt-3 space-y-3">{Object.entries(config.reglas).map(([k, v]) => <div key={k}><dt className="font-semibold capitalize">{k}</dt><dd>{v}</dd></div>)}</dl>
     </section>

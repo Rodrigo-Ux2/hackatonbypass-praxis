@@ -63,7 +63,7 @@ export function Chat({ alertId }: { alertId?: string }) {
         onChange={(e) => setPregunta(e.target.value)} className="w-full rounded-doc border border-linea bg-papel p-3"
         placeholder={alertId ? "¿Cómo está la cartera del cliente?" : "Ventas entre 2026-08-01 y 2026-08-31"} />
       <p className="text-sm text-tinta-2">Cada pregunta es independiente. Sin modelo configurado, use fechas YYYY-MM-DD e identificadores como C0061.</p>
-      <button disabled={pendiente || pregunta.trim().length < 3} className="min-h-11 rounded-doc bg-sello px-5 text-papel disabled:opacity-50">Consultar</button>
+      <button disabled={pendiente || pregunta.trim().length < 3} className="min-h-11 rounded-doc bg-marino px-5 text-papel disabled:opacity-50">Consultar</button>
       <p role="status">{estado}</p>
       {error && <p role="alert" className="text-rechazo">{error}</p>}
     </form>

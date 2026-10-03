@@ -23,7 +23,7 @@ export function Anexo({ letra, consulta, prefijo = "" }: { letra: string; consul
     <section id={`${prefijo}anexo-${letra}`} aria-labelledby={`${prefijo}anexo-${letra}-titulo`} className="min-w-0 scroll-mt-6 border-t border-linea pt-6 [overflow-wrap:anywhere]">
       <header className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
         <h3 id={`${prefijo}anexo-${letra}-titulo`} className="min-w-0 font-mono text-[15px] font-bold">
-          <span className="mr-2 rounded-doc bg-kraft px-2 py-0.5 text-kraft-tinta">Anexo {letra}</span>
+          <span className="mr-2 rounded-doc bg-ambar-suave px-2 py-0.5 text-ambar-tinta">Anexo {letra}</span>
           {consulta.nombre}
         </h3>
         <p className="min-w-0 font-mono text-[13px] text-tinta-3">

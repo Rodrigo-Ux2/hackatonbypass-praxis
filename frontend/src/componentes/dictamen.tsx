@@ -68,7 +68,7 @@ export function Dictamen({
           {alternativas.map((alt) => (
             <label
               key={alt.accion_id}
-              className="grid cursor-pointer grid-cols-[auto_1fr] gap-x-4 gap-y-1 py-4 has-[:checked]:bg-sello-suave/60 sm:grid-cols-[auto_1fr_auto]"
+              className="grid cursor-pointer grid-cols-[auto_1fr] gap-x-4 gap-y-1 py-4 has-[:checked]:bg-marino-suave/60 sm:grid-cols-[auto_1fr_auto]"
             >
               <input
                 type="radio"
@@ -76,13 +76,13 @@ export function Dictamen({
                 value={alt.accion_id}
                 checked={accion === alt.accion_id}
                 onChange={() => { setAccion(alt.accion_id); setEditando(false); }}
-                className="mt-1 size-4 accent-[var(--sello)]"
+                className="mt-1 size-4 accent-[var(--marino)]"
               />
               <span>
                 <span className="block text-[16px] text-tinta">
                   {alt.descripcion}
                   {alt.accion_id === recomendada && (
-                    <span className="ml-2 font-mono text-[12px] font-bold text-sello uppercase">Recomendada</span>
+                    <span className="ml-2 font-mono text-[12px] font-bold text-marino uppercase">Recomendada</span>
                   )}
                 </span>
                 <span className="mt-1 block text-[14px] text-tinta-3">
@@ -114,7 +114,7 @@ export function Dictamen({
                   {formatoPesos(alt.impacto_esperado.monto_cop)}
                 </span>
                 {alt.impacto_esperado.query_ids.map((q) => (
-                  <span key={q} className="ml-1 font-mono text-[12px] font-bold text-kraft-tinta">
+                  <span key={q} className="ml-1 font-mono text-[12px] font-bold text-ambar-tinta">
                     [{letras[q]}]
                   </span>
                 ))}
@@ -153,7 +153,7 @@ export function Dictamen({
               onChange={(e) => setMotivo(e.target.value)}
               aria-describedby="motivo-ayuda"
               aria-invalid={motivo.length > 0 && !motivoValido}
-              className="mt-2 w-full max-w-[65ch] rounded-doc border border-linea bg-papel px-3 py-2 text-[16px] focus-visible:border-sello"
+              className="mt-2 w-full max-w-[65ch] rounded-doc border border-linea bg-papel px-3 py-2 text-[16px] focus-visible:border-marino"
             />
             {motivo.length > 0 && !motivoValido && (
               <p className="text-[14px] text-rechazo">Escriba al menos una frase ({MOTIVO_MINIMO} caracteres).</p>
@@ -168,7 +168,7 @@ export function Dictamen({
                 type="button"
                 disabled={editando}
                 onClick={() => enviar("aprobar")}
-                className="min-h-11 rounded-doc bg-sello px-6 text-[16px] font-semibold text-papel transition-transform duration-150 ease-[var(--ease-salida)] hover:bg-[#4a2270] active:scale-[0.98] disabled:opacity-60"
+                className="min-h-11 rounded-doc bg-marino px-6 text-[16px] font-semibold text-papel transition-transform duration-150 ease-[var(--ease-salida)] hover:bg-[#4a2270] active:scale-[0.98] disabled:opacity-60"
               >
                 {pendiente ? "Registrando…" : "Aprobar y sellar"}
               </button>

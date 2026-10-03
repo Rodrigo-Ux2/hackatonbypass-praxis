@@ -40,7 +40,7 @@ export function PrepararOferta({ alertId, version, alternativas }: { alertId: st
           }}>Registrar autoridad simulada</button>
           <ul>{autorizaciones.map((a) => <li key={a.autoridad}>{a.autoridad.replaceAll("_", " ")}: {a.motivo} <button type="button" className="underline" onClick={() => setAutorizaciones(autorizaciones.filter((x) => x !== a))}>Quitar</button></li>)}</ul>
         </details>
-        <button className="min-h-11 rounded-doc bg-sello px-4 text-papel">Validar y guardar nueva versión</button>
+        <button className="min-h-11 rounded-doc bg-marino px-4 text-papel">Validar y guardar nueva versión</button>
         {error && <p role="alert" className="text-rechazo">{error}</p>}
       </fieldset>
     </form>

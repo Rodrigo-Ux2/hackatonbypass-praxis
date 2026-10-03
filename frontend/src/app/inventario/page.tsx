@@ -41,7 +41,7 @@ export default async function Inventario({ searchParams }: PageProps<"/inventari
 
   return (
     <main className="mx-auto max-w-[1440px] px-4 py-8 lg:px-8">
-      <p className="font-mono text-sm text-sello">PLANIFICACIÓN DE COMPRAS</p>
+      <p className="font-mono text-sm text-marino">PLANIFICACIÓN DE COMPRAS</p>
       <h1 className="mt-2 text-3xl font-semibold tracking-tight">Inventario para los próximos meses</h1>
       <p className="mt-3 max-w-3xl text-tinta-2">
         Demanda prevista por producto y bodega, cobertura de seguridad y cantidades que conviene ajustar.
@@ -65,7 +65,7 @@ export default async function Inventario({ searchParams }: PageProps<"/inventari
         <label className="text-sm font-semibold">Bodega
           <input className={`${campo} w-40`} name="bodega_id" placeholder="Todas" defaultValue={bodega} />
         </label>
-        <button className="rounded-doc bg-sello px-5 py-2 font-semibold text-white" type="submit">Consultar plan</button>
+        <button className="rounded-doc bg-marino px-5 py-2 font-semibold text-white" type="submit">Consultar plan</button>
       </form>
 
       {error && <p role="alert" className="border border-rechazo bg-papel p-5 text-rechazo">{error}</p>}
@@ -79,7 +79,7 @@ export default async function Inventario({ searchParams }: PageProps<"/inventari
             </div>
           ))}
         </dl>
-        <div className="mb-6 border-l-4 border-sello bg-papel p-4 text-sm">
+        <div className="mb-6 border-l-4 border-marino bg-papel p-4 text-sm">
           <p>Validación temporal: error absoluto medio <strong>{metrica("mae")} unidades</strong>; WAPE <strong>{metrica("wape_pct")}%</strong>.
             Referencia de los últimos 30 días: {metrica("mae", "baseline_30d")} unidades de error y {metrica("wape_pct", "baseline_30d")}% WAPE.</p>
           <p className="mt-1 text-tinta-2">Modelo entrenado hasta {formatoFechaCorta(plan.modelo_entrenado_hasta)}.
@@ -108,12 +108,12 @@ export default async function Inventario({ searchParams }: PageProps<"/inventari
                     <th scope="row" className="whitespace-nowrap py-3 pr-3 text-left font-medium">{m.mes}{m.periodo_parcial ? " (parcial)" : ""}</th>
                     {[m.demanda_pronosticada, m.inventario_inicial_proyectado, m.ordenes_pendientes, m.stock_seguridad,
                       m.cantidad_recomendada_a_comprar, m.cantidad_orden_nueva, m.inventario_final_proyectado].map((n, i) =>
-                      <td key={i} className={`cifra px-3 py-3 ${i === 4 ? "font-semibold text-sello" : ""}`}>{formatoNumero(n)}</td>)}
+                      <td key={i} className={`cifra px-3 py-3 ${i === 4 ? "font-semibold text-marino" : ""}`}>{formatoNumero(n)}</td>)}
                   </tr>)}</tbody>
                 </table>
               </div>
               <details className="mt-4">
-                <summary className="cursor-pointer font-semibold text-sello">Ver reajustes exactos y condiciones de entrega</summary>
+                <summary className="cursor-pointer font-semibold text-marino">Ver reajustes exactos y condiciones de entrega</summary>
                 {serie.meses.map((m) => <div key={m.mes} className="mt-4 border-t border-linea-suave pt-3 text-sm">
                   <h3 className="font-semibold">{m.mes} · {formatoFechaCorta(m.inicio)} — {formatoFechaCorta(m.fin)}</h3>
                   {m.reajustes_ordenes.length > 0 && <ul className="mt-2 space-y-2">{m.reajustes_ordenes.map((a) => <li key={a.oc_id}>

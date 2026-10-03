@@ -49,7 +49,7 @@ export function SimuladorPrecio({ fechaCorte, skuInicial = "", costoInicial }: {
           <label className="text-sm font-semibold">Elasticidad de referencia
             <input required className={campo} type="number" min={0} max={6} step="0.1" value={elasticidad} onChange={(e) => setElasticidad(e.target.value)} />
           </label>
-          <button className="min-h-11 rounded-doc bg-sello px-5 py-2 font-semibold text-white disabled:opacity-60" type="submit">
+          <button className="min-h-11 rounded-doc bg-marino px-5 py-2 font-semibold text-white disabled:opacity-60" type="submit">
             {pendiente ? "Simulando…" : "Simular"}
           </button>
         </fieldset>

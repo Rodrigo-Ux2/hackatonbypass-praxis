@@ -24,7 +24,7 @@ export default async function Descuentos({ searchParams }: PageProps<"/descuento
 
   return (
     <main className="mx-auto max-w-[1440px] px-4 py-8 lg:px-8">
-      <p className="font-mono text-sm text-sello">CONTROL COMERCIAL · COM-POL-002</p>
+      <p className="font-mono text-sm text-marino">CONTROL COMERCIAL · COM-POL-002</p>
       <h1 className="mt-2 text-3xl font-semibold tracking-tight">Descuentos por vendedor</h1>
       <p className="mt-3 max-w-3xl text-tinta-2">
         Cada semana se compara cada línea vendida con el tope de descuento de su segmento. Un descuento sobre el
@@ -37,7 +37,7 @@ export default async function Descuentos({ searchParams }: PageProps<"/descuento
         <label className="text-sm font-semibold">Semana que termina el
           <input className={campo} type="date" name="semana_fin" required defaultValue={control?.semana_fin ?? semana} />
         </label>
-        <button className="rounded-doc bg-sello px-5 py-2 font-semibold text-white" type="submit">Consultar semana</button>
+        <button className="rounded-doc bg-marino px-5 py-2 font-semibold text-white" type="submit">Consultar semana</button>
       </form>
 
       {error && <p role="alert" className="border border-rechazo bg-papel p-5 text-rechazo">{error}</p>}

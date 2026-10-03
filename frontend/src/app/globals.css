@@ -1,19 +1,29 @@
 @import "tailwindcss";
 
 :root {
-  --escritorio: #eef0f2;
+  --escritorio: #edf1f6;
   --papel: #ffffff;
-  --tinta: #1a1a1a;
-  --tinta-2: #4a4f57;
-  --tinta-3: #6b7079;
-  --linea: #d9dce1;
-  --linea-suave: #e6e8eb;
-  --kraft: #d8c39a;
-  --kraft-tinta: #4d3b16;
-  --sello: #5b2a86;
-  --sello-suave: #f1ebf7;
-  --rechazo: #a4161a;
-  --grafico: #6e44a5;
+  --tinta: #0f1b2d;
+  --tinta-2: #3f4b60;
+  --tinta-3: #5a667b;
+  --linea: #d8dfe9;
+  --linea-suave: #e7ecf3;
+  /* Marino: marca, navegación y acción primaria. */
+  --marino: #0f2341;
+  --marino-2: #1b3560;
+  --marino-suave: #e6ecf6;
+  --marino-tinta: #c9d3e3;
+  /* Ámbar: solo dinero en juego y lo seleccionado. El texto encima va en marino. */
+  --ambar: #f4b11c;
+  --ambar-suave: #fdf2d6;
+  --ambar-tinta: #5c3d00;
+  /* Rojo: severidad alta, caídas y costo de no actuar. */
+  --rechazo: #c8172b;
+  --rechazo-suave: #fdecee;
+  /* Verde: confianza alta y resultados favorables. */
+  --exito: #0e7a45;
+  --exito-suave: #e5f4ec;
+  --grafico: #2c4f86;
 }
 
 @theme inline {
@@ -24,15 +34,22 @@
   --color-tinta-3: var(--tinta-3);
   --color-linea: var(--linea);
   --color-linea-suave: var(--linea-suave);
-  --color-kraft: var(--kraft);
-  --color-kraft-tinta: var(--kraft-tinta);
-  --color-sello: var(--sello);
-  --color-sello-suave: var(--sello-suave);
+  --color-marino: var(--marino);
+  --color-marino-2: var(--marino-2);
+  --color-marino-suave: var(--marino-suave);
+  --color-marino-tinta: var(--marino-tinta);
+  --color-ambar: var(--ambar);
+  --color-ambar-suave: var(--ambar-suave);
+  --color-ambar-tinta: var(--ambar-tinta);
   --color-rechazo: var(--rechazo);
+  --color-rechazo-suave: var(--rechazo-suave);
+  --color-exito: var(--exito);
+  --color-exito-suave: var(--exito-suave);
   --color-grafico: var(--grafico);
   --font-sans: var(--font-texto);
-  --font-mono: var(--font-maquina);
-  --radius-doc: 2px;
+  --font-mono: var(--font-texto);
+  --font-display: var(--font-titular);
+  --radius-doc: 8px;
   --ease-salida: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -42,19 +59,19 @@ html {
   font-family: var(--font-texto), system-ui, sans-serif;
   font-size: 16px;
   line-height: 1.5;
-  caret-color: var(--sello);
-  scrollbar-color: #b9bdc4 transparent;
+  caret-color: var(--marino);
+  scrollbar-color: #b4bfcf transparent;
   scrollbar-width: thin;
   -webkit-text-size-adjust: 100%;
 }
 
 ::selection {
-  background: var(--sello-suave);
+  background: var(--ambar-suave);
   color: var(--tinta);
 }
 
 :focus-visible {
-  outline: 2px solid var(--sello);
+  outline: 2px solid var(--marino);
   outline-offset: 2px;
 }
 
@@ -67,28 +84,24 @@ a {
   font-variant-numeric: tabular-nums lining-nums;
 }
 
-/* La impresión del sello: el único momento animado de la interfaz. */
-@keyframes sello-press {
+/* Lo que acaba de cambiar (decisión registrada, opción elegida) entra con un desplazamiento corto. */
+@keyframes aparecer {
   from {
     opacity: 0;
-    transform: rotate(-3deg) scale(1.12);
+    transform: translateY(6px);
   }
   to {
     opacity: 1;
-    transform: rotate(-3deg) scale(1);
+    transform: none;
   }
 }
 
-.sello {
-  transform: rotate(-3deg);
-}
-
-.sello-press {
-  animation: sello-press 200ms var(--ease-salida) both;
+.aparecer {
+  animation: aparecer 220ms var(--ease-salida) both;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sello-press {
+  .aparecer {
     animation: none;
   }
 }

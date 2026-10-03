@@ -37,18 +37,18 @@ export function EventosEnVivo({ apiUrl }: { apiUrl: string }) {
 
   return (
     <>
-      <p className="flex items-center gap-2 text-[14px] text-tinta-3" role="status">
+      <p className="flex items-center gap-2 text-[14px] text-tinta-2" role="status">
         <span
           aria-hidden
-          className={`inline-block size-2 rounded-full ${conectado ? "bg-sello" : "border border-tinta-3"}`}
+          className={`inline-block size-2 rounded-full ${conectado ? "bg-exito" : "border border-tinta-3"}`}
         />
-        {conectado ? "En vivo" : "Sin señal en vivo"}
+        {conectado ? "Agentes en vivo" : "Sin señal en vivo"}
       </p>
       {avisos.length > 0 && (
         <div aria-live="assertive" className="fixed right-4 bottom-4 z-30 flex w-[min(380px,calc(100vw-2rem))] flex-col gap-2">
           {avisos.map((a) => (
             <div key={a.alert_id} role="alert"
-              className="rounded-doc border border-rechazo bg-papel p-4 text-[14px] shadow-[0_4px_12px_rgba(26,26,26,0.18)]">
+              className="aparecer rounded-doc border border-rechazo/40 bg-papel p-4 text-[14px] shadow-[0_8px_24px_-8px_rgba(15,35,65,0.25)]">
               <p className="font-semibold text-rechazo">Venta bajo costo · gravedad {a.gravedad}</p>
               <p className="mt-1 text-tinta">{a.titulo}</p>
               <div className="mt-2 flex gap-4">

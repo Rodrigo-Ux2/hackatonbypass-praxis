@@ -62,7 +62,7 @@ export function AnalisisAgentes({ alertId, estado, apiUrl }: { alertId: string; 
               setError(resultado.ok ? null : resultado.mensaje);
             })
           }
-          className="mt-3 min-h-11 rounded-doc bg-sello px-6 text-[16px] font-semibold text-papel transition-transform duration-150 ease-[var(--ease-salida)] hover:bg-[#4a2270] active:scale-[0.98] disabled:opacity-60"
+          className="mt-3 min-h-11 rounded-doc bg-marino px-6 text-[16px] font-semibold text-papel transition-transform duration-150 ease-[var(--ease-salida)] hover:bg-[#4a2270] active:scale-[0.98] disabled:opacity-60"
         >
           {pendiente ? "Iniciando…" : estado === "error" ? "Reintentar el análisis" : "Analizar con agentes"}
         </button>

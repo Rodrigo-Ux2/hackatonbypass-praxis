@@ -1,15 +1,15 @@
 import { ETIQUETA_ESTADO } from "@/lib/formato";
 
 const ESTILO_SEVERIDAD: Record<string, string> = {
-  critica: "bg-tinta text-papel border-tinta",
-  alta: "border-tinta text-tinta",
-  media: "border-tinta-3 text-tinta-2",
-  baja: "border-transparent text-tinta-3",
+  critica: "border-rechazo bg-rechazo text-papel",
+  alta: "border-rechazo bg-rechazo text-papel",
+  media: "border-linea bg-marino-suave text-marino",
+  baja: "border-linea text-tinta-3",
 };
 
 const NOMBRE_SEVERIDAD: Record<string, string> = { critica: "Crítica", alta: "Alta", media: "Media", baja: "Baja" };
 
-/** Severidad legible sin color: palabra en caja, con relleno, borde o sin borde según el nivel. */
+/** Severidad: la palabra lleva el nivel; el color solo lo refuerza. */
 export function Severidad({ nivel }: { nivel: string }) {
   return (
     <span
@@ -31,7 +31,7 @@ export function MarcaAnexo({ letra }: { letra: string | undefined }) {
   return (
     <a
       href={`#anexo-${letra}`}
-      className="ml-1 inline-flex size-5 items-center justify-center rounded-doc bg-kraft align-[0.15em] font-mono text-[12px] font-bold text-kraft-tinta no-underline hover:bg-tinta hover:text-papel"
+      className="ml-1 inline-flex size-5 items-center justify-center rounded-doc bg-ambar-suave align-[0.15em] font-mono text-[12px] font-bold text-ambar-tinta no-underline hover:bg-tinta hover:text-papel"
       aria-label={`Ver anexo ${letra}`}
     >
       {letra}
@@ -41,7 +41,7 @@ export function MarcaAnexo({ letra }: { letra: string | undefined }) {
 
 const ESTILO_RESULTADO: Record<string, string> = {
   en_curso: "border-tinta-3 text-tinta-2",
-  resuelta: "border-sello bg-sello text-papel",
+  resuelta: "border-exito bg-exito text-papel",
   sin_resolver: "border-rechazo text-rechazo",
 };
 

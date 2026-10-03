@@ -59,7 +59,7 @@ export default async function Expediente({ params }: PageProps<"/bandeja/[id]">)
 
       <header>
         <p className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <span className="rounded-doc bg-kraft px-2 py-0.5 font-mono text-[15px] font-bold text-kraft-tinta">
+          <span className="rounded-doc bg-ambar-suave px-2 py-0.5 font-mono text-[15px] font-bold text-ambar-tinta">
             Expediente {alerta.alert_id}
           </span>
           <span className="text-[13px] font-semibold tracking-[0.06em] text-tinta-3 uppercase">
@@ -111,7 +111,7 @@ export default async function Expediente({ params }: PageProps<"/bandeja/[id]">)
 
       {paquete ? (
         <div className="mt-8 max-w-[68ch] space-y-8">
-          {["en_analisis", "error", "evidencia_insuficiente"].includes(alerta.estado) && <section className="border-l-4 border-kraft p-3">
+          {["en_analisis", "error", "evidencia_insuficiente"].includes(alerta.estado) && <section className="border-l-4 border-ambar p-3">
             <p>Esta es la versión anterior del paquete. El reanálisis aún no produjo una propuesta aprobable; revise el estado y la bitácora.</p>
             {abierto && <AnalisisAgentes alertId={id} estado={alerta.estado} apiUrl={process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000"} />}
           </section>}
@@ -130,7 +130,7 @@ export default async function Expediente({ params }: PageProps<"/bandeja/[id]">)
             </p>
           </section>
           {paquete.evaluacion_beneficio && (
-            <section className="border-l-4 border-sello bg-sello-suave px-4 py-3">
+            <section className="border-l-4 border-marino bg-marino-suave px-4 py-3">
               <h2 className="text-[15px] font-semibold tracking-[0.04em] text-tinta-3 uppercase">¿Beneficio o mala práctica?</h2>
               <p className="mt-2 text-[16px] font-semibold">
                 {ETIQUETA_BENEFICIO[paquete.evaluacion_beneficio.clasificacion] ?? paquete.evaluacion_beneficio.clasificacion}
@@ -145,7 +145,7 @@ export default async function Expediente({ params }: PageProps<"/bandeja/[id]">)
             </section>
           )}
           {paquete.evaluacion_opciones && (
-            <section className="border-l-4 border-sello bg-sello-suave px-4 py-3">
+            <section className="border-l-4 border-marino bg-marino-suave px-4 py-3">
               <h2 className="text-[15px] font-semibold tracking-[0.04em] text-tinta-3 uppercase">
                 Validación de {paquete.evaluacion_opciones.proveedor === "jev" ? "JEV" : "evaluador de respaldo (JEV no disponible)"}
               </h2>

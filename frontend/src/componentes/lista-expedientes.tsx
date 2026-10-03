@@ -19,7 +19,7 @@ function Pestana({ alerta, abierta }: { alerta: Alerta; abierta: boolean }) {
         }`}
       >
         <span className="flex items-center gap-3">
-          <span className="rounded-doc bg-kraft px-2 py-0.5 font-mono text-[13px] font-bold text-kraft-tinta">
+          <span className="rounded-doc bg-ambar-suave px-2 py-0.5 font-mono text-[13px] font-bold text-ambar-tinta">
             {alerta.alert_id}
           </span>
           <span className="text-[13px] font-semibold tracking-[0.04em] text-tinta-3 uppercase">
@@ -92,7 +92,7 @@ export function ListaExpedientes({ bandeja, digest }: { bandeja: Alerta[]; diges
                   <details open={g.alertas.some(abierta)}>
                     <summary className="block cursor-pointer px-4 pt-3 pb-4 transition-colors duration-150 ease-[var(--ease-salida)] hover:bg-papel/60 lg:px-6">
                       <span className="flex items-center gap-3">
-                        <span className="rounded-doc bg-kraft px-2 py-0.5 font-mono text-[13px] font-bold text-kraft-tinta">
+                        <span className="rounded-doc bg-ambar-suave px-2 py-0.5 font-mono text-[13px] font-bold text-ambar-tinta">
                           {g.entidadId}
                         </span>
                         <span className="text-[13px] text-tinta-2">

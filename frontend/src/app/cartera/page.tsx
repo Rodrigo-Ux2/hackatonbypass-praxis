@@ -70,7 +70,7 @@ export default async function Cartera() {
 
   return (
     <main className="mx-auto max-w-[1440px] px-4 py-8 lg:px-8">
-      <p className="font-mono text-sm text-sello">CONTROL DE CARTERA · FIN-POL-004</p>
+      <p className="font-mono text-sm text-marino">CONTROL DE CARTERA · FIN-POL-004</p>
       <h1 className="mt-2 text-3xl font-semibold tracking-tight">Cartera y cobranza</h1>
       <p className="mt-3 max-w-3xl text-tinta-2">
         Cada día se revisa la antigüedad de las facturas abiertas, el saldo frente al cupo, el peso de cada cliente en
@@ -95,7 +95,7 @@ export default async function Cartera() {
                       href={`/bandeja/${a.alert_id}`}
                       className="grid grid-cols-[auto_1fr] items-baseline gap-x-4 gap-y-1 px-4 py-4 text-tinta no-underline transition-colors duration-150 hover:bg-escritorio/60 sm:grid-cols-[auto_1fr_auto]"
                     >
-                      <span className="font-mono text-[14px] font-bold text-kraft-tinta">{a.alert_id}</span>
+                      <span className="font-mono text-[14px] font-bold text-ambar-tinta">{a.alert_id}</span>
                       <span className="text-[16px] leading-snug">
                         <span className="block text-[13px] font-semibold tracking-[0.04em] text-tinta-3 uppercase">
                           {ETIQUETA_TIPO[a.tipo] ?? a.tipo} · {ETIQUETA_ESTADO[a.estado] ?? a.estado}

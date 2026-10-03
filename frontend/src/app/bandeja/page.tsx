@@ -58,7 +58,7 @@ export default async function MemorandoDelDia() {
           Cartera: además, {carteraRutinaria.length}{" "}
           {carteraRutinaria.length === 1 ? "cliente tiene" : "clientes tienen"} avisos rutinarios con{" "}
           <span className="cifra whitespace-nowrap">{formatoPesos(vencidoCartera)}</span> vencidos según el último aviso.{" "}
-          <Link href="/cartera" className="text-sello underline underline-offset-2">
+          <Link href="/cartera" className="text-marino underline underline-offset-2">
             Revisarlos en Cartera
           </Link>
         </p>
@@ -86,7 +86,7 @@ export default async function MemorandoDelDia() {
                   href={`/bandeja/${a.alert_id}`}
                   className="grid grid-cols-[auto_1fr] items-baseline gap-x-4 gap-y-1 py-4 text-tinta no-underline hover:bg-escritorio/60 sm:grid-cols-[auto_1fr_auto]"
                 >
-                  <span className="font-mono text-[14px] font-bold text-kraft-tinta">{a.alert_id}</span>
+                  <span className="font-mono text-[14px] font-bold text-ambar-tinta">{a.alert_id}</span>
                   <span className="text-[16px] leading-snug">{a.titulo}</span>
                   <span className="col-start-2 flex items-baseline gap-3 sm:col-start-3 sm:row-start-1">
                     <span className="cifra text-[16px] font-semibold">{formatoPesos(a.impacto.monto_cop)}</span>
