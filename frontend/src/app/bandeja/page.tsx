@@ -2,14 +2,18 @@ import Link from "next/link";
 
 import { Severidad } from "@/componentes/etiquetas";
 import { api, type EstadoSimulacion, type ListaAlertas } from "@/lib/api";
+import { agruparDigest } from "@/lib/digest";
 import { formatoFechaLarga, formatoPesos, porDecidir } from "@/lib/formato";
 
 /** Memorando del día: el dinero en riesgo y las tres decisiones clave, en lenguaje de negocio. */
 export default async function MemorandoDelDia() {
-  const [lista, simulacion] = await Promise.all([
+  const [lista, digest, simulacion] = await Promise.all([
     api<ListaAlertas>("/alertas?bandeja=bandeja"),
+    api<ListaAlertas>("/alertas?bandeja=digest"),
     api<EstadoSimulacion>("/simulacion"),
   ]);
+  const rutinarios = agruparDigest(digest.alertas.filter((a) => porDecidir(a.estado)));
+  const vencidoRutinario = rutinarios.reduce((total, g) => total + (g.vencido ?? 0), 0);
   const pendientes = lista.alertas.filter((a) => porDecidir(a.estado) && !a.cerrada_por_recompra);
   const exposiciones = new Map<string, number>();
   pendientes.forEach((a) => {
@@ -40,6 +44,19 @@ export default async function MemorandoDelDia() {
           </>
         )}
       </h1>
+      {rutinarios.length > 0 && (
+        <p className="mt-3 text-[16px] text-tinta-2 text-pretty">
+          Además, {rutinarios.length} {rutinarios.length === 1 ? "cliente tiene" : "clientes tienen"} incumplimientos
+          rutinarios sin decidir
+          {vencidoRutinario > 0 && (
+            <>
+              , con <span className="cifra whitespace-nowrap">{formatoPesos(vencidoRutinario)}</span> vencidos según el
+              último aviso de cada uno
+            </>
+          )}
+          . Están en la lista de incumplimientos rutinarios.
+        </p>
+      )}
       {claves.length > 0 && (
         <>
           <h2 className="mt-8 text-[15px] font-semibold">Las tres decisiones de mayor valor</h2>

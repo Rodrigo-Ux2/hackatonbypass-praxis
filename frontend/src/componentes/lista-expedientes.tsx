@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 
 import { Estado, Severidad } from "@/componentes/etiquetas";
 import type { Alerta } from "@/lib/api";
+import { agruparDigest } from "@/lib/digest";
 import { ETIQUETA_IMPACTO, ETIQUETA_TIPO, formatoPesos, porDecidir } from "@/lib/formato";
 
 function Pestana({ alerta, abierta }: { alerta: Alerta; abierta: boolean }) {
@@ -48,6 +49,7 @@ export function ListaExpedientes({ bandeja, digest }: { bandeja: Alerta[]; diges
   const abierta = (a: Alerta) => ruta === `/bandeja/${a.alert_id}`;
   const pendientes = bandeja.filter((a) => porDecidir(a.estado) && !a.cerrada_por_recompra);
   const decididos = bandeja.filter((a) => !porDecidir(a.estado) || a.cerrada_por_recompra);
+  const grupos = agruparDigest(digest);
 
   return (
     <>
@@ -76,14 +78,49 @@ export function ListaExpedientes({ bandeja, digest }: { bandeja: Alerta[]; diges
         </>
       )}
       {digest.length > 0 && (
-        <details className="group border-t border-linea">
+        <details className="group border-t border-linea" open={digest.some(abierta)}>
           <summary className="flex min-h-11 cursor-pointer items-center px-4 text-[13px] font-semibold tracking-[0.06em] text-tinta-3 uppercase lg:px-6">
-            Incumplimientos rutinarios · {digest.length}
+            Incumplimientos rutinarios · {grupos.length} clientes · {digest.length} avisos
           </summary>
           <ol className="divide-y divide-linea-suave pb-4">
-            {digest.map((a) => (
-              <Pestana key={a.alert_id} alerta={a} abierta={abierta(a)} />
-            ))}
+            {grupos.map((g) => {
+              const tipos = [...new Set(g.alertas.map((a) => ETIQUETA_TIPO[a.tipo] ?? a.tipo))];
+              return (
+                <li key={g.clave}>
+                  <details open={g.alertas.some(abierta)}>
+                    <summary className="block cursor-pointer px-4 pt-3 pb-4 transition-colors duration-150 ease-[var(--ease-salida)] hover:bg-papel/60 lg:px-6">
+                      <span className="flex items-center gap-3">
+                        <span className="rounded-doc bg-kraft px-2 py-0.5 font-mono text-[13px] font-bold text-kraft-tinta">
+                          {g.entidadId}
+                        </span>
+                        <span className="text-[13px] text-tinta-2">
+                          {g.alertas.length} {g.alertas.length === 1 ? "aviso" : "avisos"}
+                        </span>
+                        <span className="ml-auto">
+                          <Severidad nivel={g.peor} />
+                        </span>
+                      </span>
+                      <span className="mt-2 block text-[15px] leading-snug text-tinta">{tipos.join(" · ")}</span>
+                      {g.vencido !== null && (
+                        <span className="mt-2 flex items-baseline gap-3">
+                          <span className="cifra text-[18px] font-semibold tracking-[-0.02em] text-tinta">
+                            {formatoPesos(g.vencido)}
+                          </span>
+                          <span className="text-[13px] text-tinta-3">
+                            vencidos en el último aviso{g.sobreCupo && " · sobre cupo"}
+                          </span>
+                        </span>
+                      )}
+                    </summary>
+                    <ol className="ml-4 divide-y divide-linea-suave border-l border-linea-suave lg:ml-6">
+                      {g.alertas.map((a) => (
+                        <Pestana key={a.alert_id} alerta={a} abierta={abierta(a)} />
+                      ))}
+                    </ol>
+                  </details>
+                </li>
+              );
+            })}
           </ol>
         </details>
       )}

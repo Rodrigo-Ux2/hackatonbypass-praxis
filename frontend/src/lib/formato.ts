@@ -31,7 +31,7 @@ export const ETIQUETA_ESTADO: Record<string, string> = {
 
 export const ETIQUETA_TIPO: Record<string, string> = {
   margen_erosion: "Margen",
-  mora_creciente: "Cartera",
+  mora_creciente: "Mora creciente",
   quiebre_stock: "Inventario",
   descuento_fuera_politica: "Descuentos",
   cliente_en_fuga: "Clientes",
@@ -39,9 +39,9 @@ export const ETIQUETA_TIPO: Record<string, string> = {
   venta_bajo_costo: "Precios",
   alza_costo_sin_ajuste: "Costos",
   oc_retrasada: "Compras",
-  concentracion_cartera: "Cartera",
-  cartera_vencida: "Cartera",
-  sobrecupo: "Cartera",
+  concentracion_cartera: "Concentración de cartera",
+  cartera_vencida: "Cartera vencida",
+  sobrecupo: "Sobre cupo",
   anomalia_estadistica: "Anomalía",
 };
 
