@@ -1,0 +1,199 @@
+{
+  "desde": "2026-06-01",
+  "hasta": "2026-09-30",
+  "formula_version": "control-margen-1",
+  "detector": {
+    "detector_id": "control_margen",
+    "detector_version": "1.0"
+  },
+  "bandeja": [
+    {
+      "creada": "2026-08-15",
+      "alert_id": "MG-61517796870d",
+      "tipo": "margen_erosion",
+      "entidad": "PR08",
+      "titulo_final": "PR08 subió 25,0% el costo de 4 SKU de Hogar y la revisión de precio venció el 31/08 sin ajuste de lista",
+      "severidad_final": "critica",
+      "monto_cop": 23501208,
+      "tipo_impacto": "recuperable",
+      "estado_episodio_final": "activo",
+      "relacionadas": []
+    },
+    {
+      "creada": "2026-09-01",
+      "alert_id": "PL-8edea370383e",
+      "tipo": "precio_fuera_lista",
+      "entidad": "P0097",
+      "titulo_final": "P0097: sin ventas fuera de lista en los últimos 7 días; confirmar el cierre",
+      "severidad_final": "alta",
+      "monto_cop": 2805986,
+      "tipo_impacto": "en_riesgo",
+      "estado_episodio_final": "en_observacion",
+      "relacionadas": [
+        "D-04ab0d2ac916",
+        "D-3df764a9ab17",
+        "D-63aa268b1e73",
+        "D-704b768a3eec",
+        "D-71648776e450",
+        "D-7993b0d140a5",
+        "D-8ac6387322bc",
+        "D-9e7edd8dd95c",
+        "D-ca354a52e32b",
+        "D-fba62eea5de1"
+      ]
+    }
+  ],
+  "digest": {
+    "total": 20,
+    "por_clase": {
+      "deriva": 18,
+      "minimo": 2
+    },
+    "activas_al_cierre": [
+      "deriva:Alimentos",
+      "deriva:Aseo",
+      "deriva:Bebidas",
+      "deriva:Cuidado personal",
+      "deriva:Hogar",
+      "deriva:Mascotas",
+      "deriva:Papelería",
+      "minimo:Alimentos",
+      "minimo:Aseo"
+    ]
+  },
+  "eventos": [
+    {
+      "tipo": "margen_linea_explicada",
+      "alert_id": "MG-61517796870d",
+      "linea": "Hogar",
+      "causa": "MG-61517796870d",
+      "caida_pp": 3.34,
+      "parte_explicada": 0.99,
+      "fecha": "2026-08-20",
+      "causas": [
+        {
+          "episodio": "margen:costo:PR08:2026-08-15",
+          "componente": "sku",
+          "aporte_pp": -3.24,
+          "parte": 0.99,
+          "alert_id": "MG-61517796870d"
+        }
+      ]
+    },
+    {
+      "tipo": "plazo_revision_vencido",
+      "alert_id": "MG-61517796870d",
+      "proveedor_id": "PR08",
+      "fecha_limite": "2026-08-31",
+      "skus": [
+        "P0001",
+        "P0006",
+        "P0011",
+        "P0021"
+      ]
+    },
+    {
+      "tipo": "margen_linea_explicada",
+      "alert_id": "PL-8edea370383e",
+      "linea": "Alimentos",
+      "causa": "PL-8edea370383e",
+      "caida_pp": 3.53,
+      "parte_explicada": 0.75,
+      "fecha": "2026-09-10",
+      "causas": [
+        {
+          "episodio": "margen:precio:P0097:3810",
+          "componente": "sku",
+          "aporte_pp": -2.52,
+          "parte": 0.71,
+          "alert_id": "PL-8edea370383e"
+        },
+        {
+          "episodio": "descuentos:fuera_politica",
+          "componente": "descuento_fuera_politica",
+          "aporte_pp": -0.14,
+          "parte": 0.04,
+          "alert_id": null
+        }
+      ]
+    },
+    {
+      "tipo": "precio_fuera_lista_sin_actividad",
+      "alert_id": "PL-8edea370383e",
+      "sku": "P0097"
+    }
+  ],
+  "lineas_al_cierre": [
+    {
+      "linea": "Alimentos",
+      "estado": "bajo_minimo",
+      "margen_7d_pct": 15.85,
+      "base_8_ventanas_pct": 14.77,
+      "caida_pp": -1.08,
+      "margen_28d_pct": 14.21,
+      "margen_proyectado_pct": 14.21,
+      "margen_minimo_pct": 15.0
+    },
+    {
+      "linea": "Aseo",
+      "estado": "bajo_minimo",
+      "margen_7d_pct": 21.68,
+      "base_8_ventanas_pct": 22.49,
+      "caida_pp": 0.81,
+      "margen_28d_pct": 21.75,
+      "margen_proyectado_pct": 21.75,
+      "margen_minimo_pct": 22.0
+    },
+    {
+      "linea": "Bebidas",
+      "estado": "normal",
+      "margen_7d_pct": 19.48,
+      "base_8_ventanas_pct": 19.61,
+      "caida_pp": 0.13,
+      "margen_28d_pct": 19.34,
+      "margen_proyectado_pct": 19.34,
+      "margen_minimo_pct": 18.0
+    },
+    {
+      "linea": "Cuidado personal",
+      "estado": "normal",
+      "margen_7d_pct": 28.95,
+      "base_8_ventanas_pct": 30.08,
+      "caida_pp": 1.13,
+      "margen_28d_pct": 29.5,
+      "margen_proyectado_pct": 29.5,
+      "margen_minimo_pct": 25.0
+    },
+    {
+      "linea": "Hogar",
+      "estado": "bajo_minimo",
+      "margen_7d_pct": 22.21,
+      "base_8_ventanas_pct": 23.84,
+      "caida_pp": 1.63,
+      "margen_28d_pct": 22.38,
+      "margen_proyectado_pct": 22.38,
+      "margen_minimo_pct": 25.0
+    },
+    {
+      "linea": "Mascotas",
+      "estado": "normal",
+      "margen_7d_pct": 24.94,
+      "base_8_ventanas_pct": 25.34,
+      "caida_pp": 0.4,
+      "margen_28d_pct": 24.91,
+      "margen_proyectado_pct": 24.91,
+      "margen_minimo_pct": 22.0
+    },
+    {
+      "linea": "Papelería",
+      "estado": "normal",
+      "margen_7d_pct": 34.07,
+      "base_8_ventanas_pct": 34.95,
+      "caida_pp": 0.88,
+      "margen_28d_pct": 34.59,
+      "margen_proyectado_pct": 34.59,
+      "margen_minimo_pct": 28.0
+    }
+  ],
+  "interpretacion": "Reglas de OPE-POL-007, COM-POL-002 y metricas.yaml sobre datos sintéticos. El puente contable es una identidad, no una prueba causal; los montos suponen volumen constante y no son pérdidas ni recuperaciones confirmadas."
+}

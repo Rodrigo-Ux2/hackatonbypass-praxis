@@ -16,7 +16,10 @@ def configuracion():
     return ConfiguracionDemo(reglas={
         'churn':'>3 intervalos entre pedidos no cancelados, mínimo 10 pedidos; comparación sin redondeo.',
         'mora':'>15 días vencido o saldo sobre cupo o aumento >50% del plazo observado de pago.',
-        'descuentos':'Control semanal por vendedor conforme a COM-POL-002; descuento efectivo y aprobación especial.'},
+        'descuentos':'Control semanal por vendedor conforme a COM-POL-002; descuento efectivo y aprobación especial.',
+        'margen':'Alza de costo >5% sin ajuste de lista en 10 días hábiles (OPE-POL-007; salto a Bandeja, acumulado a Digest); '
+                 'precio bajo la lista sin descuento registrado; caída >3 puntos del margen de 7 días frente a 8 semanas '
+                 '(metricas.yaml) atribuida con el puente contable.'},
         autoridades={'gerencia':'CFO simulado: aprobar planes dentro de política; no concede excepciones implícitas.',
             'gerencia_comercial':'Excepciones de descuento dentro del máximo especial de COM-POL-002.',
             'direccion_financiera':'Excepción expresa por exceso de cupo; no levanta bloqueos por mora.',

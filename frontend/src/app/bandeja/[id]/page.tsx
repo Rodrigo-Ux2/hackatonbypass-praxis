@@ -164,7 +164,7 @@ export default async function Expediente({ params }: PageProps<"/bandeja/[id]">)
             Revisión de la propuesta: {paquete.recomendacion.decisor.proveedor === "jev" ? "Jev" : "Proveedor alternativo"}.
             {paquete.recomendacion.discrepancia && " Hay discrepancias; revise las alternativas y la evidencia."}
             {paquete.recomendacion.decisor.motivo_fallback && " Jev no estuvo disponible en esta revisión."}
-            {" La valoración no es una probabilidad de recuperación del cliente."}
+            {" La valoración no es una probabilidad de que la acción logre su resultado."}
           </section>}
           {paquete.politica_aplicable.length > 0 && (
             <section>

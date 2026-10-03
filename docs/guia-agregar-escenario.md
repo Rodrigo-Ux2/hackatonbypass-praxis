@@ -5,7 +5,7 @@ Revisión del 2026-10-03. Hay dos patrones actuales: **alertas investigadas por 
 ## Alertas: detector, evidencia y flujo
 
 1. **Datos y corte.** Agrega consultas fijas parametrizadas sobre vistas `centinela.v_*` o un adaptador CSV explícito. Registra resultados mediante `ConsultaRegistrada`, con corte y huella. Las vistas nuevas requieren `GRANT SELECT` y un paso de migración.
-2. **Detector.** Implementa la regla, elegibilidad, exposición y deduplicación. Usa `backend/vigia/clientes.py` como referencia; el barrido de `plataforma/app.py` solo llama al de churn, por lo que un nuevo detector necesita integración explícita.
+2. **Detector.** Implementa la regla, elegibilidad, exposición y deduplicación. Usa `backend/vigia/clientes.py` como referencia; el barrido `_barrer_todo` de `plataforma/app.py` llama a churn, descuentos, mora y margen en una lista explícita: un nuevo detector necesita agregarse ahí.
 3. **Política y alternativas.** Los extractos de `agentes/politicas.py` son datos con vigencia, no instrucciones del modelo. Las alternativas y sus importes se calculan en Python; copia el patrón de `acciones.py` o `retencion.py`. Separa dinero expuesto de beneficio de una acción.
 4. **Registro.** Añade el escenario en `agentes/escenarios.py`. Mora usa `escenario.consultas`; churn pasa por `EvidenciaCliente` en `investigacion.py`. Si hay investigación adaptativa, amplía ese adaptador y su catálogo; no basta con una entrada en el registro.
 5. **Propuesta y ejecución.** El grafo existente sirve para evidencia, análisis, verificación, propuesta y pausa. Revisa los guardrails específicos, tipos de parámetros, roles, idempotencia y vigencia del contexto. Añade una herramienta sandbox solo si hace falta un artefacto nuevo.

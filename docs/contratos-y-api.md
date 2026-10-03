@@ -11,6 +11,7 @@ Fuente de verdad: [modelos Pydantic](../backend/contratos/) y [OpenAPI exportado
 | `paquete.py` | Causa, afirmaciones, alternativas, recomendación, verificación, trazas, evaluación de beneficio opcional y decisión humana |
 | `seguimiento.py` | Registro comercial y observaciones posteriores |
 | `pricing.py` | Solicitud de costo, curva, escenarios, confianza y resultado de simulación |
+| `margen.py` | Control de margen: líneas con serie y explicación, revisiones de precio con plazo hábil, deriva y precios bajo la lista |
 | `inventario.py` | Plan por SKU/bodega, periodos, stock y reajustes de órdenes |
 | `descuentos.py` | Control semanal PASA/NO PASA por vendedor según COM-POL-002 |
 | `api.py` | Respuestas de simulación, detalle, lista, bitácora y error |
@@ -23,7 +24,7 @@ Fechas de negocio en ISO; horas de eventos con zona horaria. Moneda COP. Los con
 |---|---|---|
 | GET | `/simulacion` | Fecha actual y límites |
 | POST | `/simulacion/avanzar` | `dias` entre 1 y 31; barrido diario y posibles análisis automáticos |
-| POST | `/simulacion/evaluar` | Barrido de churn, mora y descuentos al corte actual; 503 sin fuente |
+| POST | `/simulacion/evaluar` | Barrido de churn, mora, descuentos y margen al corte actual; 503 sin fuente |
 | POST | `/simulacion/reiniciar` | `dia` opcional; reinicia estado de demo, no ejecuta barrido |
 | GET | `/alertas` | Filtros `estado`, `bandeja`, `tipo`, `severidad`; orden por importe e importe agregado con deduplicación de exposición |
 | GET | `/alertas/{alert_id}` | Alerta, paquete si existe y consultas referenciadas |
@@ -39,6 +40,7 @@ Fechas de negocio en ISO; horas de eventos con zona horaria. Moneda COP. Los con
 | POST | `/alertas/{alert_id}/tareas/{paso_id}` | Registrar realización o fallo con dependencias |
 | POST | `/alertas/{alert_id}/cierre` | Cierre explícito con motivo y evidencia actual |
 | GET | `/descuentos/control` | `semana_fin` opcional; PASA/NO PASA por vendedor en una semana cerrada al reloj, con enlace al expediente |
+| GET | `/margen/control` | Control de margen al día simulado con enlace a los expedientes; 422 antes de la vigencia de OPE-POL-007, 503 sin fuente |
 | POST | `/pricing/simular` | Costo nuevo, SKU y corte igual al reloj; registra evidencia y bitácora |
 | GET | `/politicas` | `modulo` y `corte` obligatorios; fragmentos vigentes con metadatos, huella y texto para embeddings |
 | GET | `/inventario/modelo` | Metadatos del artefacto LightGBM |

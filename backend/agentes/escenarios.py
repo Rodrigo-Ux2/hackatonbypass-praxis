@@ -8,7 +8,7 @@ from typing import Any
 import psycopg
 
 from agentes.acciones import alternativas_mora
-from agentes import descuentos
+from agentes import descuentos, margen
 from agentes.consultas import consultas_mora
 from agentes.politicas import FIN_POL_004, COM_POL_002, OPE_POL_007, Extracto
 from agentes.retencion import alternativas_retencion
@@ -62,5 +62,21 @@ ESCENARIOS: dict[TipoAlerta, Escenario] = {
         consultas=lambda conexion, alerta: [],
         alternativas=descuentos.alternativas_descuentos,
         desde_snapshot=descuentos.evidencia,
+    ),
+    TipoAlerta.margen_erosion: Escenario(
+        tipo=TipoAlerta.margen_erosion,
+        contexto=margen.CONTEXTO_MARGEN,
+        politicas=(*OPE_POL_007, *COM_POL_002),
+        consultas=lambda conexion, alerta: [],
+        alternativas=margen.alternativas_margen,
+        desde_snapshot=margen.evidencia,
+    ),
+    TipoAlerta.precio_fuera_lista: Escenario(
+        tipo=TipoAlerta.precio_fuera_lista,
+        contexto=margen.CONTEXTO_PRECIO,
+        politicas=(*OPE_POL_007, *COM_POL_002),
+        consultas=lambda conexion, alerta: [],
+        alternativas=margen.alternativas_margen,
+        desde_snapshot=margen.evidencia,
     ),
 }

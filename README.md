@@ -11,10 +11,11 @@ Estado revisado el **2026-10-03** en `feat/churn-e2e`. Consulte [cumplimiento y 
 | [Churn](docs/escenarios/churn/README.md) | Detector de cadencia y deterioro parcial, cohortes, investigación con agentes, propuesta, aprobación y seguimiento | Bandeja/Detalle; señales exploratorias en Digest. No confirma abandono ni causalidad. |
 | [Mora](docs/escenarios/mora/README.md) | Consultas de cartera, catálogo de acciones y grafo de agentes | Barrido automático de vencimiento, cupo y deterioro del pago; CSV/PostgreSQL, Bandeja y Detalle. |
 | [Descuentos](docs/escenarios/descuentos/README.md) | Control semanal PASA/NO PASA por vendedor con COM-POL-002, alerta al gerente, evaluación de beneficio con Claude y medidas fijadas por la política | Pantalla `/descuentos`, Bandeja/Detalle y API. La evaluación de beneficio es contexto: no cambia el resultado ni las medidas. |
-| [Pricing](docs/escenarios/pricing/README.md) | CatBoost global, simulación ante nuevo costo, margen mínimo y estado VIABLE/INVIABLE | API y CLI; sin pantalla ni detector automático. La elasticidad fuera del soporte es un supuesto explícito. |
+| [Margen](docs/escenarios/margen/README.md) | Alza de costo sin revisión de precio en 10 días hábiles (OPE-POL-007), precio bajo la lista, caída del margen por línea atribuida con puente contable; agentes, medidas de política y aprobación | Pantalla `/margen`, Bandeja/Detalle y API. Una causa, una alerta; la recuperación se estima a volumen constante con banda de elasticidad declarada. |
+| [Pricing](docs/escenarios/pricing/README.md) | CatBoost global, simulación ante nuevo costo, margen mínimo y estado VIABLE/INVIABLE | API, CLI, simulador en `/margen` y anexo del flujo de margen. La elasticidad fuera del soporte es un supuesto explícito. |
 | [Inventario](docs/escenarios/inventario/README.md) | LightGBM global, pronóstico mensual y propuestas de compra/reajuste de OC | Pantalla `/inventario`, API y CLI; no modifica órdenes ni evalúa proveedores con JEV. |
 
-La interfaz tiene Bandeja, Detalle, planes y ofertas versionadas, tareas, seguimiento, cierre, Bitácora, Inventario, Descuentos, Chat y Configuración. Churn, mora y descuentos recorren el flujo de evidencia y decisión humana. Las políticas admiten catálogo y pgvector. Consulte los [pendientes de validación y ampliación](docs/estado-y-pendientes.md).
+La interfaz tiene Bandeja, Detalle, planes y ofertas versionadas, tareas, seguimiento, cierre, Bitácora, Inventario, Descuentos, Margen, Chat y Configuración. Churn, mora, descuentos y margen recorren el flujo de evidencia y decisión humana. Las políticas admiten catálogo y pgvector. Consulte los [pendientes de validación y ampliación](docs/estado-y-pendientes.md).
 
 ## Arranque con Docker Compose
 
@@ -40,7 +41,7 @@ Para desarrollo local, modo CSV sin Postgres, variables y solución de errores, 
 
 | Ruta | Responsabilidad |
 |---|---|
-| `backend/datos/`, `backend/vigia/` | Snapshots al corte, reglas y barrido de churn, mora y descuentos |
+| `backend/datos/`, `backend/vigia/` | Snapshots al corte, reglas y barrido de churn, mora, descuentos y margen |
 | `backend/agentes/` | Investigación, verificación, propuestas, JEV con respaldo y ejecución sandbox |
 | `backend/pricing/`, `backend/inventario/` | Modelos globales y cálculos de decisión determinísticos |
 | `backend/contratos/` | Modelos Pydantic; fuente de los contratos publicados |

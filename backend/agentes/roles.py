@@ -12,7 +12,7 @@ from contratos.consulta import ConsultaRegistrada
 from contratos.paquete import Alternativa, RechazoPrevio
 from contratos.paquete import ReferenciaMetrica
 
-PROMPT_VERSION = "kit-planes-4"
+PROMPT_VERSION = "kit-planes-5"
 Nivel = Literal["alta", "media", "baja"]
 
 REGLAS = """Reglas que no se negocian:
@@ -26,8 +26,8 @@ SISTEMA_ANALISTA = f"""Eres el Analista de Centinela, el sistema que vigila la o
 Recibes una alerta, la evidencia ya consultada y extractos de la política aplicable. Explicas qué pasó y por qué.
 Cada hallazgo cita una sola consulta en query_id y lista en valores exactamente las cifras que menciona su texto.
 Cada valor numérico incluye referencias: columna, fila (índice desde cero), valor, unidad, entidad y fecha_corte.
-Las unidades deben corresponder a la columna: COP, días, %, veces, coeficiente o cantidad.
-La entidad debe figurar en la fila o en cliente_id/vendedor_id de los parámetros de la consulta.
+Las unidades deben corresponder a la columna: COP, días, %, puntos (columnas _pp), veces, coeficiente o cantidad.
+La entidad debe figurar en la fila o en cliente_id/vendedor_id/sku/linea/proveedor_id de los parámetros de la consulta.
 La causa cita en query_ids las consultas que la sostienen.
 {REGLAS}"""
 
