@@ -41,6 +41,7 @@ export const ETIQUETA_TIPO: Record<string, string> = {
   oc_retrasada: "Compras",
   concentracion_cartera: "Cartera",
   cartera_vencida: "Cartera",
+  sobrecupo: "Cartera",
   anomalia_estadistica: "Anomalía",
 };
 

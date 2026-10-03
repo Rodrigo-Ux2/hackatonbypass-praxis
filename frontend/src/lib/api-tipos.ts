@@ -684,7 +684,7 @@ export interface components {
          * TipoAlerta
          * @enum {string}
          */
-        TipoAlerta: "margen_erosion" | "mora_creciente" | "quiebre_stock" | "descuento_fuera_politica" | "cliente_en_fuga" | "precio_fuera_lista" | "venta_bajo_costo" | "alza_costo_sin_ajuste" | "oc_retrasada" | "concentracion_cartera" | "cartera_vencida" | "anomalia_estadistica";
+        TipoAlerta: "margen_erosion" | "mora_creciente" | "quiebre_stock" | "descuento_fuera_politica" | "cliente_en_fuga" | "precio_fuera_lista" | "venta_bajo_costo" | "alza_costo_sin_ajuste" | "oc_retrasada" | "concentracion_cartera" | "cartera_vencida" | "sobrecupo" | "anomalia_estadistica";
         /**
          * TipoDecision
          * @enum {string}

@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
-const EVENTOS_QUE_REFRESCAN = ["alerta_creada", "alerta_estado", "resultado_verificado"];
+const EVENTOS_QUE_REFRESCAN = ["alerta_creada", "alerta_estado", "alerta_fusionada", "resultado_verificado"];
 
 /** Escucha /eventos (SSE) y refresca la vista cuando cambia una alerta. */
 export function EventosEnVivo({ apiUrl }: { apiUrl: string }) {
