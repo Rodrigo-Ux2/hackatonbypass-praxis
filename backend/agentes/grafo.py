@@ -1,0 +1,292 @@
+"""Grafo de orquestación (spec 2026-10-02): evidencia, Analista, verificación, Estratega, decisor, paquete y pausa."""
+
+import operator
+import time
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from typing import Annotated, Any, TypedDict
+
+from langgraph.checkpoint.memory import InMemorySaver
+from langgraph.graph import END, START, StateGraph
+from langgraph.types import interrupt
+
+from agentes import ejecutor, roles
+from agentes.errores import FalloAgente
+from agentes.escenarios import ESCENARIOS, Escenario
+from agentes.modelos import MODELO_RAPIDO, MODELO_RAZONAR, ClienteClaude, Respuesta
+from agentes.politicas import tiene_instrucciones
+from agentes.verificador import permitidos_globales, verificar_analisis, verificar_textos
+from contratos.alerta import Alerta, Confianza, EstadoAlerta
+from contratos.consulta import ConsultaRegistrada
+from contratos.paquete import (
+    Afirmacion, Alternativa, Causa, ConfianzaGlobal, Decisor, DecisionHumana, DecisionPackage, PoliticaAplicable,
+    Probabilidad, ProveedorDecisor, Recomendacion, ResultadoVerificacion, TipoDecision, Trazas, Verificacion,
+)
+from plataforma.almacen import Almacen
+
+MAX_INTENTOS = 2
+UMBRAL_DECISOR = 0.7
+VALOR_NIVEL = {"alta": 0.85, "media": 0.6, "baja": 0.35}  # traducción fija de la confianza que declara el modelo
+BAJAR = {"alta": "media", "media": "baja", "baja": "baja"}
+PROBABILIDADES = ("probabilidad_accion", "probabilidad_cumple", "probabilidad_evidencia")
+
+
+class EstadoGrafo(TypedDict, total=False):
+    # Solo tipos JSON: los modelos Pydantic se validan al entrar y al salir.
+    alert_id: str
+    hilo: str
+    consultas: dict[str, dict[str, Any]]
+    analisis: dict[str, Any] | None
+    mensajes_analista: list[dict[str, Any]]
+    fallas_analisis: list[str]
+    intentos_analista: int
+    cifras_analisis: int
+    alternativas: list[dict[str, Any]]
+    redaccion: dict[str, Any] | None
+    mensajes_estratega: list[dict[str, Any]]
+    fallas_estrategia: list[str]
+    intentos_estratega: int
+    cifras_estrategia: int
+    decisor: dict[str, Any] | None
+    uso: Annotated[list[dict[str, Any]], operator.add]
+    decision: dict[str, Any]
+    resultado: dict[str, Any]
+
+
+@dataclass
+class Dependencias:
+    claude: ClienteClaude
+    almacen: Almacen
+    evidencia: Callable[[Alerta, Escenario], list[ConsultaRegistrada]]
+
+
+def _uso(respuesta: Respuesta) -> dict[str, Any]:
+    return {"modelo": respuesta.modelo, "tokens_entrada": respuesta.tokens_entrada,
+            "tokens_salida": respuesta.tokens_salida, "costo_usd": respuesta.costo_usd}
+
+
+def _paso(dep: Dependencias, nombre: str, funcion: Callable[[EstadoGrafo], dict[str, Any]]):
+    """Publica inicio, fin o error de cada nodo para que el Detalle muestre a los agentes trabajando."""
+    def nodo(estado: EstadoGrafo) -> dict[str, Any]:
+        base = {"alert_id": estado["alert_id"], "nodo": nombre}
+        dep.almacen.publicar("paso_agente", {**base, "estado": "inicio"})
+        inicio = time.perf_counter()
+        try:
+            salida = funcion(estado)
+        except Exception as error:
+            dep.almacen.publicar("paso_agente", {**base, "estado": "error", "detalle": str(error)})
+            raise
+        dep.almacen.publicar("paso_agente", {**base, "estado": "fin",
+                                             "duracion_ms": round((time.perf_counter() - inicio) * 1000)})
+        return salida
+    return nodo
+
+
+def crear_grafo(dep: Dependencias):
+    def alerta_de(estado: EstadoGrafo) -> Alerta:
+        return dep.almacen.alertas[estado["alert_id"]]
+
+    def escenario_de(estado: EstadoGrafo) -> Escenario:
+        return ESCENARIOS[alerta_de(estado).tipo]
+
+    def consultas_de(estado: EstadoGrafo) -> dict[str, ConsultaRegistrada]:
+        return {q: ConsultaRegistrada.model_validate(c) for q, c in estado["consultas"].items()}
+
+    def alternativas_de(estado: EstadoGrafo) -> list[Alternativa]:
+        return [Alternativa.model_validate(a) for a in estado["alternativas"]]
+
+    def evidencia(estado: EstadoGrafo) -> dict[str, Any]:
+        consultas = dep.evidencia(alerta_de(estado), escenario_de(estado))
+        for consulta in consultas:
+            dep.almacen.consultas[consulta.query_id] = consulta
+        return {"consultas": {c.query_id: c.model_dump(mode="json") for c in consultas}}
+
+    def analista(estado: EstadoGrafo) -> dict[str, Any]:
+        alerta = alerta_de(estado)
+        mensajes = estado.get("mensajes_analista") or [{"role": "user", "content": roles.prompt_analista(
+            alerta, escenario_de(estado), list(consultas_de(estado).values()), dep.almacen.rechazos(alerta))}]
+        if estado.get("fallas_analisis"):
+            mensajes = roles.con_reintento(mensajes, estado.get("analisis"), estado["fallas_analisis"])
+        base = {"mensajes_analista": mensajes, "intentos_analista": estado.get("intentos_analista", 0) + 1}
+        try:
+            respuesta = dep.claude.estructurado(modelo=MODELO_RAZONAR, sistema=roles.SISTEMA_ANALISTA,
+                                                mensajes=mensajes, esquema=roles.AnalisisLLM)
+        except FalloAgente as fallo:
+            if fallo.codigo != "respuesta_invalida":
+                raise
+            return {**base, "analisis": None, "fallas_analisis": [fallo.mensaje]}
+        return {**base, "analisis": respuesta.datos.model_dump(), "fallas_analisis": [], "uso": [_uso(respuesta)]}
+
+    def verificar_analisis_nodo(estado: EstadoGrafo) -> dict[str, Any]:
+        if estado.get("analisis") is None:
+            return {}  # las fallas ya las dejó el Analista
+        total, fallas = verificar_analisis(estado["analisis"], consultas_de(estado),
+                                           [e.texto for e in escenario_de(estado).politicas])
+        return {"fallas_analisis": fallas, "cifras_analisis": total}
+
+    def ruta_analisis(estado: EstadoGrafo) -> str:
+        if not estado.get("fallas_analisis"):
+            return "estratega"
+        return "analista" if estado.get("intentos_analista", 0) < MAX_INTENTOS else "insuficiente"
+
+    def estratega(estado: EstadoGrafo) -> dict[str, Any]:
+        alerta, escenario = alerta_de(estado), escenario_de(estado)
+        alternativas = escenario.alternativas(consultas_de(estado))
+        if not alternativas:
+            return {"alternativas": [], "redaccion": None, "intentos_estratega": MAX_INTENTOS,
+                    "fallas_estrategia": ["La política no permite acciones para este caso con la evidencia actual"]}
+        mensajes = estado.get("mensajes_estratega") or [{"role": "user", "content": roles.prompt_estratega(
+            alerta, escenario, estado["analisis"], alternativas, dep.almacen.rechazos(alerta))}]
+        if estado.get("fallas_estrategia"):
+            mensajes = roles.con_reintento(mensajes, estado.get("redaccion"), estado["fallas_estrategia"])
+        base = {"alternativas": [a.model_dump(mode="json") for a in alternativas], "mensajes_estratega": mensajes,
+                "intentos_estratega": estado.get("intentos_estratega", 0) + 1}
+        try:
+            respuesta = dep.claude.estructurado(
+                modelo=MODELO_RAZONAR, sistema=roles.SISTEMA_ESTRATEGA, mensajes=mensajes,
+                esquema=roles.esquema_redaccion([a.accion_id for a in alternativas]))
+        except FalloAgente as fallo:
+            if fallo.codigo != "respuesta_invalida":
+                raise
+            return {**base, "redaccion": None, "fallas_estrategia": [fallo.mensaje]}
+        return {**base, "redaccion": respuesta.datos.model_dump(), "fallas_estrategia": [], "uso": [_uso(respuesta)]}
+
+    def verificar_estrategia_nodo(estado: EstadoGrafo) -> dict[str, Any]:
+        redaccion = estado.get("redaccion")
+        if redaccion is None:
+            return {}
+        permitidos = permitidos_globales(
+            consultas_de(estado), [e.texto for e in escenario_de(estado).politicas],
+            extra=[a["impacto_esperado"]["monto_cop"] for a in estado["alternativas"]])
+        total, fallas = verificar_textos([redaccion["resumen"], *redaccion["riesgos"]], permitidos)
+        return {"fallas_estrategia": [f"«{x}» no aparece en ninguna consulta, política ni impacto" for x in fallas],
+                "cifras_estrategia": total}
+
+    def ruta_estrategia(estado: EstadoGrafo) -> str:
+        if not estado.get("fallas_estrategia"):
+            return "decisor"
+        return "estratega" if estado.get("intentos_estratega", 0) < MAX_INTENTOS else "insuficiente"
+
+    def decisor(estado: EstadoGrafo) -> dict[str, Any]:
+        alerta, alternativas = alerta_de(estado), alternativas_de(estado)
+        prompt = roles.prompt_decisor(alerta, escenario_de(estado), estado["analisis"], alternativas, estado["redaccion"])
+        try:
+            respuesta = dep.claude.estructurado(
+                modelo=MODELO_RAPIDO, sistema=roles.SISTEMA_DECISOR, mensajes=[{"role": "user", "content": prompt}],
+                esquema=roles.esquema_decisor([a.accion_id for a in alternativas]), max_tokens=2000)
+        except FalloAgente as fallo:
+            dep.almacen.registrar("decisor_no_disponible", alerta.alert_id, {"codigo": fallo.codigo, "mensaje": fallo.mensaje})
+            return {"decisor": None}
+        datos = respuesta.datos.model_dump()
+        if not all(0 <= datos[p] <= 1 for p in PROBABILIDADES):
+            dep.almacen.registrar("decisor_no_disponible", alerta.alert_id, {"codigo": "probabilidades_fuera_de_rango"})
+            return {"decisor": None, "uso": [_uso(respuesta)]}
+        return {"decisor": datos, "uso": [_uso(respuesta)]}
+
+    def empaquetar(estado: EstadoGrafo) -> dict[str, Any]:
+        alerta, escenario = alerta_de(estado), escenario_de(estado)
+        analisis, redaccion, crudo = estado["analisis"], estado["redaccion"], estado.get("decisor")
+        sospechosos = set(crudo["extractos_con_instrucciones"]) if crudo else set()
+        respuesta_decisor = None
+        if crudo:
+            respuesta_decisor = Decisor(
+                proveedor=ProveedorDecisor.alternativa, accion_id=crudo["accion_id"],
+                probabilidad=crudo["probabilidad_accion"],
+                cumple_politica=Probabilidad(valor=crudo["cumple_politica"], probabilidad=crudo["probabilidad_cumple"]),
+                evidencia_suficiente=Probabilidad(valor=crudo["evidencia_suficiente"],
+                                                  probabilidad=crudo["probabilidad_evidencia"]),
+                urgencia=crudo["urgencia"])
+        recomendada = redaccion["accion_recomendada"]
+        discrepancia = respuesta_decisor is not None and (
+            respuesta_decisor.accion_id != recomendada or respuesta_decisor.probabilidad < UMBRAL_DECISOR)
+        nivel = analisis["causa"]["confianza"]
+        nivel_global = BAJAR[nivel] if respuesta_decisor is None or discrepancia else nivel
+        uso = estado.get("uso", [])
+        cifras = estado.get("cifras_analisis", 0) + estado.get("cifras_estrategia", 0)
+        paquete = DecisionPackage(
+            alert_id=alerta.alert_id,
+            resumen=redaccion["resumen"],
+            que_paso=analisis["que_paso"],
+            causa=Causa(texto=analisis["causa"]["texto"],
+                        confianza=Confianza(valor=VALOR_NIVEL[nivel], nivel=nivel, motivo="Declarada por el Analista"),
+                        query_ids=analisis["causa"]["query_ids"]),
+            afirmaciones=[Afirmacion(**a) for a in analisis["afirmaciones"]],
+            politica_aplicable=[PoliticaAplicable(codigo=e.codigo, seccion=e.seccion, extracto=e.texto,
+                                                  chunk_id=e.chunk_id,
+                                                  marcado_sospechoso=tiene_instrucciones(e.texto) or e.chunk_id in sospechosos)
+                                for e in escenario.politicas],
+            alternativas=alternativas_de(estado),
+            recomendacion=Recomendacion(estratega_accion_id=recomendada, decisor=respuesta_decisor,
+                                        discrepancia=discrepancia,
+                                        confianza_global=ConfianzaGlobal(valor=VALOR_NIVEL[nivel_global], nivel=nivel_global)),
+            riesgos_y_supuestos=[*analisis["riesgos_y_supuestos"], *redaccion["riesgos"]],
+            memoria_aplicada=dep.almacen.rechazos(alerta),
+            verificacion=Verificacion(cifras_verificadas=cifras, resultado=ResultadoVerificacion.ok),
+            trazas=Trazas(trace_id=f"local-{estado['hilo']}", modelos=sorted({u["modelo"] for u in uso}),
+                          prompt_version=roles.PROMPT_VERSION,
+                          tokens=sum(u["tokens_entrada"] + u["tokens_salida"] for u in uso),
+                          costo_usd=round(sum(u["costo_usd"] for u in uso), 6)),
+            creado_en=datetime.now(timezone.utc),
+        )
+        dep.almacen.paquetes[alerta.alert_id] = paquete
+        dep.almacen.cambiar_estado(alerta.alert_id, EstadoAlerta.propuesta, "orquestador")
+        dep.almacen.registrar("paquete_generado", alerta.alert_id, {
+            "modelos": paquete.trazas.modelos, "tokens": paquete.trazas.tokens, "costo_usd": paquete.trazas.costo_usd,
+            "cifras_verificadas": cifras, "discrepancia": discrepancia})
+        return {}
+
+    def insuficiente(estado: EstadoGrafo) -> dict[str, Any]:
+        fallas = estado.get("fallas_estrategia") or estado.get("fallas_analisis") or []
+        dep.almacen.cambiar_estado(estado["alert_id"], EstadoAlerta.evidencia_insuficiente, "orquestador")
+        dep.almacen.registrar("evidencia_insuficiente", estado["alert_id"], {"fallas": fallas})
+        return {}
+
+    def aprobacion(estado: EstadoGrafo) -> dict[str, Any]:
+        return {"decision": interrupt({"alert_id": estado["alert_id"]})}
+
+    def ejecutar(estado: EstadoGrafo) -> dict[str, Any]:
+        alerta = alerta_de(estado)
+        decision = DecisionHumana.model_validate(estado["decision"])
+        if decision.decision == TipoDecision.rechazar:
+            dep.almacen.recordar_rechazo(alerta, decision.motivo)
+            dep.almacen.registrar("rechazo_memorizado", alerta.alert_id, {"motivo": decision.motivo})
+            return {"resultado": {"rechazada": True}}
+        alternativa = next((a for a in alternativas_de(estado) if a.accion_id == decision.accion_id), None)
+        parametros = decision.parametros or (alternativa.parametros if alternativa else {})
+        try:
+            if alternativa is None:
+                raise ejecutor.AccionNoPermitida(f"La acción {decision.accion_id} no está entre las alternativas")
+            ejecutor.validar(alternativa, parametros)
+        except ejecutor.AccionNoPermitida as error:
+            dep.almacen.cambiar_estado(alerta.alert_id, EstadoAlerta.propuesta, "guardrails")
+            dep.almacen.registrar("accion_bloqueada", alerta.alert_id, {"accion_id": decision.accion_id, "motivo": str(error)})
+            return {"resultado": {"bloqueada": str(error)}}
+        resultado = ejecutor.ejecutar(dep.almacen, alerta, alternativa, parametros, consultas_de(estado))
+        dep.almacen.cambiar_estado(alerta.alert_id, EstadoAlerta.ejecutada, "ejecutor")
+        dep.almacen.registrar("accion_ejecutada", alerta.alert_id, resultado)
+        return {"resultado": resultado}
+
+    def ruta_ejecucion(estado: EstadoGrafo) -> str:
+        return "aprobacion" if "bloqueada" in estado.get("resultado", {}) else END
+
+    grafo = StateGraph(EstadoGrafo)
+    for nombre, funcion in [("evidencia", evidencia), ("analista", analista), ("verificar_analisis", verificar_analisis_nodo),
+                            ("estratega", estratega), ("verificar_estrategia", verificar_estrategia_nodo),
+                            ("decisor", decisor), ("empaquetar", empaquetar), ("insuficiente", insuficiente),
+                            ("ejecutar", ejecutar)]:
+        grafo.add_node(nombre, _paso(dep, nombre, funcion))
+    grafo.add_node("aprobacion", aprobacion)  # sin _paso: interrupt() se propaga como excepción de control
+    grafo.add_edge(START, "evidencia")
+    grafo.add_edge("evidencia", "analista")
+    grafo.add_edge("analista", "verificar_analisis")
+    grafo.add_conditional_edges("verificar_analisis", ruta_analisis, ["estratega", "analista", "insuficiente"])
+    grafo.add_edge("estratega", "verificar_estrategia")
+    grafo.add_conditional_edges("verificar_estrategia", ruta_estrategia, ["decisor", "estratega", "insuficiente"])
+    grafo.add_edge("decisor", "empaquetar")
+    grafo.add_edge("empaquetar", "aprobacion")
+    grafo.add_edge("aprobacion", "ejecutar")
+    grafo.add_conditional_edges("ejecutar", ruta_ejecucion, ["aprobacion", END])
+    grafo.add_edge("insuficiente", END)
+    # ponytail: checkpointer en memoria, se pierde al reiniciar junto con el almacén; Plataforma lo pasa a Postgres.
+    return grafo.compile(checkpointer=InMemorySaver())
