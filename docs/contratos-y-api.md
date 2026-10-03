@@ -33,6 +33,7 @@ Fechas de negocio en ISO; horas de eventos con zona horaria. Moneda COP. Los con
 | GET | `/bitacora` | Filtro opcional `alert_id`, eventos y verificación de integridad |
 | GET | `/eventos` | SSE del proceso de la API |
 | POST | `/pricing/simular` | Costo nuevo, SKU y corte igual al reloj; registra evidencia y bitácora |
+| GET | `/politicas` | `modulo` y `corte` obligatorios; fragmentos vigentes con metadatos, huella y texto para embeddings |
 | GET | `/inventario/modelo` | Metadatos del artefacto LightGBM |
 | GET | `/inventario/plan` | `corte`, `meses` 1–6, `sku` y `bodega_id` opcionales; límite efectivo según modelo entrenado |
 

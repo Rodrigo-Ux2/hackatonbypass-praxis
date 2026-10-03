@@ -40,7 +40,7 @@ Los módulos rechazan varias clases de datos incompletos o incompatibles. No exi
 
 ## Políticas
 
-Los extractos están en [politicas.py](../backend/agentes/politicas.py), con código, sección, versión, vigencia y huella. El grafo filtra vigencia; no hay búsqueda vectorial implementada.
+La fuente son los tres JSONL individuales de `knowledge/Vectorizable`, con 43 fragmentos, validados por `backend/conocimiento/catalogo.py`. [politicas.py](../backend/agentes/politicas.py) los adapta a los agentes, conservando ID y huella. Se selecciona la última versión documental vigente por módulo y fecha. `/politicas` permite consultarlos; no hay búsqueda vectorial implementada. Consulta la [guía de consumo y exportación](../knowledge/README.md).
 
 | Política | Uso |
 |---|---|
@@ -48,9 +48,9 @@ Los extractos están en [politicas.py](../backend/agentes/politicas.py), con có
 | COM-POL-002 | Descuentos por segmento, aprobación especial, venta bajo costo y revisión comercial |
 | OPE-POL-007 | Cobertura ABC, OC retrasadas, revisión de precios y mínimos por línea |
 
-Las políticas disponibles tienen vigencia desde 2026-01-01. Pricing rechaza cortes anteriores; inventario aplica las constantes de cobertura del planificador sin una comprobación independiente de vigencia de política.
+Las políticas disponibles tienen vigencia desde 2026-01-01. Pricing e inventario rechazan cortes anteriores cuando no hay una regla numérica vigente. Inventario carga las coberturas ABC desde los metadatos del JSONL.
 
-El margen de pricing se calcula sobre venta: `(precio - costo) / precio`, no sobre costo. El piso es `nuevo_costo / (1 - margen_minimo)`, redondeado hacia arriba. El mínimo proviene de `ref_margen_minimo_linea`.
+El margen de pricing se calcula sobre venta: `(precio - costo) / precio`, no sobre costo. El piso es `nuevo_costo / (1 - margen_minimo)`, redondeado hacia arriba. Se aplica el mayor mínimo entre `ref_margen_minimo_linea` y OPE-POL-007 vigente; una diferencia se informa en las advertencias.
 
 Inventario aplica cobertura A=10, B=7 y C=5 días a su demanda diaria pronosticada para calcular seguridad. Esa fórmula de planificación difiere de la cobertura retrospectiva del kit, que usa salidas de los últimos 30 días.
 

@@ -9,6 +9,7 @@ import pandas as pd
 from contratos.pricing import (ConfianzaPricing, CurvaDemanda, EscenarioPrecio, ResultadoPricing,
     SolicitudPricing)
 from pricing.datos import DatosInsuficientes, contexto_futuro, precio_vigente
+from conocimiento.catalogo import PoliticaInvalida, margen_minimo as margen_documental
 
 # Amplitud de precios observada con la que la elasticidad del modelo pesa por completo.
 ANCHO_CONFIABLE_PCT = 30.0
@@ -37,8 +38,6 @@ def simular(datos, panel, modelo, solicitud: SolicitudPricing):
         raise DatosInsuficientes('El corte de datos no coincide con la solicitud')
     if date.fromisoformat(modelo.metadata['entrenado_hasta']) > corte:
         raise DatosInsuficientes('El modelo fue entrenado con datos posteriores al corte solicitado')
-    if corte < date(2026,1,1):
-        raise DatosInsuficientes('La política de margen disponible está vigente desde 2026-01-01')
     if sku not in modelo.metadata['soporte_por_sku']:
         raise DatosInsuficientes('SKU sin soporte en el modelo global entrenado')
     producto = datos.tablas['productos'].loc[lambda x: x.sku == sku]
@@ -51,6 +50,13 @@ def simular(datos, panel, modelo, solicitud: SolicitudPricing):
     margen_minimo = float(politicas.iloc[0].margen_minimo_pct)
     if not 0 <= margen_minimo < 100:
         raise DatosInsuficientes('Margen mínimo fuera del rango válido')
+    try:
+        minimo_documento = margen_documental(str(linea), corte)
+    except PoliticaInvalida as exc:
+        raise DatosInsuficientes(str(exc)) from exc
+    margen_referencia = margen_minimo
+    # Una referencia operativa más exigente se conserva; nunca rebaja el piso documental.
+    margen_minimo = max(margen_referencia, minimo_documento)
     historial = panel[panel.sku == sku]
     if historial.empty or historial.fecha.min() > pd.Timestamp(corte)-pd.Timedelta(days=27):
         raise DatosInsuficientes('Faltan 28 días completos para comparar ganancia histórica')
@@ -116,6 +122,9 @@ def simular(datos, panel, modelo, solicitud: SolicitudPricing):
                   'histórica con el nuevo costo.')
 
     advertencias = []
+    if margen_referencia != minimo_documento:
+        advertencias.append(f'El margen de referencia ({margen_referencia:g}%) difiere de OPE-POL-007 '
+                            f'({minimo_documento:g}%); se aplica el mayor: {margen_minimo:g}%.')
     margen_nuevo = 100*(1-nueva/actual)
     if margen_nuevo < margen_minimo:
         advertencias.append(f'Con el nuevo costo y el precio actual el margen queda en {margen_nuevo:.1f}%, '

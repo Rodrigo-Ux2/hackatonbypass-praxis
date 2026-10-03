@@ -21,7 +21,7 @@ def test_prompt_del_analista_delimita_evidencia_politica_y_rechazos():
                             decidido_en=datetime(2026, 9, 1, tzinfo=timezone.utc))
     prompt = roles.prompt_analista(almacen.alertas["A-0001"], ESCENARIO, _consultas(), [rechazo])
     assert '<consulta query_id="Q-0001"' in prompt and "</consulta>" in prompt
-    assert '<politica chunk_id="FIN-POL-004#4">' in prompt
+    assert '<politica chunk_id="FIN-POL-004-SEG-31-60">' in prompt
     assert "<rechazo>Ya existe un acuerdo de pago</rechazo>" in prompt
 
 

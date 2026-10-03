@@ -107,7 +107,7 @@ En los ejemplos de la tabla con precio admisible y elasticidad de referencia de 
 - No hay demanda perdida registrada: la demanda son unidades de pedidos no cancelados. Los días con quiebre se excluyen en vez de corregirse.
 - La bodega se infiere por ciudad; estado de pedido, segmento y atributos de catálogo son foto final del kit.
 - Se excluyen impuestos, costos fijos, logística, canibalización y respuesta de la competencia. El contexto comercial queda congelado al corte durante el horizonte.
-- La política de margen mínimo rige desde el 2026-01-01; antes de esa fecha la simulación se rechaza.
+- La política de margen mínimo se carga del [catálogo JSONL](../../../knowledge/README.md) vigente al corte. Se aplica el mayor mínimo entre OPE-POL-007 y `ref_margen_minimo_linea`, informando diferencias. La primera vigencia disponible es 2026-01-01; antes de esa fecha la simulación se rechaza.
 
 ## Para reproducir
 

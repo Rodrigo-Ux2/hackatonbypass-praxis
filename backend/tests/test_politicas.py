@@ -15,4 +15,4 @@ def test_texto_con_instrucciones_al_asistente_se_marca():
 def test_registro_tiene_mora_con_su_politica():
     escenario = ESCENARIOS[TipoAlerta.mora_creciente]
     assert escenario.politicas == FIN_POL_004
-    assert {e.chunk_id for e in escenario.politicas} >= {"FIN-POL-004#4", "FIN-POL-004#5"}
+    assert {e.chunk_id for e in escenario.politicas} >= {"FIN-POL-004-SEG-31-60", "FIN-POL-004-ALERTA-001"}

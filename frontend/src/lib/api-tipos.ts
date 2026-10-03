@@ -38,6 +38,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/politicas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Listar Politicas */
+        get: operations["listar_politicas_politicas_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/simulacion": {
         parameters: {
             query?: never;
@@ -716,6 +733,52 @@ export interface components {
             /** Huella */
             huella: string;
         };
+        /** FragmentoPolitica */
+        FragmentoPolitica: {
+            /** Id */
+            id: string;
+            /** Documento */
+            documento: string;
+            /**
+             * Codigo
+             * @enum {string}
+             */
+            codigo: "FIN-POL-004" | "COM-POL-002" | "OPE-POL-007";
+            /** Version */
+            version: number;
+            /**
+             * Vigente Desde
+             * Format: date
+             */
+            vigente_desde: string;
+            /** Aprobado Por */
+            aprobado_por: string;
+            /** Seccion */
+            seccion: string;
+            /**
+             * Tipo
+             * @enum {string}
+             */
+            tipo: "objetivo" | "regla" | "control" | "procedimiento" | "alerta" | "prohibicion" | "formula";
+            /** Contenido */
+            contenido: string;
+            /** Metadata */
+            metadata?: {
+                [key: string]: unknown;
+            };
+            /** Fuente */
+            fuente: string;
+            /** Pagina */
+            pagina: number;
+            /** Modulos */
+            readonly modulos: ("mora" | "descuentos" | "inventario" | "pricing" | "churn")[];
+            /** Fuente Ruta */
+            readonly fuente_ruta: string;
+            /** Huella */
+            readonly huella: string;
+            /** Texto Embedding */
+            readonly texto_embedding: string;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -1388,6 +1451,38 @@ export interface operations {
             };
         };
     };
+    listar_politicas_politicas_get: {
+        parameters: {
+            query: {
+                modulo: "mora" | "descuentos" | "inventario" | "pricing" | "churn";
+                corte: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FragmentoPolitica"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     estado_simulacion_simulacion_get: {
         parameters: {
             query?: never;
@@ -1448,7 +1543,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Unprocessable Content */
+            /** @description Unprocessable Entity */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -1557,7 +1652,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Unprocessable Content */
+            /** @description Unprocessable Entity */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -1649,7 +1744,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Unprocessable Content */
+            /** @description Unprocessable Entity */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -1707,7 +1802,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Unprocessable Content */
+            /** @description Unprocessable Entity */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -1769,7 +1864,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Unprocessable Content */
+            /** @description Unprocessable Entity */
             422: {
                 headers: {
                     [name: string]: unknown;

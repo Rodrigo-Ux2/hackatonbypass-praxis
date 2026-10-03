@@ -15,7 +15,7 @@ from agentes import ejecutor, roles
 from agentes.errores import FalloAgente
 from agentes.escenarios import ESCENARIOS, Escenario
 from agentes.modelos import MODELO_RAPIDO, MODELO_RAZONAR, ClienteClaude, Respuesta
-from agentes.politicas import tiene_instrucciones
+from agentes.politicas import tiene_instrucciones, vigentes
 from agentes.jev import ClienteJev, Evaluador, evaluar_propuesta
 from agentes.verificador import permitidos_globales, verificar_analisis, verificar_textos
 from contratos.alerta import Alerta, Confianza, EstadoAlerta
@@ -95,7 +95,7 @@ def crear_grafo(dep: Dependencias):
         from dataclasses import replace
         a = alerta_de(estado)
         e = ESCENARIOS[a.tipo]
-        return replace(e, politicas=tuple(p for p in e.politicas if p.vigente_desde <= a.fecha_simulada))
+        return replace(e, politicas=vigentes(e.politicas, a.fecha_simulada))
 
     def consultas_de(estado: EstadoGrafo) -> dict[str, ConsultaRegistrada]:
         return {q: ConsultaRegistrada.model_validate(c) for q, c in estado["consultas"].items()}

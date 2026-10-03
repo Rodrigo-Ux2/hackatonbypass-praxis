@@ -5,8 +5,7 @@ import pandas as pd
 
 from contratos.inventario import MesInventario, PlanInventario, PlanSkuBodega, ReajusteOrden
 from inventario.features import al_corte
-
-COBERTURA = {'A': 10, 'B': 7, 'C': 5}
+from conocimiento.catalogo import coberturas
 
 
 def reajustar(orden, cantidad, motivo):
@@ -27,6 +26,7 @@ def planificar(datos, pronostico, metadata, corte, *, dias_adicionales=None):
     Cantidad_recomendada_a_comprar es el incremento, NO el total de OC tras reajustes.
     """
     corte = pd.Timestamp(corte)
+    cobertura = coberturas(corte.date())
     dias_adicionales = dias_adicionales or {}
     if any(not isinstance(v, int) or not 0 <= v <= 365 for v in dias_adicionales.values()):
         raise ValueError('Días adicionales de seguridad inválidos')
@@ -60,7 +60,7 @@ def planificar(datos, pronostico, metadata, corte, *, dias_adicionales=None):
             dias = (fin - entrada).days + 1
             demanda = float(fila.demanda_pronosticada)
             demanda_unidades = math.ceil(demanda)
-            seguridad_dias = COBERTURA[clase] + dias_adicionales.get((sku, bodega), 0)
+            seguridad_dias = cobertura[clase] + dias_adicionales.get((sku, bodega), 0)
             seguridad = math.ceil(demanda / dias * seguridad_dias)
             pendiente = int(del_mes.cantidad_pendiente.sum())
             # Fórmula solicitada, conservada sin truncar para explicar excesos.
@@ -118,7 +118,7 @@ def planificar(datos, pronostico, metadata, corte, *, dias_adicionales=None):
         avisos.append('LightGBM no supera el baseline de 30 días en MAE: revisar validación antes de operar compras.')
     return PlanInventario(fecha_corte=corte.date(), objetivo_demanda=datos.objetivo,
         modelo_entrenado_hasta=metadata['entrenado_hasta'], meses_solicitados=int(pronostico.horizonte.max()),
-        politica_cobertura=COBERTURA, evaluacion_proveedores_aplicada=bool(dias_adicionales),
+        politica_cobertura=cobertura, evaluacion_proveedores_aplicada=bool(dias_adicionales),
         contexto_proveedores=contexto, validacion_modelo={k: v for k, v in validacion.items()
             if k in ('global', 'baseline_30d', 'por_horizonte', 'supera_baseline_mae')},
         advertencias=avisos, resultados=resultados)

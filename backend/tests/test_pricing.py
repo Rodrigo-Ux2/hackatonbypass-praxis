@@ -81,6 +81,20 @@ def test_viable_maximiza_ganancia_y_lee_margen_del_catalogo(datos):
     assert any('bajo el mínimo de la línea Hogar' in a for a in r.advertencias)
 
 
+def test_referencia_operativa_no_rebaja_margen_documental(datos):
+    datos.tablas['ref_margen_minimo_linea']['margen_minimo_pct'] = 10
+    resultado = simular(datos, panel_diario(datos), CurvaControlada(), solicitud())
+    assert resultado.margen_minimo_pct == 25
+    assert resultado.precio_minimo_margen == 80
+    assert any('se aplica el mayor: 25%' in a for a in resultado.advertencias)
+
+
+def test_pricing_consume_regla_documental(datos, monkeypatch):
+    monkeypatch.setattr('pricing.optimizador.margen_documental', lambda linea, corte: 40)
+    resultado = simular(datos, panel_diario(datos), CurvaControlada(), solicitud())
+    assert resultado.margen_minimo_pct == 40 and resultado.precio_minimo_margen == 100
+
+
 def test_inviable_por_caida_demanda_no_recomienda_el_menos_malo(datos):
     r = simular(datos,panel_diario(datos),CurvaControlada(elasticidad=5),solicitud())
     assert r.estado == 'INVIABLE' and r.precio_recomendado is None

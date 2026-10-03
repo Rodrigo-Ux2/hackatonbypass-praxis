@@ -10,7 +10,7 @@ web
 
 ## Stack
 
-Next.js 16, React 19, Tailwind 4 y Recharts. Backend Python con FastAPI, Pydantic y LangGraph; PostgreSQL con extensión pgvector disponible. Pricing usa CatBoost e inventario LightGBM. Las políticas son extractos estáticos; no hay RAG ni shadcn/ui implementados.
+Next.js 16, React 19, Tailwind 4 y Recharts. Backend Python con FastAPI, Pydantic y LangGraph; PostgreSQL con extensión pgvector disponible. Pricing usa CatBoost e inventario LightGBM. Las políticas se consumen desde un catálogo JSONL por módulo y vigencia; no hay búsqueda vectorial ni shadcn/ui implementados.
 
 ## Users
 

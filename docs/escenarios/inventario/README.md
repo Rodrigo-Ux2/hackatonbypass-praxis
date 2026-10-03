@@ -123,7 +123,7 @@ llegada y se excluyen del suministro; comprar sin resolverlas puede duplicar aba
 posteriores al horizonte se conservan, no se cancelan por falta de demanda fuera del plan.
 Se advierte de posible quiebre antes de la primera llegada usando demanda diaria uniforme.
 El balance es mensual, no un optimizador diario de entregas: no considera lotes mínimos, costes,
-caducidad, capacidad ni restricciones contractuales. Las recomendaciones requieren revisión humana. La cobertura ABC vive en constantes del planificador; no hay una validación separada de vigencia de política al ejecutar el plan.
+caducidad, capacidad ni restricciones contractuales. Las recomendaciones requieren revisión humana. La cobertura ABC se carga del [catálogo de políticas](../../../knowledge/README.md) al corte. Sin una regla vigente para A, B y C, el plan se rechaza; con los documentos actuales esto incluye cortes anteriores al 2026-01-01.
 
 ## Contratos y API
 

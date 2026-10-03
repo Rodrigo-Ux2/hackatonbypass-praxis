@@ -13,7 +13,7 @@ Revisión del 2026-10-03 sobre `main`, después de integrar inventario y pricing
 | Descuentos/precio fuera de lista | Tipos de contrato y ejemplos | Detector, evidencia y acciones registrados en el grafo |
 | Plataforma | Persistencia opcional, trabajos, SSE, bitácora y sandbox | Validación operativa con Postgres real en el entorno de integración y ejecución con proveedores reales |
 | Interfaz | Bandeja, detalle, dictamen, seguimiento, bitácora e inventario | Chat y Configuración |
-| Políticas | Extractos estáticos con vigencia y huella | Ingesta/búsqueda RAG, si se incorpora como alcance |
+| Políticas | Catálogo JSONL validado, consumo por módulo/fecha, API y exportación para embeddings | Generación de embeddings e indexación/búsqueda vectorial |
 | Evaluación | Tests controlados, replay churn y validaciones ML | Arnés multisemilla de detectores y métricas operativas de intervenciones |
 
 El reto pide al menos tres detectores y Chat. Tener cuatro carpetas de escenarios no acredita ese cumplimiento: solo churn está conectado al barrido automático. Las simulaciones ML aportan funcionalidades adicionales, pero no reemplazan esos detectores.

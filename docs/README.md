@@ -9,6 +9,7 @@ Revisión del **2026-10-03**, basada en el código de `main` tras el merge `b555
 | Instalar y arrancar | [README principal](../README.md) y [operación y validación](operacion-y-validacion.md) |
 | Entender componentes, flujos y persistencia | [Arquitectura actual](arquitectura-actual.md) |
 | Conocer fuentes, cortes temporales y políticas | [Datos y políticas](datos-y-politicas.md) |
+| Consumir y exportar políticas por módulo | [Catálogo JSONL](../knowledge/README.md) |
 | Integrar API, contratos y eventos | [Contratos y API](contratos-y-api.md) |
 | Ver cobertura del reto, límites y trabajo pendiente | [Estado y pendientes](estado-y-pendientes.md) |
 | Agregar un flujo de agentes o un servicio analítico | [Guía para agregar un escenario](guia-agregar-escenario.md) |

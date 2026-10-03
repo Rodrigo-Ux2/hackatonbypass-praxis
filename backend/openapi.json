@@ -111,6 +111,69 @@
         }
       }
     },
+    "/politicas": {
+      "get": {
+        "tags": [
+          "Políticas"
+        ],
+        "summary": "Listar Politicas",
+        "operationId": "listar_politicas_politicas_get",
+        "parameters": [
+          {
+            "name": "modulo",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "enum": [
+                "mora",
+                "descuentos",
+                "inventario",
+                "pricing",
+                "churn"
+              ],
+              "type": "string",
+              "title": "Modulo"
+            }
+          },
+          {
+            "name": "corte",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Corte"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FragmentoPolitica"
+                  },
+                  "title": "Response Listar Politicas Politicas Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/simulacion": {
       "get": {
         "summary": "Estado Simulacion",
@@ -175,7 +238,7 @@
             }
           },
           "422": {
-            "description": "Unprocessable Content",
+            "description": "Unprocessable Entity",
             "content": {
               "application/json": {
                 "schema": {
@@ -319,7 +382,7 @@
                 }
               }
             },
-            "description": "Unprocessable Content"
+            "description": "Unprocessable Entity"
           },
           "503": {
             "content": {
@@ -482,7 +545,7 @@
                 }
               }
             },
-            "description": "Unprocessable Content"
+            "description": "Unprocessable Entity"
           },
           "503": {
             "content": {
@@ -551,7 +614,7 @@
                 }
               }
             },
-            "description": "Unprocessable Content"
+            "description": "Unprocessable Entity"
           },
           "503": {
             "content": {
@@ -630,7 +693,7 @@
                 }
               }
             },
-            "description": "Unprocessable Content"
+            "description": "Unprocessable Entity"
           },
           "503": {
             "content": {
@@ -1915,6 +1978,132 @@
           "huella"
         ],
         "title": "EventoBitacora"
+      },
+      "FragmentoPolitica": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Id"
+          },
+          "documento": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Documento"
+          },
+          "codigo": {
+            "type": "string",
+            "enum": [
+              "FIN-POL-004",
+              "COM-POL-002",
+              "OPE-POL-007"
+            ],
+            "title": "Codigo"
+          },
+          "version": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Version"
+          },
+          "vigente_desde": {
+            "type": "string",
+            "format": "date",
+            "title": "Vigente Desde"
+          },
+          "aprobado_por": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Aprobado Por"
+          },
+          "seccion": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Seccion"
+          },
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "objetivo",
+              "regla",
+              "control",
+              "procedimiento",
+              "alerta",
+              "prohibicion",
+              "formula"
+            ],
+            "title": "Tipo"
+          },
+          "contenido": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Contenido"
+          },
+          "metadata": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Metadata"
+          },
+          "fuente": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Fuente"
+          },
+          "pagina": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Pagina"
+          },
+          "modulos": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "mora",
+                "descuentos",
+                "inventario",
+                "pricing",
+                "churn"
+              ]
+            },
+            "type": "array",
+            "title": "Modulos",
+            "readOnly": true
+          },
+          "fuente_ruta": {
+            "type": "string",
+            "title": "Fuente Ruta",
+            "readOnly": true
+          },
+          "huella": {
+            "type": "string",
+            "title": "Huella",
+            "readOnly": true
+          },
+          "texto_embedding": {
+            "type": "string",
+            "title": "Texto Embedding",
+            "readOnly": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "documento",
+          "codigo",
+          "version",
+          "vigente_desde",
+          "aprobado_por",
+          "seccion",
+          "tipo",
+          "contenido",
+          "fuente",
+          "pagina",
+          "modulos",
+          "fuente_ruta",
+          "huella",
+          "texto_embedding"
+        ],
+        "title": "FragmentoPolitica"
       },
       "HTTPValidationError": {
         "properties": {

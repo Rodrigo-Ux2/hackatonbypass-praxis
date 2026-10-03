@@ -41,9 +41,11 @@ services:
       PRICING_MODEL_DIR: /app/artifacts/pricing
       INVENTARIO_KIT_DIR: /kit
       INVENTARIO_MODELO_DIR: /app/artifacts/inventario
+      POLITICAS_DIR: /knowledge/Vectorizable
     volumes:
       - ${KIT_DIR:-./data/Kit_Equipos}:/kit:ro
       - ./backend/artifacts:/app/artifacts:ro
+      - ./knowledge:/knowledge:ro
     ports:
       - "8000:8000"
     depends_on:

@@ -8,6 +8,7 @@ Kit_Equipos-*.zip
 .env
 .tools/
 backend/artifacts/
+
 data/
 .impeccable/review/
 .impeccable/questions/

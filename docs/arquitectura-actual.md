@@ -32,7 +32,7 @@ Pricing e inventario se ejecutan a petición. No generan alertas del Vigía, no 
 | Vigía | `backend/vigia/clientes.py` | Solo churn; episodios, deduplicación, separación Bandeja/Digest y cierre por recompra cuando corresponde |
 | Investigación | `backend/agentes/consultas.py`, `investigacion.py` | Mora con SQL fijo; churn con catálogo acotado de consultas y rondas de investigación |
 | Agentes | `backend/agentes/grafo.py`, `roles.py`, `escenarios.py` | Solo `cliente_en_fuga` y `mora_creciente` están registrados |
-| Políticas y cifras | `politicas.py`, `acciones.py`, `retencion.py`, `verificador.py` | Extractos estáticos versionados, alternativas calculadas en Python, revisión de cifras del texto |
+| Políticas y cifras | `backend/conocimiento/`, `agentes/politicas.py`, `acciones.py`, `retencion.py`, `verificador.py` | Catálogo JSONL por módulo y vigencia, reglas de cobertura/margen, alternativas calculadas en Python, revisión de cifras del texto |
 | Modelos de lenguaje | `modelos.py`, `jev.py` | Cliente Claude y adaptador TypeSafe JEV; respuesta estructurada, reintentos y registro de uso |
 | Pricing | `backend/pricing/` | CatBoost global Poisson, validación temporal, curva y optimización con margen mínimo |
 | Inventario | `backend/inventario/` | LightGBM global, validación temporal con exclusión de etiquetas futuras, planificación mensual |
@@ -41,7 +41,7 @@ Pricing e inventario se ejecutan a petición. No generan alertas del Vigía, no 
 | Interfaz | `frontend/src/app`, `frontend/src/componentes` | Bandeja, detalle, dictamen, seguimiento, bitácora e inventario |
 | Infraestructura | `docker-compose.yml`, `infra/db/` | Postgres 17 con extensión vector, roles separados, vistas y migraciones |
 
-El frontend usa Next.js 16, React 19, Tailwind 4 y Recharts; no tiene shadcn/ui como dependencia. El backend incluye CatBoost y LightGBM. Las versiones resueltas se consultan en los lockfiles. La extensión pgvector está instalada, pero no existe un flujo de ingesta/búsqueda RAG de políticas ni integración de Langfuse.
+El frontend usa Next.js 16, React 19, Tailwind 4 y Recharts; no tiene shadcn/ui como dependencia. El backend incluye CatBoost y LightGBM. Las versiones resueltas se consultan en los lockfiles. Las [políticas JSONL](../knowledge/README.md) se validan y consultan por módulo/fecha mediante Python y `/politicas`; el CLI exporta texto preparado para embeddings. La extensión pgvector está instalada, pero no hay generación de embeddings, búsqueda vectorial ni integración de Langfuse.
 
 ## Reloj y modos de datos
 
