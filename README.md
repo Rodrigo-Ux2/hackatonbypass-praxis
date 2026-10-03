@@ -15,9 +15,10 @@ Sistema de agentes que vigila los datos de una distribuidora, detecta problemas 
 | `backend/plataforma/datos_ejemplo.json` | 7 alertas y 1 Decision Package con cifras reales del kit al 2026-09-30, generadas por `backend/herramientas/generar_datos_ejemplo.py` |
 | `backend/openapi.json` | Esquema exportado del que el frontend genera sus tipos |
 | `frontend/` | Next.js 16: Bandeja, Detalle con anexos y Dictamen (aprobar/rechazar con sello), Bitácora |
+| `backend/agentes/` | Orquestador LangGraph para mora creciente: evidencia con consultas con nombre, Analista y Estratega con Claude, verificador de cifras, decisor de respaldo, pausa para aprobación y Ejecutor sandbox |
 | `infra/db/` | Carga automática del kit en Postgres + pgvector y rol `centinela_ro` de solo lectura sobre las vistas `v_*` |
 
-Todavía no existen (cada responsable los crea en su rama): Vigía, Orquestador y agentes, Chat, Configuración, reloj sobre la base de datos.
+Todavía no existen (cada responsable los crea en su rama): Vigía, agentes para los demás escenarios (guía en `docs/guia-agregar-escenario.md`), Chat, Configuración, reloj sobre la base de datos.
 
 ## Puesta en marcha
 
@@ -30,7 +31,7 @@ Requisitos: Docker, `uv` (Python 3.12+) y `pnpm` (Node 22).
 Para desarrollar con recarga en caliente, levante solo la base y corra cada parte local:
 
 - Base de datos: `docker compose up -d db`
-- API: `cd backend && uv sync && uv run uvicorn plataforma.app:app --reload --port 8000`
+- API: `cd backend && uv sync && uv run --env-file ../.env uvicorn plataforma.app:app --reload --port 8000` (sin `ANTHROPIC_API_KEY` y `DATABASE_URL` funciona todo menos el análisis de los agentes, que responde 503)
 - Frontend: `cd frontend && pnpm install && pnpm dev`
 
 La base se carga una sola vez, cuando el volumen está vacío. Para recargarla desde cero: `docker compose down -v` (borra los datos locales de Postgres).
@@ -65,3 +66,5 @@ Commits en inglés. Secretos solo en `.env`.
 
 - `centinela.fecha_corte()` del kit se ajusta en `infra/db/01_cargar_kit.sh` para que el rol de solo lectura pueda usar las vistas. Las vistas que se creen después necesitan su propio `GRANT SELECT ... TO centinela_ro`.
 - Las trampas conocidas del kit (fuga de datos futuros con el reloj, estados que son foto del último día) están en la sección 5 del plan.
+- Si la base ya existía antes de las vistas para agentes, aplíquelas una vez: `docker compose exec -T db psql -U centinela -d centinela < infra/db/02_vistas_agentes.sql`.
+- Recorrido real de los agentes (gasta tokens): `cd backend && uv run --env-file ../.env python herramientas/probar_analisis.py A-0001`.

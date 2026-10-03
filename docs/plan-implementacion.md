@@ -203,6 +203,7 @@ Lo produce el Vigía (equipo de Datos). Lo consumen el Orquestador, la API y el 
 | `aprobada` | `propuesta` | Guardrails si la acción no está permitida |
 | `ejecutada` | `resuelta` o `sin_resolver` | Verificación de resultado al avanzar el reloj |
 | cualquiera | `error` | Fallo técnico; se puede reintentar |
+| `error` | `en_analisis` | Orquestador al reintentar el análisis |
 
 Una transición no listada se rechaza.
 
@@ -275,6 +276,7 @@ FastAPI, JSON, rutas tal como las define el reto más las mínimas que necesitan
 | POST `/simulacion/reiniciar` | Día inicial opcional | Día simulado | Solo para la demo: limpia alertas, sandbox y memoria |
 | GET `/alertas` | Filtros: `estado`, `bandeja`, `tipo`, `severidad`; orden por defecto: impacto descendente | Lista de alertas resumidas y total en riesgo | Bandeja de decisiones y Digest |
 | GET `/alertas/{id}` | — | Alerta completa, Decision Package si existe, consultas registradas referenciadas | Detalle y "cómo llegué aquí" |
+| POST `/alertas/{id}/analizar` | — | Alerta en `en_analisis` (202) | Dispara el orquestador en segundo plano. 409 `tipo_no_soportado` o `transicion_invalida`; 503 `sin_credenciales` sin clave de Claude o sin base de datos |
 | POST `/alertas/{id}/decision` | Registro de decisión humana | Alerta con nuevo estado | Reanuda el grafo. Responde 409 si la alerta no está en `propuesta` |
 | POST `/chat` | `mensaje`, `alert_id` opcional, `conversacion_id` opcional | Flujo SSE | Ver eventos de chat |
 | GET `/bitacora` | Filtros: `alert_id`, rango de fechas, tipo de evento | Lista de eventos con su huella encadenada | Incluye verificación de integridad de la cadena |
