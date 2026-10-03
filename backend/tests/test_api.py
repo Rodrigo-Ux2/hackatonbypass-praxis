@@ -209,6 +209,12 @@ def test_vista_faltante_en_la_fuente_responde_503_con_la_migracion_y_no_avanza(m
     assert cliente.get("/simulacion").json()["fecha_simulada"] == "2026-07-12"
 
 
+def test_control_de_cartera_sin_base_responde_503(monkeypatch):
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    r = cliente.get("/cartera/control")
+    assert r.status_code == 503 and r.json()["codigo"] == "sin_base"
+
+
 def _monitor_falso(llamadas, resultados):
     """Verificación guionada por horizonte; cita una consulta registrada propia."""
     def verificar(alerta, ejecucion, horizonte):

@@ -24,11 +24,14 @@ from contratos.alerta import (
     Alerta, Bandeja, CambioEstado, Confianza, Detector, Entidad, EstadoAlerta, Impacto, Metrica, NivelConfianza,
     PoliticaRef, Severidad, TipoAlerta, TipoEntidad, TipoImpacto,
 )
+from contratos.cartera import ClienteCartera, ControlCartera, TramoCartera
 from contratos.consulta import ConsultaRegistrada
 from vigia.deteccion import Deteccion, Fusion
-from vigia.mora import numero, pesos
+from vigia.mora import DETECCION_MORA, UMBRALES as UMBRALES_MORA, _parametros, numero, pesos
 
 DETECTOR = Detector(detector_id="cartera_politica", detector_version="1.0")
+TIPOS_CARTERA = (TipoAlerta.mora_creciente, TipoAlerta.cartera_vencida, TipoAlerta.sobrecupo,
+                 TipoAlerta.concentracion_cartera)
 TRAMOS_DIGEST = {"16_30": Severidad.baja, "31_60": Severidad.media, "mas_60": Severidad.alta}
 NOMBRE_TRAMO = {"16_30": "16 a 30 días", "31_60": "31 a 60 días", "mas_60": "más de 60 días"}
 
@@ -182,3 +185,61 @@ def detectar_cartera(conexion: psycopg.Connection, corte: date, umbrales: Umbral
                               metricas=[_concentracion(fila, consulta)], severidad=Severidad.critica,
                               politica_refs=[PoliticaRef(codigo="FIN-POL-004", seccion="5")])))
     return detecciones
+
+
+TRAMOS_CARTERA = """
+WITH pagado AS (
+  SELECT factura_id, sum(valor) AS pagado FROM centinela.v_pagos WHERE fecha_pago <= %(corte)s GROUP BY 1),
+abiertas AS (
+  SELECT f.cliente_id, %(corte)s::date - f.fecha_vencimiento AS dias, f.valor_total - coalesce(p.pagado, 0) AS saldo
+  FROM centinela.v_facturas f LEFT JOIN pagado p USING (factura_id)
+  WHERE f.fecha_factura <= %(corte)s AND f.valor_total > coalesce(p.pagado, 0))
+SELECT CASE WHEN dias <= 0 THEN 'al_dia' WHEN dias <= 15 THEN '1_15' WHEN dias <= 30 THEN '16_30'
+            WHEN dias <= 60 THEN '31_60' ELSE 'mas_60' END AS tramo,
+       round(sum(saldo))::bigint AS saldo_cop, count(*) AS facturas, count(DISTINCT cliente_id) AS clientes
+FROM abiertas GROUP BY 1
+"""
+ORDEN_TRAMOS = ("al_dia", "1_15", "16_30", "31_60", "mas_60")
+
+
+def _filas(conexion: psycopg.Connection, consulta: str, parametros: dict[str, Any]) -> list[dict[str, Any]]:
+    cursor = conexion.execute(consulta, parametros)
+    columnas = [d.name for d in cursor.description]
+    return [dict(zip(columnas, fila)) for fila in cursor.fetchall()]
+
+
+def _decimal(valor: Any) -> float | None:
+    return None if valor is None else float(valor)
+
+
+def control_cartera(conexion: psycopg.Connection, corte: date, alertas: dict[str, list[str]],
+                    umbrales: UmbralesCartera = UMBRALES) -> ControlCartera:
+    """Foto de la cartera al corte con los mismos umbrales del Vigía; `alertas` son los expedientes por cliente."""
+    estado = _filas(conexion, ESTADO_CARTERA, {"corte": corte, "cliente_id": None})
+    tendencia = {f["cliente_id"]: f for f in _filas(conexion, DETECCION_MORA, _parametros(corte, None, UMBRALES_MORA))}
+    tramos = {f["tramo"]: f for f in _filas(conexion, TRAMOS_CARTERA, {"corte": corte})}
+    clientes = []
+    for f in estado:
+        t = tendencia.get(f["cliente_id"], {})
+        cliente = ClienteCartera(
+            cliente_id=f["cliente_id"], segmento=f["segmento"], saldo_abierto_cop=f["saldo_abierto_cop"],
+            saldo_vencido_cop=f["saldo_vencido_cop"], max_dias_vencido=f["max_dias_vencido"],
+            tramo=tramo_mora(f["max_dias_vencido"]) or "al_dia", cupo_cop=f["cupo_cop"],
+            sobre_cupo=f["saldo_abierto_cop"] > f["cupo_cop"], pct_vencido_total=_decimal(f["pct_vencido_total"]),
+            mediana_dias_pago_historica=_decimal(t.get("mediana_dias_pago_historica")),
+            mediana_dias_pago_reciente=_decimal(t.get("mediana_dias_pago_reciente")),
+            tendencia=bool(t.get("supera_umbral")), alert_ids=alertas.get(f["cliente_id"], []))
+        dispara = ((cliente.max_dias_vencido or 0) > umbrales.dias_vencido_alerta or cliente.sobre_cupo or cliente.tendencia
+                   or (cliente.pct_vencido_total or 0) > umbrales.pct_concentracion or cliente.alert_ids)
+        if dispara:
+            clientes.append(cliente)
+    return ControlCartera(
+        fecha_corte=corte, vencido_total_cop=sum(f["saldo_vencido_cop"] for f in estado),
+        clientes_mas_15=sum((c.max_dias_vencido or 0) > umbrales.dias_vencido_alerta for c in clientes),
+        clientes_sobre_cupo=sum(c.sobre_cupo for c in clientes),
+        clientes_concentracion=sum((c.pct_vencido_total or 0) > umbrales.pct_concentracion for c in clientes),
+        clientes_tendencia=sum(c.tendencia for c in clientes),
+        tramos=[TramoCartera(tramo=n, saldo_cop=tramos[n]["saldo_cop"], facturas=tramos[n]["facturas"],
+                             clientes=tramos[n]["clientes"]) if n in tramos
+                else TramoCartera(tramo=n, saldo_cop=0, facturas=0, clientes=0) for n in ORDEN_TRAMOS],
+        clientes=sorted(clientes, key=lambda c: -c.saldo_vencido_cop))

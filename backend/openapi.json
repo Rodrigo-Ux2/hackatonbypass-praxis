@@ -548,6 +548,65 @@
         }
       }
     },
+    "/cartera/control": {
+      "get": {
+        "summary": "Control Cartera",
+        "description": "Antigüedad, cupo, concentración y tendencia de pago al día simulado, con los expedientes de cada cliente.",
+        "operationId": "control_cartera_cartera_control_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ControlCartera"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/inventario/riesgo": {
       "get": {
         "summary": "Riesgo Abastecimiento",
@@ -2094,6 +2153,117 @@
         ],
         "title": "CierreEpisodio"
       },
+      "ClienteCartera": {
+        "properties": {
+          "cliente_id": {
+            "type": "string",
+            "title": "Cliente Id"
+          },
+          "segmento": {
+            "type": "string",
+            "title": "Segmento"
+          },
+          "saldo_abierto_cop": {
+            "type": "integer",
+            "title": "Saldo Abierto Cop"
+          },
+          "saldo_vencido_cop": {
+            "type": "integer",
+            "title": "Saldo Vencido Cop"
+          },
+          "max_dias_vencido": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Dias Vencido",
+            "description": "Días de la factura abierta más atrasada; negativo si ninguna vence"
+          },
+          "tramo": {
+            "type": "string",
+            "enum": [
+              "al_dia",
+              "1_15",
+              "16_30",
+              "31_60",
+              "mas_60"
+            ],
+            "title": "Tramo"
+          },
+          "cupo_cop": {
+            "type": "integer",
+            "title": "Cupo Cop"
+          },
+          "sobre_cupo": {
+            "type": "boolean",
+            "title": "Sobre Cupo"
+          },
+          "pct_vencido_total": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pct Vencido Total"
+          },
+          "mediana_dias_pago_historica": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mediana Dias Pago Historica"
+          },
+          "mediana_dias_pago_reciente": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mediana Dias Pago Reciente"
+          },
+          "tendencia": {
+            "type": "boolean",
+            "title": "Tendencia",
+            "description": "La mediana reciente supera 1,5 veces la histórica (FIN-POL-004 sección 5)",
+            "default": false
+          },
+          "alert_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Alert Ids",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "cliente_id",
+          "segmento",
+          "saldo_abierto_cop",
+          "saldo_vencido_cop",
+          "max_dias_vencido",
+          "tramo",
+          "cupo_cop",
+          "sobre_cupo",
+          "pct_vencido_total"
+        ],
+        "title": "ClienteCartera"
+      },
       "CoincidenciaPolitica": {
         "properties": {
           "fragmento": {
@@ -2406,6 +2576,64 @@
           "filas"
         ],
         "title": "ControlAbastecimiento"
+      },
+      "ControlCartera": {
+        "properties": {
+          "fecha_corte": {
+            "type": "string",
+            "format": "date",
+            "title": "Fecha Corte"
+          },
+          "vencido_total_cop": {
+            "type": "integer",
+            "title": "Vencido Total Cop"
+          },
+          "clientes_mas_15": {
+            "type": "integer",
+            "title": "Clientes Mas 15",
+            "description": "Clientes con una factura de más de 15 días vencida"
+          },
+          "clientes_sobre_cupo": {
+            "type": "integer",
+            "title": "Clientes Sobre Cupo"
+          },
+          "clientes_concentracion": {
+            "type": "integer",
+            "title": "Clientes Concentracion",
+            "description": "Clientes con más del 10% del vencido total"
+          },
+          "clientes_tendencia": {
+            "type": "integer",
+            "title": "Clientes Tendencia"
+          },
+          "tramos": {
+            "items": {
+              "$ref": "#/components/schemas/TramoCartera"
+            },
+            "type": "array",
+            "title": "Tramos"
+          },
+          "clientes": {
+            "items": {
+              "$ref": "#/components/schemas/ClienteCartera"
+            },
+            "type": "array",
+            "title": "Clientes",
+            "description": "Clientes con al menos un disparador de FIN-POL-004 o una alerta de cartera, de mayor a menor vencido"
+          }
+        },
+        "type": "object",
+        "required": [
+          "fecha_corte",
+          "vencido_total_cop",
+          "clientes_mas_15",
+          "clientes_sobre_cupo",
+          "clientes_concentracion",
+          "clientes_tendencia",
+          "tramos",
+          "clientes"
+        ],
+        "title": "ControlCartera"
       },
       "ControlMargen": {
         "properties": {
@@ -5994,6 +6222,42 @@
           "capital_inmovilizado"
         ],
         "title": "TipoImpacto"
+      },
+      "TramoCartera": {
+        "properties": {
+          "tramo": {
+            "type": "string",
+            "enum": [
+              "al_dia",
+              "1_15",
+              "16_30",
+              "31_60",
+              "mas_60"
+            ],
+            "title": "Tramo"
+          },
+          "saldo_cop": {
+            "type": "integer",
+            "title": "Saldo Cop",
+            "description": "Saldo abierto de las facturas en el tramo; al_dia aún no vence"
+          },
+          "facturas": {
+            "type": "integer",
+            "title": "Facturas"
+          },
+          "clientes": {
+            "type": "integer",
+            "title": "Clientes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tramo",
+          "saldo_cop",
+          "facturas",
+          "clientes"
+        ],
+        "title": "TramoCartera"
       },
       "Trazas": {
         "properties": {

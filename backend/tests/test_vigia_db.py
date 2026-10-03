@@ -117,3 +117,16 @@ def test_mas_de_60_dias_material_escala_a_la_bandeja():
     assert escalada.bandeja == "bandeja" and escalada.severidad == "alta" and escalada.impacto.monto_cop == 22_920_580
     pequenas = [a for c, a in alertas.items() if c.endswith(":tramo:mas_60")]
     assert pequenas and all(a.bandeja == "digest" and a.impacto.monto_cop < 5_000_000 for a in pequenas)
+
+
+def test_control_de_cartera_cuadra_con_el_vigia_y_enlaza_expedientes():
+    from vigia.cartera import control_cartera
+    with conectar(URL) as conexion:
+        control = control_cartera(conexion, date(2026, 9, 30), {"C0496": ["A-0001"]})
+    vencidos = sum(t.saldo_cop for t in control.tramos if t.tramo != "al_dia")
+    assert control.vencido_total_cop == vencidos
+    c0496 = next(c for c in control.clientes if c.cliente_id == "C0496")
+    assert c0496.tendencia and c0496.alert_ids == ["A-0001"] and c0496.tramo == "31_60"
+    assert (c0496.saldo_vencido_cop, c0496.pct_vencido_total) == (48_647_744, 14.1)
+    assert control.clientes_tendencia == 1 and control.clientes_concentracion == 1  # igual que el Vigía al cierre
+    assert [c.saldo_vencido_cop for c in control.clientes] == sorted((c.saldo_vencido_cop for c in control.clientes), reverse=True)

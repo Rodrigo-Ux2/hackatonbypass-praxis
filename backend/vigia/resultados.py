@@ -23,7 +23,7 @@ from contratos.api import ResultadoSeguimiento, VerificacionResultado
 from contratos.consulta import ConsultaRegistrada
 from datos.churn import senales
 from datos.clientes import decimal, evidencia, fecha
-from vigia.cartera import ESTADO_CARTERA, UMBRALES as UMBRALES_CARTERA
+from vigia.cartera import ESTADO_CARTERA, TIPOS_CARTERA, UMBRALES as UMBRALES_CARTERA
 from vigia.mora import consulta_deteccion, numero, pesos
 
 HORIZONTES = (7, 30, 60)
@@ -168,6 +168,5 @@ VERIFICADORES_SNAPSHOT: dict[TipoAlerta, Callable[[Any, Alerta, date, int], Revi
 }
 
 VERIFICADORES: dict[TipoAlerta, Callable[[psycopg.Connection, Alerta, date, int], Revision]] = {
-    tipo: revisar_cartera for tipo in (TipoAlerta.mora_creciente, TipoAlerta.cartera_vencida, TipoAlerta.sobrecupo,
-                                       TipoAlerta.concentracion_cartera)
+    tipo: revisar_cartera for tipo in TIPOS_CARTERA
 }

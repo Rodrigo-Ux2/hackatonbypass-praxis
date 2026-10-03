@@ -42,6 +42,7 @@ Fechas de negocio en ISO; horas de eventos con zona horaria. Moneda COP. Los con
 | POST | `/alertas/{alert_id}/cierre` | Cierre explícito con motivo y evidencia actual |
 | GET | `/descuentos/control` | `semana_fin` opcional; PASA/NO PASA por vendedor en una semana cerrada al reloj, con enlace al expediente |
 | GET | `/inventario/riesgo` | Control de abastecimiento al día simulado: cobertura, órdenes vencidas, quiebre proyectado y enlace al expediente; 503 sin kit de inventario |
+| GET | `/cartera/control` | Control de cartera al día simulado: antigüedad por tramo, cupo, concentración, tendencia de pago y expedientes de cada cliente; 503 `sin_base` sin `DATABASE_URL` |
 | GET | `/margen/control` | Control de margen al día simulado con enlace a los expedientes; 422 antes de la vigencia de OPE-POL-007, 503 sin fuente |
 | POST | `/pricing/simular` | Costo nuevo, SKU y corte igual al reloj; registra evidencia y bitácora |
 | GET | `/politicas` | `modulo` y `corte` obligatorios; fragmentos vigentes con metadatos, huella y texto para embeddings |

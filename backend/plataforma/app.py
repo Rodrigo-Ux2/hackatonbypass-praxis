@@ -23,6 +23,7 @@ from contratos.alerta import Alerta, Bandeja, EstadoAlerta, Severidad, TipoAlert
 from contratos.descuentos import ControlSemanal
 from contratos.margen import ControlMargen
 from contratos.inventario import ControlAbastecimiento
+from contratos.cartera import ControlCartera
 from contratos.api import Bitacora, DetalleAlerta, Error, EstadoSimulacion, ListaAlertas, ResultadoAvance
 from contratos.paquete import DecisionHumana
 from contratos.oferta import SolicitudOferta
@@ -220,6 +221,23 @@ def control_margen() -> ControlMargen:
     precios = [{**p, 'alert_id': existente(episodio_precio(p['sku'], p['precio_unitario_cop']))}
                for p in control['precios_fuera_lista']]
     return ControlMargen(**{**control, 'lineas': lineas, 'revisiones': revisiones, 'precios_fuera_lista': precios})
+
+
+@app.get('/cartera/control', response_model=ControlCartera, responses=RESPUESTAS_ERROR)
+@atomico
+def control_cartera() -> ControlCartera:
+    """Antigüedad, cupo, concentración y tendencia de pago al día simulado, con los expedientes de cada cliente."""
+    from agentes.consultas import conectar
+    from vigia.cartera import TIPOS_CARTERA, control_cartera as calcular
+    url = os.environ.get('DATABASE_URL')
+    if not url:
+        raise HTTPException(503, ('sin_base', 'El control de cartera usa el Vigía SQL: configure DATABASE_URL'))
+    alertas: dict[str, list[str]] = {}
+    for a in sorted(almacen.alertas.values(), key=lambda a: a.alert_id):
+        if a.tipo in TIPOS_CARTERA:
+            alertas.setdefault(a.entidad.entidad_id, []).append(a.alert_id)
+    with conectar(url) as conexion:
+        return calcular(conexion, almacen.fecha_simulada, alertas)
 
 
 @app.get('/inventario/riesgo', response_model=ControlAbastecimiento, responses=RESPUESTAS_ERROR)
