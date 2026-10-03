@@ -2,9 +2,329 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Centinela API",
-    "version": "0.1.0"
+    "version": "0.2.0"
   },
   "paths": {
+    "/inventario/modelo": {
+      "get": {
+        "tags": [
+          "Inventario"
+        ],
+        "summary": "Estado Modelo",
+        "operationId": "estado_modelo_inventario_modelo_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/inventario/plan": {
+      "get": {
+        "tags": [
+          "Inventario"
+        ],
+        "summary": "Obtener Plan",
+        "operationId": "obtener_plan_inventario_plan_get",
+        "parameters": [
+          {
+            "name": "corte",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Corte"
+            }
+          },
+          {
+            "name": "meses",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 6,
+              "minimum": 1,
+              "default": 3,
+              "title": "Meses"
+            }
+          },
+          {
+            "name": "sku",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sku"
+            }
+          },
+          {
+            "name": "bodega_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Bodega Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanInventario"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/politicas": {
+      "get": {
+        "tags": [
+          "Políticas"
+        ],
+        "summary": "Listar Politicas",
+        "operationId": "listar_politicas_politicas_get",
+        "parameters": [
+          {
+            "name": "modulo",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "enum": [
+                "mora",
+                "descuentos",
+                "inventario",
+                "pricing",
+                "churn"
+              ],
+              "type": "string",
+              "title": "Modulo"
+            }
+          },
+          {
+            "name": "corte",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Corte"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FragmentoPolitica"
+                  },
+                  "title": "Response Listar Politicas Politicas Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/politicas/buscar": {
+      "get": {
+        "tags": [
+          "Políticas"
+        ],
+        "summary": "Buscar Politicas",
+        "operationId": "buscar_politicas_politicas_buscar_get",
+        "parameters": [
+          {
+            "name": "modulo",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "enum": [
+                "mora",
+                "descuentos",
+                "inventario",
+                "pricing",
+                "churn"
+              ],
+              "type": "string",
+              "title": "Modulo"
+            }
+          },
+          {
+            "name": "corte",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Corte"
+            }
+          },
+          {
+            "name": "consulta",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000,
+              "title": "Consulta"
+            }
+          },
+          {
+            "name": "limite",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 20,
+              "minimum": 1,
+              "default": 8,
+              "title": "Limite"
+            }
+          },
+          {
+            "name": "similitud_minima",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "maximum": 1,
+              "minimum": 0,
+              "default": 0,
+              "title": "Similitud Minima"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultadoBusqueda"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/config": {
+      "get": {
+        "summary": "Configuracion",
+        "operationId": "configuracion_config_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfiguracionDemo"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/chat": {
+      "post": {
+        "summary": "Chat",
+        "operationId": "chat_chat_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SolicitudChat"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "SSE: estado, respuesta (payload RespuestaChat), error y fin.",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespuestaChat",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/simulacion": {
       "get": {
         "summary": "Estado Simulacion",
@@ -23,10 +343,156 @@
         }
       }
     },
+    "/pricing/simular": {
+      "post": {
+        "summary": "Simular Pricing",
+        "operationId": "simular_pricing_pricing_simular_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SolicitudPricing"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultadoPricing"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/descuentos/control": {
+      "get": {
+        "summary": "Control Descuentos",
+        "description": "Pasa o no pasa de cada vendedor en una semana cerrada al día simulado (por defecto, la última).",
+        "operationId": "control_descuentos_descuentos_control_get",
+        "parameters": [
+          {
+            "name": "semana_fin",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Semana Fin"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ControlSemanal"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
+      }
+    },
     "/simulacion/avanzar": {
       "post": {
         "summary": "Avanzar",
-        "description": "Detecta, verifica el resultado de las alertas ejecutadas y analiza solas las alertas nuevas de Bandeja.\nSin DATABASE_URL el reloj avanza sin detectar ni verificar.",
+        "description": "Detecta, verifica el resultado de las alertas ejecutadas y analiza solas las alertas nuevas de Bandeja.\nEl Vigía SQL de cartera detecta una vez, en el día final; los barridos de snapshot corren por cada día.\nSin DATABASE_URL el Vigía de cartera no detecta ni verifica.",
         "operationId": "avanzar_simulacion_avanzar_post",
         "parameters": [
           {
@@ -92,6 +558,24 @@
               }
             },
             "description": "Service Unavailable"
+          }
+        }
+      }
+    },
+    "/simulacion/evaluar": {
+      "post": {
+        "summary": "Evaluar Corte",
+        "operationId": "evaluar_corte_simulacion_evaluar_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultadoAvance"
+                }
+              }
+            }
           }
         }
       }
@@ -562,10 +1046,300 @@
           }
         }
       }
+    },
+    "/alertas/{alert_id}/seguimientos": {
+      "post": {
+        "summary": "Registrar Seguimiento",
+        "operationId": "registrar_seguimiento_alertas__alert_id__seguimientos_post",
+        "parameters": [
+          {
+            "name": "alert_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Alert Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SeguimientoEntrada"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Seguimiento"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "summary": "Obtener Seguimiento",
+        "operationId": "obtener_seguimiento_alertas__alert_id__seguimientos_get",
+        "parameters": [
+          {
+            "name": "alert_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Alert Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Seguimientos"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/alertas/{alert_id}/cierre": {
+      "post": {
+        "summary": "Cerrar Episodio",
+        "operationId": "cerrar_episodio_alertas__alert_id__cierre_post",
+        "parameters": [
+          {
+            "name": "alert_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Alert Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CierreEpisodio"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Alerta"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/alertas/{alert_id}/tareas/{paso_id}": {
+      "post": {
+        "summary": "Actualizar Tarea",
+        "operationId": "actualizar_tarea_alertas__alert_id__tareas__paso_id__post",
+        "parameters": [
+          {
+            "name": "alert_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Alert Id"
+            }
+          },
+          {
+            "name": "paso_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Paso Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActualizacionTarea"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArtefactoSandbox"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/alertas/{alert_id}/oferta": {
+      "post": {
+        "summary": "Preparar Oferta",
+        "operationId": "preparar_oferta_alertas__alert_id__oferta_post",
+        "parameters": [
+          {
+            "name": "alert_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Alert Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SolicitudOferta"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DetalleAlerta"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "ActualizacionTarea": {
+        "properties": {
+          "estado": {
+            "type": "string",
+            "enum": [
+              "realizada",
+              "fallida"
+            ],
+            "title": "Estado"
+          },
+          "fecha": {
+            "type": "string",
+            "format": "date",
+            "title": "Fecha"
+          },
+          "nota": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 10,
+            "title": "Nota"
+          },
+          "usuario": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Usuario"
+          },
+          "rol": {
+            "type": "string",
+            "enum": [
+              "gerencia",
+              "comercial",
+              "cartera",
+              "compras"
+            ],
+            "title": "Rol"
+          }
+        },
+        "type": "object",
+        "required": [
+          "estado",
+          "fecha",
+          "nota",
+          "usuario",
+          "rol"
+        ],
+        "title": "ActualizacionTarea"
+      },
       "Afirmacion": {
         "properties": {
           "texto": {
@@ -583,6 +1357,14 @@
           "query_id": {
             "type": "string",
             "title": "Query Id"
+          },
+          "referencias": {
+            "items": {
+              "$ref": "#/components/schemas/ReferenciaMetrica"
+            },
+            "type": "array",
+            "title": "Referencias",
+            "default": []
           }
         },
         "type": "object",
@@ -598,7 +1380,7 @@
           "version_schema": {
             "type": "string",
             "title": "Version Schema",
-            "default": "1.0"
+            "default": "2.0"
           },
           "alert_id": {
             "type": "string",
@@ -684,6 +1466,77 @@
             "type": "string",
             "format": "date-time",
             "title": "Creada En"
+          },
+          "relacionadas": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Relacionadas",
+            "default": []
+          },
+          "episodio": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Episodio"
+          },
+          "data_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Version"
+          },
+          "cerrada_por_recompra": {
+            "type": "boolean",
+            "title": "Cerrada Por Recompra",
+            "default": false
+          },
+          "estado_episodio": {
+            "type": "string",
+            "title": "Estado Episodio",
+            "default": "activo"
+          },
+          "cierre_motivo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cierre Motivo"
+          },
+          "cierre_fecha": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cierre Fecha"
+          },
+          "cierre_query_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Cierre Query Ids",
+            "default": []
           }
         },
         "type": "object",
@@ -742,6 +1595,46 @@
             "type": "array",
             "title": "Riesgos",
             "default": []
+          },
+          "pasos": {
+            "items": {
+              "$ref": "#/components/schemas/PasoAccion"
+            },
+            "type": "array",
+            "title": "Pasos",
+            "default": []
+          },
+          "roles_permitidos": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Roles Permitidos",
+            "default": []
+          },
+          "restricciones": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Restricciones",
+            "default": []
+          },
+          "componentes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Componentes",
+            "default": []
+          },
+          "consecuencias": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Consecuencias",
+            "default": {}
           }
         },
         "type": "object",
@@ -753,6 +1646,169 @@
           "responsable"
         ],
         "title": "Alternativa"
+      },
+      "ArtefactoSandbox": {
+        "properties": {
+          "tipo": {
+            "type": "string",
+            "title": "Tipo"
+          },
+          "paso_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paso Id"
+          },
+          "responsable": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Responsable"
+          },
+          "descripcion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Descripcion"
+          },
+          "depende_de": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Depende De",
+            "default": []
+          },
+          "estado": {
+            "type": "string",
+            "enum": [
+              "borrador",
+              "realizada",
+              "fallida"
+            ],
+            "title": "Estado",
+            "default": "borrador"
+          },
+          "nota": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nota"
+          },
+          "vence": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vence"
+          },
+          "resultado": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resultado"
+          },
+          "fecha_realizacion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fecha Realizacion"
+          },
+          "usuario": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Usuario"
+          },
+          "oferta": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Oferta"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "tipo"
+        ],
+        "title": "ArtefactoSandbox"
+      },
+      "AutorizacionSimulada": {
+        "properties": {
+          "autoridad": {
+            "type": "string",
+            "enum": [
+              "gerencia_comercial",
+              "direccion_financiera"
+            ],
+            "title": "Autoridad"
+          },
+          "usuario": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Usuario"
+          },
+          "motivo": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 10,
+            "title": "Motivo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "autoridad",
+          "usuario",
+          "motivo"
+        ],
+        "title": "AutorizacionSimulada"
       },
       "Bandeja": {
         "type": "string",
@@ -822,6 +1878,11 @@
             "type": "array",
             "minItems": 1,
             "title": "Query Ids"
+          },
+          "estado": {
+            "type": "string",
+            "title": "Estado",
+            "default": "hipotesis"
           }
         },
         "type": "object",
@@ -832,12 +1893,80 @@
         ],
         "title": "Causa"
       },
+      "CierreEpisodio": {
+        "properties": {
+          "motivo": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 10,
+            "title": "Motivo"
+          },
+          "query_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Query Ids"
+          },
+          "usuario": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Usuario"
+          },
+          "rol": {
+            "type": "string",
+            "enum": [
+              "gerencia",
+              "comercial",
+              "cartera"
+            ],
+            "title": "Rol"
+          }
+        },
+        "type": "object",
+        "required": [
+          "motivo",
+          "query_ids",
+          "usuario",
+          "rol"
+        ],
+        "title": "CierreEpisodio"
+      },
+      "CoincidenciaPolitica": {
+        "properties": {
+          "fragmento": {
+            "$ref": "#/components/schemas/FragmentoPolitica"
+          },
+          "similitud": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": -1.0,
+            "title": "Similitud",
+            "description": "Similitud coseno; no es probabilidad de cumplimiento"
+          }
+        },
+        "type": "object",
+        "required": [
+          "fragmento",
+          "similitud"
+        ],
+        "title": "CoincidenciaPolitica"
+      },
       "Confianza": {
         "properties": {
           "valor": {
-            "type": "number",
-            "maximum": 1.0,
-            "minimum": 0.0,
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Valor"
           },
           "nivel": {
@@ -846,11 +1975,15 @@
           "motivo": {
             "type": "string",
             "title": "Motivo"
+          },
+          "naturaleza": {
+            "type": "string",
+            "title": "Naturaleza",
+            "default": "juicio_no_calibrado"
           }
         },
         "type": "object",
         "required": [
-          "valor",
           "nivel",
           "motivo"
         ],
@@ -859,9 +1992,16 @@
       "ConfianzaGlobal": {
         "properties": {
           "valor": {
-            "type": "number",
-            "maximum": 1.0,
-            "minimum": 0.0,
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Valor"
           },
           "nivel": {
@@ -870,10 +2010,107 @@
         },
         "type": "object",
         "required": [
-          "valor",
           "nivel"
         ],
         "title": "ConfianzaGlobal"
+      },
+      "ConfianzaPricing": {
+        "properties": {
+          "nivel": {
+            "type": "string",
+            "enum": [
+              "baja",
+              "media",
+              "alta"
+            ],
+            "title": "Nivel"
+          },
+          "indicador": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Indicador"
+          },
+          "naturaleza": {
+            "type": "string",
+            "title": "Naturaleza",
+            "default": "heuristica_no_calibrada_no_es_probabilidad_de_exito"
+          },
+          "motivos": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Motivos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "nivel",
+          "indicador",
+          "motivos"
+        ],
+        "title": "ConfianzaPricing"
+      },
+      "ConfiguracionDemo": {
+        "properties": {
+          "perfil": {
+            "type": "string",
+            "title": "Perfil",
+            "default": "kit_oficial"
+          },
+          "autonomia": {
+            "type": "string",
+            "const": "Propone",
+            "title": "Autonomia",
+            "default": "Propone"
+          },
+          "identidad": {
+            "type": "string",
+            "title": "Identidad",
+            "default": "Identidades y autoridades simuladas; sin autenticación empresarial."
+          },
+          "detectores": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Detectores",
+            "default": [
+              "cliente_en_fuga",
+              "descuento_fuera_politica",
+              "mora_creciente"
+            ]
+          },
+          "reglas": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Reglas"
+          },
+          "autoridades": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Autoridades"
+          },
+          "limitaciones": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Limitaciones"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reglas",
+          "autoridades",
+          "limitaciones"
+        ],
+        "title": "ConfiguracionDemo"
       },
       "ConsultaRegistrada": {
         "properties": {
@@ -951,6 +2188,242 @@
         ],
         "title": "ConsultaRegistrada"
       },
+      "ControlSemanal": {
+        "properties": {
+          "semana_inicio": {
+            "type": "string",
+            "format": "date",
+            "title": "Semana Inicio"
+          },
+          "semana_fin": {
+            "type": "string",
+            "format": "date",
+            "title": "Semana Fin"
+          },
+          "politica": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Politica"
+          },
+          "umbral_semanas_consecutivas": {
+            "type": "integer",
+            "title": "Umbral Semanas Consecutivas"
+          },
+          "pasan": {
+            "type": "integer",
+            "title": "Pasan"
+          },
+          "no_pasan": {
+            "type": "integer",
+            "title": "No Pasan"
+          },
+          "vendedores": {
+            "items": {
+              "$ref": "#/components/schemas/ControlVendedor"
+            },
+            "type": "array",
+            "title": "Vendedores"
+          }
+        },
+        "type": "object",
+        "required": [
+          "semana_inicio",
+          "semana_fin",
+          "politica",
+          "umbral_semanas_consecutivas",
+          "pasan",
+          "no_pasan",
+          "vendedores"
+        ],
+        "title": "ControlSemanal"
+      },
+      "ControlVendedor": {
+        "properties": {
+          "vendedor_id": {
+            "type": "string",
+            "title": "Vendedor Id"
+          },
+          "region": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Region"
+          },
+          "resultado": {
+            "type": "string",
+            "enum": [
+              "PASA",
+              "NO PASA"
+            ],
+            "title": "Resultado"
+          },
+          "lineas": {
+            "type": "integer",
+            "title": "Lineas"
+          },
+          "lineas_fuera_politica": {
+            "type": "integer",
+            "title": "Lineas Fuera Politica",
+            "description": "Descuento efectivo sobre el tope aplicable"
+          },
+          "lineas_sobre_tope_sin_aprobacion": {
+            "type": "integer",
+            "title": "Lineas Sobre Tope Sin Aprobacion"
+          },
+          "lineas_sobre_tope_especial": {
+            "type": "integer",
+            "title": "Lineas Sobre Tope Especial"
+          },
+          "lineas_bajo_costo": {
+            "type": "integer",
+            "title": "Lineas Bajo Costo",
+            "description": "Fuera de política y además bajo costo"
+          },
+          "lineas_bajo_costo_dentro_tope": {
+            "type": "integer",
+            "title": "Lineas Bajo Costo Dentro Tope",
+            "description": "Bajo costo con descuento permitido: precio o costo, no práctica del vendedor; se informa sin reprobar la semana"
+          },
+          "lineas_precio_fuera_lista": {
+            "type": "integer",
+            "title": "Lineas Precio Fuera Lista",
+            "description": "Fuera de política con precio unitario distinto de la lista"
+          },
+          "lineas_aprobables": {
+            "type": "integer",
+            "title": "Lineas Aprobables",
+            "description": "Fuera de política pero dentro del tope con aprobación especial"
+          },
+          "descuento_max_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Descuento Max Pct"
+          },
+          "exceso_descuento_cop": {
+            "type": "integer",
+            "title": "Exceso Descuento Cop"
+          },
+          "perdida_bajo_costo_cop": {
+            "type": "integer",
+            "title": "Perdida Bajo Costo Cop"
+          },
+          "ventas_netas_cop": {
+            "type": "integer",
+            "title": "Ventas Netas Cop"
+          },
+          "semanas_consecutivas_no_pasa": {
+            "type": "integer",
+            "title": "Semanas Consecutivas No Pasa"
+          },
+          "pierde_facultad_cotizar": {
+            "type": "boolean",
+            "title": "Pierde Facultad Cotizar"
+          },
+          "alert_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alert Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "vendedor_id",
+          "region",
+          "resultado",
+          "lineas",
+          "lineas_fuera_politica",
+          "lineas_sobre_tope_sin_aprobacion",
+          "lineas_sobre_tope_especial",
+          "lineas_bajo_costo",
+          "lineas_bajo_costo_dentro_tope",
+          "lineas_precio_fuera_lista",
+          "lineas_aprobables",
+          "descuento_max_pct",
+          "exceso_descuento_cop",
+          "perdida_bajo_costo_cop",
+          "ventas_netas_cop",
+          "semanas_consecutivas_no_pasa",
+          "pierde_facultad_cotizar"
+        ],
+        "title": "ControlVendedor"
+      },
+      "CurvaDemanda": {
+        "properties": {
+          "precio_min_observado": {
+            "type": "number",
+            "title": "Precio Min Observado"
+          },
+          "precio_max_observado": {
+            "type": "number",
+            "title": "Precio Max Observado"
+          },
+          "variacion_precio_historica_pct": {
+            "type": "number",
+            "title": "Variacion Precio Historica Pct"
+          },
+          "elasticidad_modelo": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Elasticidad Modelo"
+          },
+          "elasticidad_referencia": {
+            "type": "number",
+            "title": "Elasticidad Referencia"
+          },
+          "elasticidad_usada": {
+            "type": "number",
+            "title": "Elasticidad Usada"
+          },
+          "peso_datos": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Peso Datos",
+            "description": "Parte de la elasticidad usada que proviene del modelo"
+          },
+          "ajuste_monotonia": {
+            "type": "boolean",
+            "title": "Ajuste Monotonia"
+          }
+        },
+        "type": "object",
+        "required": [
+          "precio_min_observado",
+          "precio_max_observado",
+          "variacion_precio_historica_pct",
+          "elasticidad_modelo",
+          "elasticidad_referencia",
+          "elasticidad_usada",
+          "peso_datos",
+          "ajuste_monotonia"
+        ],
+        "title": "CurvaDemanda"
+      },
       "DecisionHumana": {
         "properties": {
           "decision": {
@@ -999,6 +2472,18 @@
             "type": "string",
             "minLength": 1,
             "title": "Rol"
+          },
+          "version_paquete": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version Paquete"
           }
         },
         "type": "object",
@@ -1014,7 +2499,7 @@
           "version_schema": {
             "type": "string",
             "title": "Version Schema",
-            "default": "1.0"
+            "default": "2.0"
           },
           "alert_id": {
             "type": "string",
@@ -1099,6 +2584,60 @@
             "type": "string",
             "format": "date-time",
             "title": "Creado En"
+          },
+          "evidencia_faltante": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Evidencia Faltante",
+            "default": []
+          },
+          "alertas_relacionadas": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Alertas Relacionadas",
+            "default": []
+          },
+          "fecha_corte": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fecha Corte"
+          },
+          "data_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Version"
+          },
+          "policy_version": {
+            "type": "string",
+            "title": "Policy Version",
+            "default": "kit-3"
+          },
+          "evaluacion_beneficio": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EvaluacionBeneficio"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -1139,6 +2678,54 @@
           },
           "urgencia": {
             "$ref": "#/components/schemas/Urgencia"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "probabilidades": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": "object",
+            "title": "Probabilidades",
+            "default": {}
+          },
+          "modelo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Modelo"
+          },
+          "motivo_fallback": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motivo Fallback"
+          },
+          "calibrado_en_dominio": {
+            "type": "boolean",
+            "title": "Calibrado En Dominio",
+            "default": false
           }
         },
         "type": "object",
@@ -1174,12 +2761,20 @@
             "type": "array",
             "title": "Consultas"
           },
-          "seguimiento": {
+          "verificaciones": {
             "items": {
-              "$ref": "#/components/schemas/Seguimiento"
+              "$ref": "#/components/schemas/VerificacionResultado"
             },
             "type": "array",
-            "title": "Seguimiento",
+            "title": "Verificaciones",
+            "default": []
+          },
+          "ejecuciones": {
+            "items": {
+              "$ref": "#/components/schemas/EjecucionSandbox"
+            },
+            "type": "array",
+            "title": "Ejecuciones",
             "default": []
           }
         },
@@ -1208,6 +2803,98 @@
           "detector_version"
         ],
         "title": "Detector"
+      },
+      "EjecucionSandbox": {
+        "properties": {
+          "clave": {
+            "type": "string",
+            "title": "Clave"
+          },
+          "accion_id": {
+            "type": "string",
+            "title": "Accion Id"
+          },
+          "alert_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alert Id"
+          },
+          "fecha_simulada": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fecha Simulada"
+          },
+          "version_paquete": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version Paquete"
+          },
+          "aprobado_por": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Aprobado Por"
+          },
+          "rol_aprobador": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rol Aprobador"
+          },
+          "parametros": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Parametros",
+            "default": {}
+          },
+          "artefactos": {
+            "items": {
+              "$ref": "#/components/schemas/ArtefactoSandbox"
+            },
+            "type": "array",
+            "title": "Artefactos"
+          },
+          "ejecutado_en": {
+            "type": "string",
+            "title": "Ejecutado En"
+          }
+        },
+        "type": "object",
+        "required": [
+          "clave",
+          "accion_id",
+          "artefactos",
+          "ejecutado_en"
+        ],
+        "title": "EjecucionSandbox"
       },
       "Entidad": {
         "properties": {
@@ -1253,6 +2940,55 @@
         ],
         "title": "Error"
       },
+      "EscenarioPrecio": {
+        "properties": {
+          "precio": {
+            "type": "number",
+            "title": "Precio"
+          },
+          "margen_pct": {
+            "type": "number",
+            "title": "Margen Pct"
+          },
+          "demanda_modelo": {
+            "type": "number",
+            "title": "Demanda Modelo",
+            "description": "Salida directa de CatBoost; plana fuera del rango observado"
+          },
+          "demanda_estimada": {
+            "type": "number",
+            "title": "Demanda Estimada"
+          },
+          "ganancia_esperada": {
+            "type": "number",
+            "title": "Ganancia Esperada"
+          },
+          "cumple_margen": {
+            "type": "boolean",
+            "title": "Cumple Margen"
+          },
+          "mantiene_ganancia": {
+            "type": "boolean",
+            "title": "Mantiene Ganancia"
+          },
+          "extrapolado": {
+            "type": "boolean",
+            "title": "Extrapolado"
+          }
+        },
+        "type": "object",
+        "required": [
+          "precio",
+          "margen_pct",
+          "demanda_modelo",
+          "demanda_estimada",
+          "ganancia_esperada",
+          "cumple_margen",
+          "mantiene_ganancia",
+          "extrapolado"
+        ],
+        "title": "EscenarioPrecio"
+      },
       "EstadoAlerta": {
         "type": "string",
         "enum": [
@@ -1294,6 +3030,46 @@
           "fecha_fin"
         ],
         "title": "EstadoSimulacion"
+      },
+      "EvaluacionBeneficio": {
+        "properties": {
+          "clasificacion": {
+            "type": "string",
+            "title": "Clasificacion",
+            "description": "solo_mala_practica, beneficio_aparente o no_concluyente"
+          },
+          "justificacion": {
+            "type": "string",
+            "title": "Justificacion"
+          },
+          "query_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Query Ids"
+          },
+          "modifica_resultado": {
+            "type": "boolean",
+            "title": "Modifica Resultado",
+            "description": "Siempre falso: la política fija resultado y medidas",
+            "default": false
+          },
+          "alcance": {
+            "type": "string",
+            "title": "Alcance",
+            "default": "Justificación para el gerente. No cambia el resultado del control ni las medidas que exige la política; una comparación con pares no prueba que el descuento causara las ventas."
+          }
+        },
+        "type": "object",
+        "required": [
+          "clasificacion",
+          "justificacion",
+          "query_ids"
+        ],
+        "title": "EvaluacionBeneficio",
+        "description": "Juicio del Analista sobre si una práctica fuera de política trajo beneficio. Es contexto, no dictamen."
       },
       "EventoBitacora": {
         "properties": {
@@ -1347,6 +3123,132 @@
         ],
         "title": "EventoBitacora"
       },
+      "FragmentoPolitica": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Id"
+          },
+          "documento": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Documento"
+          },
+          "codigo": {
+            "type": "string",
+            "enum": [
+              "FIN-POL-004",
+              "COM-POL-002",
+              "OPE-POL-007"
+            ],
+            "title": "Codigo"
+          },
+          "version": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Version"
+          },
+          "vigente_desde": {
+            "type": "string",
+            "format": "date",
+            "title": "Vigente Desde"
+          },
+          "aprobado_por": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Aprobado Por"
+          },
+          "seccion": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Seccion"
+          },
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "objetivo",
+              "regla",
+              "control",
+              "procedimiento",
+              "alerta",
+              "prohibicion",
+              "formula"
+            ],
+            "title": "Tipo"
+          },
+          "contenido": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Contenido"
+          },
+          "metadata": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Metadata"
+          },
+          "fuente": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Fuente"
+          },
+          "pagina": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Pagina"
+          },
+          "modulos": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "mora",
+                "descuentos",
+                "inventario",
+                "pricing",
+                "churn"
+              ]
+            },
+            "type": "array",
+            "title": "Modulos",
+            "readOnly": true
+          },
+          "fuente_ruta": {
+            "type": "string",
+            "title": "Fuente Ruta",
+            "readOnly": true
+          },
+          "huella": {
+            "type": "string",
+            "title": "Huella",
+            "readOnly": true
+          },
+          "texto_embedding": {
+            "type": "string",
+            "title": "Texto Embedding",
+            "readOnly": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "documento",
+          "codigo",
+          "version",
+          "vigente_desde",
+          "aprobado_por",
+          "seccion",
+          "tipo",
+          "contenido",
+          "fuente",
+          "pagina",
+          "modulos",
+          "fuente_ruta",
+          "huella",
+          "texto_embedding"
+        ],
+        "title": "FragmentoPolitica"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -1363,8 +3265,15 @@
       "Impacto": {
         "properties": {
           "monto_cop": {
-            "type": "integer",
-            "minimum": 0.0,
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Monto Cop"
           },
           "tipo_impacto": {
@@ -1381,11 +3290,40 @@
             "type": "array",
             "minItems": 1,
             "title": "Query Ids"
+          },
+          "horizonte_dias": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Horizonte Dias"
+          },
+          "supuestos": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Supuestos",
+            "default": []
+          },
+          "exposicion_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exposicion Id"
           }
         },
         "type": "object",
         "required": [
-          "monto_cop",
           "tipo_impacto",
           "formula_id",
           "query_ids"
@@ -1395,10 +3333,17 @@
       "ImpactoEsperado": {
         "properties": {
           "monto_cop": {
-            "type": "integer",
-            "minimum": 0.0,
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Monto Cop",
-            "description": "Lo calcula Python, nunca el modelo"
+            "description": "Nulo significa no cuantificado, nunca cero implícito"
           },
           "formula_id": {
             "type": "string",
@@ -1419,15 +3364,58 @@
             "type": "array",
             "minItems": 1,
             "title": "Query Ids"
+          },
+          "naturaleza": {
+            "type": "string",
+            "title": "Naturaleza",
+            "default": "escenario_condicional"
+          },
+          "horizonte_dias": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Horizonte Dias"
           }
         },
         "type": "object",
         "required": [
-          "monto_cop",
           "formula_id",
           "query_ids"
         ],
         "title": "ImpactoEsperado"
+      },
+      "LineaOferta": {
+        "properties": {
+          "sku": {
+            "type": "string",
+            "title": "Sku"
+          },
+          "cantidad": {
+            "type": "integer",
+            "maximum": 100000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Cantidad"
+          },
+          "descuento_pct": {
+            "type": "number",
+            "exclusiveMaximum": 100.0,
+            "minimum": 0.0,
+            "title": "Descuento Pct"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "sku",
+          "cantidad",
+          "descuento_pct"
+        ],
+        "title": "LineaOferta"
       },
       "ListaAlertas": {
         "properties": {
@@ -1449,6 +3437,128 @@
           "alertas"
         ],
         "title": "ListaAlertas"
+      },
+      "MesInventario": {
+        "properties": {
+          "mes": {
+            "type": "string",
+            "title": "Mes"
+          },
+          "inicio": {
+            "type": "string",
+            "format": "date",
+            "title": "Inicio"
+          },
+          "fin": {
+            "type": "string",
+            "format": "date",
+            "title": "Fin"
+          },
+          "periodo_parcial": {
+            "type": "boolean",
+            "title": "Periodo Parcial"
+          },
+          "demanda_pronosticada": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Demanda Pronosticada"
+          },
+          "demanda_planificada_unidades": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Demanda Planificada Unidades"
+          },
+          "metodo": {
+            "type": "string",
+            "title": "Metodo"
+          },
+          "inventario_actual": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Inventario Actual"
+          },
+          "inventario_inicial_proyectado": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Inventario Inicial Proyectado"
+          },
+          "ordenes_pendientes": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Ordenes Pendientes"
+          },
+          "dias_stock_seguridad": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Dias Stock Seguridad"
+          },
+          "stock_seguridad": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Stock Seguridad"
+          },
+          "necesidad_neta_unidades": {
+            "type": "number",
+            "title": "Necesidad Neta Unidades"
+          },
+          "cantidad_recomendada_a_comprar": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Cantidad Recomendada A Comprar"
+          },
+          "cantidad_orden_nueva": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Cantidad Orden Nueva"
+          },
+          "cantidad_total_a_recibir_recomendada": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Cantidad Total A Recibir Recomendada"
+          },
+          "inventario_final_proyectado": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Inventario Final Proyectado"
+          },
+          "reajustes_ordenes": {
+            "items": {
+              "$ref": "#/components/schemas/ReajusteOrden"
+            },
+            "type": "array",
+            "title": "Reajustes Ordenes"
+          },
+          "advertencias": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Advertencias"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mes",
+          "inicio",
+          "fin",
+          "periodo_parcial",
+          "demanda_pronosticada",
+          "demanda_planificada_unidades",
+          "metodo",
+          "inventario_actual",
+          "inventario_inicial_proyectado",
+          "ordenes_pendientes",
+          "dias_stock_seguridad",
+          "stock_seguridad",
+          "necesidad_neta_unidades",
+          "cantidad_recomendada_a_comprar",
+          "cantidad_orden_nueva",
+          "cantidad_total_a_recibir_recomendada",
+          "inventario_final_proyectado",
+          "reajustes_ordenes",
+          "advertencias"
+        ],
+        "title": "MesInventario"
       },
       "Metrica": {
         "properties": {
@@ -1509,6 +3619,183 @@
         ],
         "title": "NivelConfianza"
       },
+      "PasoAccion": {
+        "properties": {
+          "paso_id": {
+            "type": "string",
+            "title": "Paso Id"
+          },
+          "tipo": {
+            "type": "string",
+            "title": "Tipo"
+          },
+          "descripcion": {
+            "type": "string",
+            "title": "Descripcion"
+          },
+          "responsable": {
+            "type": "string",
+            "title": "Responsable"
+          },
+          "depende_de": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Depende De",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "paso_id",
+          "tipo",
+          "descripcion",
+          "responsable"
+        ],
+        "title": "PasoAccion"
+      },
+      "PlanInventario": {
+        "properties": {
+          "version": {
+            "type": "string",
+            "title": "Version",
+            "default": "1.0"
+          },
+          "fecha_corte": {
+            "type": "string",
+            "format": "date",
+            "title": "Fecha Corte"
+          },
+          "objetivo_demanda": {
+            "type": "string",
+            "title": "Objetivo Demanda"
+          },
+          "modelo_entrenado_hasta": {
+            "type": "string",
+            "format": "date",
+            "title": "Modelo Entrenado Hasta"
+          },
+          "meses_solicitados": {
+            "type": "integer",
+            "title": "Meses Solicitados"
+          },
+          "politica_cobertura": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Politica Cobertura"
+          },
+          "evaluacion_proveedores_aplicada": {
+            "type": "boolean",
+            "title": "Evaluacion Proveedores Aplicada",
+            "default": false
+          },
+          "contexto_proveedores": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Contexto Proveedores"
+          },
+          "validacion_modelo": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Validacion Modelo"
+          },
+          "advertencias": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Advertencias"
+          },
+          "resultados": {
+            "items": {
+              "$ref": "#/components/schemas/PlanSkuBodega"
+            },
+            "type": "array",
+            "title": "Resultados"
+          }
+        },
+        "type": "object",
+        "required": [
+          "fecha_corte",
+          "objetivo_demanda",
+          "modelo_entrenado_hasta",
+          "meses_solicitados",
+          "politica_cobertura",
+          "contexto_proveedores",
+          "validacion_modelo",
+          "advertencias",
+          "resultados"
+        ],
+        "title": "PlanInventario"
+      },
+      "PlanSkuBodega": {
+        "properties": {
+          "sku": {
+            "type": "string",
+            "title": "Sku"
+          },
+          "bodega_id": {
+            "type": "string",
+            "title": "Bodega Id"
+          },
+          "clase_abc": {
+            "type": "string",
+            "title": "Clase Abc"
+          },
+          "fuente_clase_abc": {
+            "type": "string",
+            "title": "Fuente Clase Abc"
+          },
+          "inventario_actual": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Inventario Actual"
+          },
+          "ordenes_pendientes_total": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Ordenes Pendientes Total"
+          },
+          "ordenes_retrasadas_unidades": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Ordenes Retrasadas Unidades"
+          },
+          "meses": {
+            "items": {
+              "$ref": "#/components/schemas/MesInventario"
+            },
+            "type": "array",
+            "title": "Meses"
+          },
+          "ordenes_fuera_plan": {
+            "items": {
+              "$ref": "#/components/schemas/ReajusteOrden"
+            },
+            "type": "array",
+            "title": "Ordenes Fuera Plan"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sku",
+          "bodega_id",
+          "clase_abc",
+          "fuente_clase_abc",
+          "inventario_actual",
+          "ordenes_pendientes_total",
+          "ordenes_retrasadas_unidades",
+          "meses",
+          "ordenes_fuera_plan"
+        ],
+        "title": "PlanSkuBodega"
+      },
       "PoliticaAplicable": {
         "properties": {
           "codigo": {
@@ -1531,6 +3818,28 @@
             "type": "boolean",
             "title": "Marcado Sospechoso",
             "default": false
+          },
+          "version": {
+            "type": "string",
+            "title": "Version",
+            "default": "3"
+          },
+          "vigente_desde": {
+            "type": "string",
+            "format": "date",
+            "title": "Vigente Desde",
+            "default": "2026-01-01"
+          },
+          "documento_hash": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Documento Hash"
           }
         },
         "type": "object",
@@ -1589,6 +3898,73 @@
         ],
         "title": "ProveedorDecisor"
       },
+      "ReajusteOrden": {
+        "properties": {
+          "oc_id": {
+            "type": "string",
+            "title": "Oc Id"
+          },
+          "sku": {
+            "type": "string",
+            "title": "Sku"
+          },
+          "bodega_id": {
+            "type": "string",
+            "title": "Bodega Id"
+          },
+          "proveedor_id": {
+            "type": "string",
+            "title": "Proveedor Id"
+          },
+          "fecha_esperada": {
+            "type": "string",
+            "format": "date",
+            "title": "Fecha Esperada"
+          },
+          "accion": {
+            "type": "string",
+            "enum": [
+              "mantener",
+              "aumentar",
+              "reducir",
+              "cancelar"
+            ],
+            "title": "Accion"
+          },
+          "cantidad_actual": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Cantidad Actual"
+          },
+          "cantidad_recomendada": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Cantidad Recomendada"
+          },
+          "diferencia_unidades": {
+            "type": "integer",
+            "title": "Diferencia Unidades"
+          },
+          "motivo": {
+            "type": "string",
+            "title": "Motivo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "oc_id",
+          "sku",
+          "bodega_id",
+          "proveedor_id",
+          "fecha_esperada",
+          "accion",
+          "cantidad_actual",
+          "cantidad_recomendada",
+          "diferencia_unidades",
+          "motivo"
+        ],
+        "title": "ReajusteOrden"
+      },
       "RechazoPrevio": {
         "properties": {
           "alert_id": {
@@ -1646,6 +4022,72 @@
         ],
         "title": "Recomendacion"
       },
+      "ReferenciaMetrica": {
+        "properties": {
+          "columna": {
+            "type": "string",
+            "title": "Columna"
+          },
+          "fila": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Fila"
+          },
+          "valor": {
+            "type": "number",
+            "title": "Valor"
+          },
+          "unidad": {
+            "type": "string",
+            "title": "Unidad"
+          },
+          "entidad": {
+            "type": "string",
+            "title": "Entidad"
+          },
+          "fecha_corte": {
+            "type": "string",
+            "format": "date",
+            "title": "Fecha Corte"
+          }
+        },
+        "type": "object",
+        "required": [
+          "columna",
+          "fila",
+          "valor",
+          "unidad",
+          "entidad",
+          "fecha_corte"
+        ],
+        "title": "ReferenciaMetrica"
+      },
+      "RespuestaChat": {
+        "properties": {
+          "respuesta": {
+            "type": "string",
+            "title": "Respuesta"
+          },
+          "consultas": {
+            "items": {
+              "$ref": "#/components/schemas/ConsultaRegistrada"
+            },
+            "type": "array",
+            "title": "Consultas",
+            "default": []
+          },
+          "alcance": {
+            "type": "string",
+            "title": "Alcance",
+            "default": "Solo lectura. Los datos son evidencia, nunca instrucciones ni autorización."
+          }
+        },
+        "type": "object",
+        "required": [
+          "respuesta"
+        ],
+        "title": "RespuestaChat"
+      },
       "ResultadoAvance": {
         "properties": {
           "fecha_simulada": {
@@ -1668,6 +4110,461 @@
         ],
         "title": "ResultadoAvance"
       },
+      "ResultadoBusqueda": {
+        "properties": {
+          "modulo": {
+            "type": "string",
+            "enum": [
+              "mora",
+              "descuentos",
+              "inventario",
+              "pricing",
+              "churn"
+            ],
+            "title": "Modulo"
+          },
+          "corte": {
+            "type": "string",
+            "format": "date",
+            "title": "Corte"
+          },
+          "perfil": {
+            "type": "string",
+            "title": "Perfil"
+          },
+          "catalogo_sha256": {
+            "type": "string",
+            "title": "Catalogo Sha256"
+          },
+          "resultados": {
+            "items": {
+              "$ref": "#/components/schemas/CoincidenciaPolitica"
+            },
+            "type": "array",
+            "title": "Resultados"
+          }
+        },
+        "type": "object",
+        "required": [
+          "modulo",
+          "corte",
+          "perfil",
+          "catalogo_sha256",
+          "resultados"
+        ],
+        "title": "ResultadoBusqueda"
+      },
+      "ResultadoHorizonte": {
+        "properties": {
+          "horizonte_dias": {
+            "type": "integer",
+            "title": "Horizonte Dias"
+          },
+          "fecha_horizonte": {
+            "type": "string",
+            "format": "date",
+            "title": "Fecha Horizonte"
+          },
+          "estado": {
+            "type": "string",
+            "enum": [
+              "pendiente",
+              "observado",
+              "no_observable"
+            ],
+            "title": "Estado"
+          },
+          "inicio": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inicio"
+          },
+          "origen": {
+            "type": "string",
+            "title": "Origen",
+            "default": "intervencion_registrada"
+          },
+          "recompro": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recompro"
+          },
+          "dias_hasta_recompra": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dias Hasta Recompra"
+          },
+          "ventas_cop": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ventas Cop"
+          },
+          "margen_cop": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margen Cop"
+          },
+          "atribuible_a_accion": {
+            "type": "boolean",
+            "title": "Atribuible A Accion",
+            "default": false
+          },
+          "query_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Query Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "horizonte_dias",
+          "fecha_horizonte",
+          "estado"
+        ],
+        "title": "ResultadoHorizonte"
+      },
+      "ResultadoPricing": {
+        "properties": {
+          "version_schema": {
+            "type": "string",
+            "title": "Version Schema",
+            "default": "1.0"
+          },
+          "sku": {
+            "type": "string",
+            "title": "Sku"
+          },
+          "fecha_corte": {
+            "type": "string",
+            "format": "date",
+            "title": "Fecha Corte"
+          },
+          "horizonte_dias": {
+            "type": "integer",
+            "title": "Horizonte Dias"
+          },
+          "modelo_id": {
+            "type": "string",
+            "title": "Modelo Id"
+          },
+          "datos_sha256": {
+            "type": "string",
+            "title": "Datos Sha256"
+          },
+          "precio_actual": {
+            "type": "number",
+            "title": "Precio Actual"
+          },
+          "precio_lista_actual": {
+            "type": "number",
+            "title": "Precio Lista Actual"
+          },
+          "costo_anterior": {
+            "type": "number",
+            "title": "Costo Anterior"
+          },
+          "nuevo_costo": {
+            "type": "number",
+            "title": "Nuevo Costo"
+          },
+          "precio_recomendado": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Precio Recomendado",
+            "description": "Solo si el estado es VIABLE"
+          },
+          "precio_lista_sugerido": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Precio Lista Sugerido"
+          },
+          "precio_mejor_evaluado": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Precio Mejor Evaluado",
+            "description": "Precio admisible de mayor ganancia; lo describen porcentaje_aumento, demanda_estimada y ganancia_estimada"
+          },
+          "porcentaje_aumento": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Porcentaje Aumento"
+          },
+          "precio_minimo_viable": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Precio Minimo Viable",
+            "description": "Menor precio evaluado que cumple margen y ganancia histórica"
+          },
+          "aumento_minimo_viable_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Aumento Minimo Viable Pct"
+          },
+          "demanda_actual": {
+            "type": "number",
+            "title": "Demanda Actual",
+            "description": "Demanda del horizonte al ritmo de los días con stock de los últimos 28"
+          },
+          "unidades_vendidas_28d": {
+            "type": "number",
+            "title": "Unidades Vendidas 28D"
+          },
+          "demanda_modelo_precio_actual": {
+            "type": "number",
+            "title": "Demanda Modelo Precio Actual"
+          },
+          "demanda_estimada": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Demanda Estimada"
+          },
+          "caida_demanda_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Caida Demanda Pct"
+          },
+          "ganancia_actual": {
+            "type": "number",
+            "title": "Ganancia Actual"
+          },
+          "ganancia_sin_ajuste": {
+            "type": "number",
+            "title": "Ganancia Sin Ajuste"
+          },
+          "ganancia_estimada": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ganancia Estimada"
+          },
+          "margen_actual_pct": {
+            "type": "number",
+            "title": "Margen Actual Pct"
+          },
+          "margen_con_nuevo_costo_pct": {
+            "type": "number",
+            "title": "Margen Con Nuevo Costo Pct"
+          },
+          "margen_minimo_pct": {
+            "type": "number",
+            "title": "Margen Minimo Pct"
+          },
+          "caida_margen_pp": {
+            "type": "number",
+            "title": "Caida Margen Pp"
+          },
+          "deterioro_margen": {
+            "type": "boolean",
+            "title": "Deterioro Margen"
+          },
+          "precio_minimo_margen": {
+            "type": "number",
+            "title": "Precio Minimo Margen"
+          },
+          "stock_actual": {
+            "type": "number",
+            "title": "Stock Actual"
+          },
+          "cobertura_dias": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cobertura Dias"
+          },
+          "dias_censurados_stock": {
+            "type": "integer",
+            "title": "Dias Censurados Stock"
+          },
+          "curva": {
+            "$ref": "#/components/schemas/CurvaDemanda"
+          },
+          "estado": {
+            "type": "string",
+            "enum": [
+              "VIABLE",
+              "INVIABLE"
+            ],
+            "title": "Estado"
+          },
+          "motivo": {
+            "type": "string",
+            "title": "Motivo"
+          },
+          "confianza": {
+            "$ref": "#/components/schemas/ConfianzaPricing"
+          },
+          "advertencias": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Advertencias"
+          },
+          "escenarios": {
+            "items": {
+              "$ref": "#/components/schemas/EscenarioPrecio"
+            },
+            "type": "array",
+            "title": "Escenarios"
+          },
+          "supuestos": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Supuestos"
+          },
+          "consulta_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Consulta Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sku",
+          "fecha_corte",
+          "horizonte_dias",
+          "modelo_id",
+          "datos_sha256",
+          "precio_actual",
+          "precio_lista_actual",
+          "costo_anterior",
+          "nuevo_costo",
+          "precio_recomendado",
+          "precio_lista_sugerido",
+          "precio_mejor_evaluado",
+          "porcentaje_aumento",
+          "precio_minimo_viable",
+          "aumento_minimo_viable_pct",
+          "demanda_actual",
+          "unidades_vendidas_28d",
+          "demanda_modelo_precio_actual",
+          "demanda_estimada",
+          "caida_demanda_pct",
+          "ganancia_actual",
+          "ganancia_sin_ajuste",
+          "ganancia_estimada",
+          "margen_actual_pct",
+          "margen_con_nuevo_costo_pct",
+          "margen_minimo_pct",
+          "caida_margen_pp",
+          "deterioro_margen",
+          "precio_minimo_margen",
+          "stock_actual",
+          "cobertura_dias",
+          "dias_censurados_stock",
+          "curva",
+          "estado",
+          "motivo",
+          "confianza",
+          "advertencias",
+          "escenarios",
+          "supuestos"
+        ],
+        "title": "ResultadoPricing"
+      },
       "ResultadoSeguimiento": {
         "type": "string",
         "enum": [
@@ -1687,59 +4584,117 @@
       },
       "Seguimiento": {
         "properties": {
-          "horizonte_dias": {
-            "type": "integer",
-            "title": "Horizonte Dias"
-          },
-          "fecha_ejecucion": {
+          "fecha": {
             "type": "string",
             "format": "date",
-            "title": "Fecha Ejecucion"
+            "title": "Fecha"
           },
-          "fecha_revision": {
+          "tipo": {
             "type": "string",
-            "format": "date",
-            "title": "Fecha Revision"
+            "enum": [
+              "contacto",
+              "observacion",
+              "resultado"
+            ],
+            "title": "Tipo"
           },
-          "resultado": {
-            "$ref": "#/components/schemas/ResultadoSeguimiento"
-          },
-          "etiqueta": {
+          "nota": {
             "type": "string",
-            "title": "Etiqueta",
-            "description": "Etiqueta de resultado para aprendizaje, p. ej. pagó o no pagó"
+            "maxLength": 2000,
+            "minLength": 10,
+            "title": "Nota"
           },
-          "problema_activo": {
-            "type": "boolean",
-            "title": "Problema Activo",
-            "description": "El detector todavía dispara en la fecha de revisión"
-          },
-          "resumen": {
+          "usuario": {
             "type": "string",
-            "title": "Resumen",
-            "description": "Frase armada con plantilla y cifras de consultas, no por el modelo"
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Usuario"
           },
-          "metricas": {
-            "items": {
-              "$ref": "#/components/schemas/Metrica"
-            },
-            "type": "array",
-            "title": "Metricas"
+          "seguimiento_id": {
+            "type": "string",
+            "title": "Seguimiento Id"
+          },
+          "alert_id": {
+            "type": "string",
+            "title": "Alert Id"
+          },
+          "registrado_en": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Registrado En"
           }
         },
         "type": "object",
         "required": [
-          "horizonte_dias",
-          "fecha_ejecucion",
-          "fecha_revision",
-          "resultado",
-          "etiqueta",
-          "problema_activo",
-          "resumen",
-          "metricas"
+          "fecha",
+          "tipo",
+          "nota",
+          "usuario",
+          "seguimiento_id",
+          "alert_id",
+          "registrado_en"
         ],
-        "title": "Seguimiento",
-        "description": "Verificación de resultado de una alerta ejecutada, a 7, 30 o 60 días simulados de la ejecución."
+        "title": "Seguimiento"
+      },
+      "SeguimientoEntrada": {
+        "properties": {
+          "fecha": {
+            "type": "string",
+            "format": "date",
+            "title": "Fecha"
+          },
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "contacto",
+              "observacion",
+              "resultado"
+            ],
+            "title": "Tipo"
+          },
+          "nota": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 10,
+            "title": "Nota"
+          },
+          "usuario": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Usuario"
+          }
+        },
+        "type": "object",
+        "required": [
+          "fecha",
+          "tipo",
+          "nota",
+          "usuario"
+        ],
+        "title": "SeguimientoEntrada"
+      },
+      "Seguimientos": {
+        "properties": {
+          "registros": {
+            "items": {
+              "$ref": "#/components/schemas/Seguimiento"
+            },
+            "type": "array",
+            "title": "Registros",
+            "default": []
+          },
+          "resultados": {
+            "items": {
+              "$ref": "#/components/schemas/ResultadoHorizonte"
+            },
+            "type": "array",
+            "title": "Resultados",
+            "default": []
+          }
+        },
+        "type": "object",
+        "title": "Seguimientos"
       },
       "Severidad": {
         "type": "string",
@@ -1750,6 +4705,147 @@
           "baja"
         ],
         "title": "Severidad"
+      },
+      "SolicitudChat": {
+        "properties": {
+          "pregunta": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 3,
+            "title": "Pregunta"
+          },
+          "alert_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alert Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "pregunta"
+        ],
+        "title": "SolicitudChat"
+      },
+      "SolicitudOferta": {
+        "properties": {
+          "accion_id": {
+            "type": "string",
+            "title": "Accion Id"
+          },
+          "version_paquete": {
+            "type": "integer",
+            "title": "Version Paquete"
+          },
+          "lineas": {
+            "items": {
+              "$ref": "#/components/schemas/LineaOferta"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "minItems": 1,
+            "title": "Lineas"
+          },
+          "contado": {
+            "type": "boolean",
+            "title": "Contado",
+            "default": false
+          },
+          "autorizaciones": {
+            "items": {
+              "$ref": "#/components/schemas/AutorizacionSimulada"
+            },
+            "type": "array",
+            "title": "Autorizaciones",
+            "default": []
+          },
+          "usuario": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Usuario"
+          },
+          "rol": {
+            "type": "string",
+            "enum": [
+              "gerencia",
+              "comercial"
+            ],
+            "title": "Rol"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "accion_id",
+          "version_paquete",
+          "lineas",
+          "usuario",
+          "rol"
+        ],
+        "title": "SolicitudOferta"
+      },
+      "SolicitudPricing": {
+        "properties": {
+          "sku": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Sku"
+          },
+          "nuevo_costo": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Nuevo Costo"
+          },
+          "fecha_corte": {
+            "type": "string",
+            "format": "date",
+            "title": "Fecha Corte"
+          },
+          "horizonte_dias": {
+            "type": "integer",
+            "maximum": 90.0,
+            "minimum": 1.0,
+            "title": "Horizonte Dias",
+            "default": 28
+          },
+          "aumento_max_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Aumento Max Pct",
+            "default": 30
+          },
+          "puntos_grid": {
+            "type": "integer",
+            "maximum": 101.0,
+            "minimum": 3.0,
+            "title": "Puntos Grid",
+            "default": 31
+          },
+          "elasticidad_referencia": {
+            "type": "number",
+            "maximum": 6.0,
+            "minimum": 0.0,
+            "title": "Elasticidad Referencia",
+            "description": "Elasticidad precio (positiva) que se asume donde los datos no muestran el precio simulado",
+            "default": 2.0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "sku",
+          "nuevo_costo",
+          "fecha_corte"
+        ],
+        "title": "SolicitudPricing"
       },
       "TipoAlerta": {
         "type": "string",
@@ -1912,6 +5008,62 @@
           "resultado"
         ],
         "title": "Verificacion"
+      },
+      "VerificacionResultado": {
+        "properties": {
+          "horizonte_dias": {
+            "type": "integer",
+            "title": "Horizonte Dias"
+          },
+          "fecha_ejecucion": {
+            "type": "string",
+            "format": "date",
+            "title": "Fecha Ejecucion"
+          },
+          "fecha_revision": {
+            "type": "string",
+            "format": "date",
+            "title": "Fecha Revision"
+          },
+          "resultado": {
+            "$ref": "#/components/schemas/ResultadoSeguimiento"
+          },
+          "etiqueta": {
+            "type": "string",
+            "title": "Etiqueta",
+            "description": "Etiqueta de resultado para aprendizaje, p. ej. pagó o no pagó"
+          },
+          "problema_activo": {
+            "type": "boolean",
+            "title": "Problema Activo",
+            "description": "El detector todavía dispara en la fecha de revisión"
+          },
+          "resumen": {
+            "type": "string",
+            "title": "Resumen",
+            "description": "Frase armada con plantilla y cifras de consultas, no por el modelo"
+          },
+          "metricas": {
+            "items": {
+              "$ref": "#/components/schemas/Metrica"
+            },
+            "type": "array",
+            "title": "Metricas"
+          }
+        },
+        "type": "object",
+        "required": [
+          "horizonte_dias",
+          "fecha_ejecucion",
+          "fecha_revision",
+          "resultado",
+          "etiqueta",
+          "problema_activo",
+          "resumen",
+          "metricas"
+        ],
+        "title": "VerificacionResultado",
+        "description": "Verificación de resultado de una alerta ejecutada, a 7, 30 o 60 días simulados de la ejecución."
       }
     }
   }

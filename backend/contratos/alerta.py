@@ -5,7 +5,7 @@ from enum import StrEnum
 
 from pydantic import BaseModel, Field
 
-VERSION_ALERTA = "1.0"
+VERSION_ALERTA = "2.0"
 
 
 class TipoAlerta(StrEnum):
@@ -75,10 +75,10 @@ E = EstadoAlerta
 TRANSICIONES: dict[EstadoAlerta, frozenset[EstadoAlerta]] = {
     E.nueva: frozenset({E.en_analisis}),
     E.en_analisis: frozenset({E.propuesta, E.evidencia_insuficiente}),
-    E.propuesta: frozenset({E.aprobada, E.rechazada}),
+    E.propuesta: frozenset({E.aprobada, E.rechazada, E.en_analisis}),
     E.aprobada: frozenset({E.ejecutada, E.propuesta}),
     E.ejecutada: frozenset({E.resuelta, E.sin_resolver}),
-    E.evidencia_insuficiente: frozenset(),
+    E.evidencia_insuficiente: frozenset({E.en_analisis}),
     E.rechazada: frozenset(),
     E.resuelta: frozenset(),
     E.sin_resolver: frozenset(),
@@ -97,16 +97,20 @@ class Entidad(BaseModel):
 
 
 class Impacto(BaseModel):
-    monto_cop: int = Field(ge=0)
+    monto_cop: int | None = Field(default=None, ge=0)
     tipo_impacto: TipoImpacto
     formula_id: str
     query_ids: list[str] = Field(min_length=1)
+    horizonte_dias: int | None = None
+    supuestos: list[str] = []
+    exposicion_id: str | None = None
 
 
 class Confianza(BaseModel):
-    valor: float = Field(ge=0, le=1)
+    valor: float | None = Field(default=None, ge=0, le=1)
     nivel: NivelConfianza
     motivo: str
+    naturaleza: str = "juicio_no_calibrado"
 
 
 class Metrica(BaseModel):
@@ -154,3 +158,11 @@ class Alerta(BaseModel):
     estado: EstadoAlerta
     historial_estados: list[CambioEstado] = Field(min_length=1)
     creada_en: datetime
+    relacionadas: list[str] = []
+    episodio: str | None = None
+    data_version: str | None = None
+    cerrada_por_recompra: bool = False
+    estado_episodio: str = "activo"
+    cierre_motivo: str | None = None
+    cierre_fecha: date | None = None
+    cierre_query_ids: list[str] = []

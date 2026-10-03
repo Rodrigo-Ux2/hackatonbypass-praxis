@@ -46,8 +46,8 @@ function Pestana({ alerta, abierta }: { alerta: Alerta; abierta: boolean }) {
 export function ListaExpedientes({ bandeja, digest }: { bandeja: Alerta[]; digest: Alerta[] }) {
   const ruta = usePathname();
   const abierta = (a: Alerta) => ruta === `/bandeja/${a.alert_id}`;
-  const pendientes = bandeja.filter((a) => porDecidir(a.estado));
-  const decididos = bandeja.filter((a) => !porDecidir(a.estado));
+  const pendientes = bandeja.filter((a) => porDecidir(a.estado) && !a.cerrada_por_recompra);
+  const decididos = bandeja.filter((a) => !porDecidir(a.estado) || a.cerrada_por_recompra);
 
   return (
     <>

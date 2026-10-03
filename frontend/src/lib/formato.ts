@@ -4,7 +4,7 @@ const fechaLarga = new Intl.DateTimeFormat("es-CO", { day: "numeric", month: "lo
 const fechaCorta = new Intl.DateTimeFormat("es-CO", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 const fechaHora = new Intl.DateTimeFormat("es-CO", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Bogota" });
 
-export const formatoPesos = (valor: number) => pesos.format(valor);
+export const formatoPesos = (valor: number | null | undefined) => valor == null ? "No cuantificado" : pesos.format(valor);
 export const formatoNumero = (valor: number) => numero.format(valor);
 export const formatoFechaLarga = (iso: string) => fechaLarga.format(new Date(`${iso.slice(0, 10)}T00:00:00Z`));
 export const formatoFechaCorta = (iso: string) => fechaCorta.format(new Date(`${iso.slice(0, 10)}T00:00:00Z`));

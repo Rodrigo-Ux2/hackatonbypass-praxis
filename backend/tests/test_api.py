@@ -5,7 +5,7 @@ from fastapi.testclient import TestClient
 
 from agentes.orquestador import Orquestador
 from contratos.alerta import Alerta, EstadoAlerta, Metrica, PoliticaRef, Severidad, TipoAlerta, transicion_valida
-from contratos.api import Seguimiento
+from contratos.api import VerificacionResultado
 from plataforma import app as aplicacion
 from plataforma.almacen import DATOS_EJEMPLO
 from plataforma.app import almacen, app
@@ -119,11 +119,14 @@ def test_analizar_y_aprobar_extremo_a_extremo(monkeypatch):
     assert cliente.get("/alertas/A-0001").json()["alerta"]["estado"] == "ejecutada"
 
 
-def test_analizar_dos_veces_es_conflicto(monkeypatch):
+def test_reanalizar_propuesta_genera_otra_version(monkeypatch):
     _con_orquestador_falso(monkeypatch)
     cliente.post("/alertas/A-0001/analizar")
+    version = almacen.paquetes['A-0001'].version_paquete
+    _con_orquestador_falso(monkeypatch)
     r = cliente.post("/alertas/A-0001/analizar")
-    assert r.status_code == 409 and r.json()["codigo"] == "transicion_invalida"
+    assert r.status_code == 202
+    assert almacen.paquetes['A-0001'].version_paquete == version + 1
 
 
 def test_decision_durante_el_analisis_es_conflicto(monkeypatch):
@@ -194,7 +197,7 @@ def _monitor_falso(llamadas, resultados):
     def verificar(alerta, ejecucion, horizonte):
         llamadas.append((ejecucion, horizonte))
         consulta = almacen.consultas["Q-0003"].model_copy(update={"query_id": f"Q-seg-{horizonte}"})
-        seguimiento = Seguimiento(
+        seguimiento = VerificacionResultado(
             horizonte_dias=horizonte, fecha_ejecucion=ejecucion, fecha_revision=ejecucion + timedelta(days=horizonte),
             resultado=resultados[horizonte], etiqueta="pagó", problema_activo=False, resumen="Revisión de prueba.",
             metricas=[Metrica(nombre="pct_recuperado", valor=100, unidad="%", query_id=consulta.query_id)])
@@ -225,7 +228,7 @@ def test_verifica_resultado_en_cada_horizonte_y_cierra_al_resolverse(monkeypatch
     assert llamadas == [(ejecucion, 7), (ejecucion, 30)]
     detalle = cliente.get(f"/alertas/{alert_id}").json()
     assert detalle["alerta"]["estado"] == "resuelta"
-    assert [s["horizonte_dias"] for s in detalle["seguimiento"]] == [7, 30]
+    assert [s["horizonte_dias"] for s in detalle["verificaciones"]] == [7, 30]
     assert {"Q-seg-7", "Q-seg-30"} <= {c["query_id"] for c in detalle["consultas"]}
     assert cliente.get("/bitacora").json()["integra"] is True
 
@@ -237,7 +240,7 @@ def test_si_la_verificacion_no_alcanza_la_base_nada_cambia(monkeypatch):
     monkeypatch.setattr(aplicacion, "monitor", caido)
     r = cliente.post("/simulacion/avanzar", params={"dias": 7})
     assert r.status_code == 503 and cliente.get("/simulacion").json()["fecha_simulada"] == "2026-07-13"
-    assert almacen.seguimientos == {} and almacen.alertas[alert_id].estado == EstadoAlerta.ejecutada
+    assert almacen.verificaciones == {} and almacen.alertas[alert_id].estado == EstadoAlerta.ejecutada
 
 
 def _deteccion(tipo, clave, corte, bandeja="bandeja", **extra):

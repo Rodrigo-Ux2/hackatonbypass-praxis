@@ -15,6 +15,9 @@ from agentes.errores import FalloAgente
 from agentes.escenarios import ESCENARIOS, Escenario
 from agentes.grafo import Dependencias, crear_grafo
 from agentes.modelos import ClaudeAnthropic, ClienteClaude
+from agentes.jev import ClienteJev
+from agentes.investigacion import EvidenciaCliente
+from datos.clientes import fuente_configurada
 from contratos.alerta import Alerta, EstadoAlerta
 from contratos.consulta import ConsultaRegistrada
 from contratos.paquete import DecisionHumana, TipoDecision
@@ -36,10 +39,15 @@ def evidencia_postgres(url: str) -> Evidencia:
 
 
 class Orquestador:
-    def __init__(self, claude: ClienteClaude, almacen: Almacen, evidencia: Evidencia) -> None:
+    def __init__(self, claude: ClienteClaude, almacen: Almacen, evidencia: Evidencia, jev=None, checkpointer=None) -> None:
         self._almacen = almacen
-        self._grafo = crear_grafo(Dependencias(claude=claude, almacen=almacen, evidencia=evidencia))
-        self._hilos: dict[str, str] = {}
+        self._evidencia = evidencia
+        self._grafo = crear_grafo(Dependencias(claude=claude, almacen=almacen, evidencia=evidencia,
+                                             jev=jev, checkpointer=checkpointer))
+
+    @property
+    def _hilos(self):
+        return self._almacen.hilos
 
     def soporta(self, alerta: Alerta) -> bool:
         return alerta.tipo in ESCENARIOS
@@ -47,7 +55,8 @@ class Orquestador:
     def analizar(self, alert_id: str) -> None:
         # Un hilo nuevo por análisis: un reintento desde `error` no hereda estado del intento anterior.
         hilo = f"{alert_id}-{uuid.uuid4().hex[:8]}"
-        self._hilos[alert_id] = hilo
+        with self._almacen.transaccion():
+            self._hilos[alert_id] = hilo
         self._correr(alert_id, {"alert_id": alert_id, "hilo": hilo})
 
     def en_pausa(self, alert_id: str) -> bool:
@@ -55,12 +64,25 @@ class Orquestador:
         return hilo is not None and self._grafo.get_state(self._config(hilo)).next == ("aprobacion",)
 
     def validar_decision(self, alert_id: str, decision: DecisionHumana) -> None:
-        if decision.decision == TipoDecision.rechazar or not decision.parametros:
+        if decision.decision == TipoDecision.rechazar:
             return
         paquete = self._almacen.paquetes[alert_id]
         alternativa = next((a for a in paquete.alternativas if a.accion_id == decision.accion_id), None)
         if alternativa is not None:
-            ejecutor.validar(alternativa, decision.parametros)
+            ejecutor.validar(alternativa, decision.parametros or alternativa.parametros)
+            if alternativa.roles_permitidos and decision.rol not in alternativa.roles_permitidos:
+                raise ejecutor.AccionNoPermitida('El rol no está habilitado para esta acción')
+        alerta=self._almacen.alertas[alert_id]
+        if alerta.data_version:
+            if decision.version_paquete!=paquete.version_paquete:
+                raise ejecutor.AccionNoPermitida('Revise y apruebe la versión vigente del paquete')
+            if alerta.estado_episodio not in ('activo','en_observacion') or paquete.fecha_corte!=self._almacen.fecha_simulada:
+                raise ejecutor.AccionNoPermitida('El contexto cambió; vuelva a analizar antes de aprobar')
+            fuente=getattr(self._evidencia,'fuente',None)
+            if fuente:
+                s=fuente(self._almacen.fecha_simulada)
+                if s.version!=paquete.data_version:
+                    raise ejecutor.AccionNoPermitida('Los datos cambiaron; vuelva a analizar la propuesta')
 
     def reanudar(self, alert_id: str, decision: DecisionHumana) -> None:
         self._correr(alert_id, Command(resume=decision.model_dump(mode="json")))
@@ -73,22 +95,36 @@ class Orquestador:
         return {"configurable": {"thread_id": hilo}}
 
     def _correr(self, alert_id: str, entrada: Any) -> None:
+        hilo=self._hilos[alert_id]
         try:
-            self._grafo.invoke(entrada, self._config(self._hilos[alert_id]))
+            self._grafo.invoke(entrada, self._config(hilo))
         except FalloAgente as fallo:
-            self._fallar(alert_id, fallo.codigo, fallo.mensaje)
+            if self._hilos.get(alert_id)==hilo:
+                self._fallar(alert_id, fallo.codigo, fallo.mensaje)
         except Exception as error:  # nunca se traga: queda en estado, bitácora y log
             log.exception("Fallo inesperado del grafo de %s", alert_id)
-            self._fallar(alert_id, "error_interno", repr(error))
+            if self._hilos.get(alert_id)==hilo:
+                self._fallar(alert_id, "error_interno", repr(error))
 
     def _fallar(self, alert_id: str, codigo: str, mensaje: str) -> None:
-        self._almacen.registrar("error_agente", alert_id, {"codigo": codigo, "mensaje": mensaje})
-        self._almacen.cambiar_estado(alert_id, EstadoAlerta.error, "orquestador")
+        with self._almacen.transaccion():
+            self._almacen.registrar("error_agente", alert_id, {"codigo": codigo, "mensaje": mensaje})
+            self._almacen.cambiar_estado(alert_id, EstadoAlerta.error, "orquestador")
 
 
 def crear_orquestador(almacen: Almacen) -> Orquestador | None:
     """Sin clave de Claude o sin base de datos no hay orquestador; la API responde 503 al pedir un análisis."""
     url = os.environ.get("DATABASE_URL")
-    if not os.environ.get("ANTHROPIC_API_KEY") or not url:
+    fuente=fuente_configurada()
+    if not os.environ.get("ANTHROPIC_API_KEY") or fuente is None:
         return None
-    return Orquestador(ClaudeAnthropic(), almacen, evidencia_postgres(url))
+    saver=None
+    if os.getenv('APP_DATABASE_URL'):
+        from langgraph.checkpoint.postgres import PostgresSaver
+        from psycopg.rows import dict_row
+        from psycopg_pool import ConnectionPool
+        pool=ConnectionPool(os.environ['APP_DATABASE_URL'],min_size=1,max_size=3,
+            kwargs={'autocommit':True,'prepare_threshold':0,'row_factory':dict_row,'options':'-c search_path=centinela_app'})
+        saver=PostgresSaver(pool)
+    return Orquestador(ClaudeAnthropic(), almacen,
+        EvidenciaCliente(fuente,evidencia_postgres(url) if url else None), jev=ClienteJev(),checkpointer=saver)

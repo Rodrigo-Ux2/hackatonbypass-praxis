@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 
-import { avanzarDia } from "@/app/acciones";
+import { avanzarDia, evaluarDia } from "@/app/acciones";
 
 export function BotonAvanzar({ deshabilitado }: { deshabilitado: boolean }) {
   const [pendiente, iniciar] = useTransition();
@@ -23,6 +23,11 @@ export function BotonAvanzar({ deshabilitado }: { deshabilitado: boolean }) {
       >
         {pendiente ? "Avanzando…" : deshabilitado ? "Último día del dataset" : "Avanzar un día"}
       </button>
+      <button type="button" disabled={pendiente} className="min-h-11 px-3 text-[15px] underline"
+        onClick={() => iniciar(async () => {
+          const resultado = await evaluarDia();
+          setError(resultado.ok ? null : resultado.mensaje);
+        })}>Revisar este día</button>
       {error && (
         <p role="alert" className="text-[14px] text-rechazo">
           {error}

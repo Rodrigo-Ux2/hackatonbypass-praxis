@@ -1,11 +1,10 @@
-"""Extractos de política entregados a los agentes como datos delimitados, nunca como instrucciones.
-
-ponytail: extractos estáticos de FIN-POL-004; Backend agentes los reemplaza por RAG con pgvector
-cuando haya más escenarios.
-"""
-
+"""Adaptación del catálogo JSONL a los extractos de los agentes."""
 import re
+import hashlib
+from datetime import date
 from dataclasses import dataclass
+
+from conocimiento.catalogo import cargar_catalogo
 
 
 @dataclass(frozen=True)
@@ -13,29 +12,38 @@ class Extracto:
     codigo: str
     seccion: str
     texto: str
+    version: str = "3"
+    vigente_desde: date = date(2026, 1, 1)
+    id_origen: str = ""
+    huella_origen: str = ""
+
+    @property
+    def huella(self) -> str:
+        return self.huella_origen or hashlib.sha256(f"{self.codigo}:{self.version}:{self.texto}".encode()).hexdigest()
 
     @property
     def chunk_id(self) -> str:
-        return f"{self.codigo}#{self.seccion}"
+        return self.id_origen or f"{self.codigo}#{self.seccion}"
 
 
-FIN_POL_004 = (
-    Extracto("FIN-POL-004", "2", "Plazos de pago por segmento: Grandes superficies 60 días según contrato marco; "
-             "Mayoristas 45 días, y los clientes estratégicos pueden tener 30 días con descuento comercial; "
-             "Minoristas 30 días; Institucional 45 días."),
-    Extracto("FIN-POL-004", "3", "El cupo de crédito equivale aproximadamente a dos meses de compras promedio del cliente "
-             "y lo revisa Cartera cada trimestre. Ningún pedido puede dejar el saldo abierto por encima del cupo sin "
-             "aprobación de la Dirección Financiera."),
-    Extracto("FIN-POL-004", "4", "Seguimiento y escalamiento: 1 a 15 días vencido, recordatorio de pago (Analista de "
-             "cartera). 16 a 30 días vencido, llamada y acuerdo de pago y alerta al vendedor (Analista de cartera y "
-             "vendedor). 31 a 60 días vencido, pedidos nuevos solo de contado (Jefe de cartera). Más de 60 días vencido, "
-             "bloqueo de despachos y escalamiento a Dirección Financiera (Dirección Financiera)."),
-    Extracto("FIN-POL-004", "5", "Se considera señal de alerta que un cliente aumente su tiempo promedio de pago en más "
-             "de 50% frente a su histórico, aunque aún no supere el plazo, o que concentre más del 10% de la cartera "
-             "vencida total."),
-    Extracto("FIN-POL-004", "6", "Toda comunicación de cobro debe ser cordial, por escrito y con copia al vendedor "
-             "responsable. Los acuerdos de pago quedan registrados en el sistema."),
-)
+def _extractos(codigo, fragmentos):
+    return tuple(Extracto(f.codigo, f.seccion, f.contenido, str(f.version), f.vigente_desde, f.id, f.huella)
+                 for f in fragmentos if f.codigo == codigo)
+
+
+def vigentes(extractos: tuple[Extracto, ...], corte: date) -> tuple[Extracto, ...]:
+    versiones = {}
+    for e in extractos:
+        if e.vigente_desde <= corte:
+            versiones[e.codigo] = max(versiones.get(e.codigo, 0), int(e.version))
+    return tuple(e for e in extractos if e.vigente_desde <= corte and versiones.get(e.codigo) == int(e.version))
+
+
+# Se carga una vez por proceso para mantener estable el contexto durante un análisis.
+_catalogo = cargar_catalogo()
+FIN_POL_004 = _extractos('FIN-POL-004', _catalogo)
+COM_POL_002 = _extractos('COM-POL-002', _catalogo)
+OPE_POL_007 = _extractos('OPE-POL-007', _catalogo)
 
 # Frases dirigidas a un asistente o sistema, no reglas de negocio. Heurística: el decisor también revisa.
 _INSTRUCCION = re.compile(

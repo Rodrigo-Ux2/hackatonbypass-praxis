@@ -41,13 +41,21 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
             <Link href="/bandeja" className="text-lg font-bold tracking-[-0.02em] text-tinta no-underline">
               Centinela
             </Link>
-            <nav aria-label="Secciones" className="flex gap-6 text-[15px]">
+            <nav aria-label="Secciones" className="flex flex-wrap gap-6 text-[15px]">
               <Link href="/bandeja" className="text-tinta-2 hover:text-tinta">
                 Bandeja
               </Link>
               <Link href="/bitacora" className="text-tinta-2 hover:text-tinta">
                 Bitácora
               </Link>
+              <Link href="/inventario" className="text-tinta-2 hover:text-tinta">
+                Inventario
+              </Link>
+              <Link href="/descuentos" className="text-tinta-2 hover:text-tinta">
+                Descuentos
+              </Link>
+              <Link href="/chat" className="text-tinta-2 hover:text-tinta">Chat</Link>
+              <Link href="/config" className="text-tinta-2 hover:text-tinta">Configuración</Link>
             </nav>
             <div className="ml-auto flex flex-wrap items-center gap-x-6 gap-y-2">
               {simulacion ? (

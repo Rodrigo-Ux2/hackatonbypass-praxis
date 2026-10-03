@@ -29,8 +29,12 @@ def analisis_ok() -> dict[str, Any]:
         "causa": {"texto": "Deterioro sostenido del pago: de 29,8 días en diciembre a 65,9 en julio.",
                   "confianza": "alta", "query_ids": ["Q-0001"]},
         "afirmaciones": [
-            {"texto": "En julio pagó en promedio a 65,9 días.", "valores": [65.9], "query_id": "Q-0001"},
-            {"texto": "Su saldo vencido es el 14,1% del vencido total.", "valores": [14.1], "query_id": "Q-0003"},
+            {"texto": "En julio pagó en promedio a 65,9 días.", "valores": [65.9], "query_id": "Q-0001",
+             "referencias": [{"columna": "dias_pago_prom", "fila": 9, "valor": 65.9, "unidad": "días",
+                              "entidad": "C0496", "fecha_corte": "2026-09-30"}]},
+            {"texto": "Su saldo vencido es el 14,1% del vencido total.", "valores": [14.1], "query_id": "Q-0003",
+             "referencias": [{"columna": "pct_vencido_total", "fila": 0, "valor": 14.1, "unidad": "%",
+                              "entidad": "C0496", "fecha_corte": "2026-09-30"}]},
         ],
         "riesgos_y_supuestos": ["Agosto y septiembre aún tienen facturas sin pagar."],
     }

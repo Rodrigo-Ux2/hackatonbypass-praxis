@@ -3,6 +3,7 @@
 import { refresh } from "next/cache";
 
 import { api, FalloApi, type DecisionHumana } from "@/lib/api";
+import type { components } from "@/lib/api-tipos";
 
 export type ResultadoAccion = { ok: true } | { ok: false; mensaje: string };
 
@@ -30,4 +31,28 @@ export async function decidir(alertId: string, decision: DecisionHumana): Promis
 
 export async function analizar(alertId: string): Promise<ResultadoAccion> {
   return ejecutar(() => api(`/alertas/${encodeURIComponent(alertId)}/analizar`, { method: "POST" }));
+}
+
+export async function evaluarDia(): Promise<ResultadoAccion> {
+  return ejecutar(() => api('/simulacion/evaluar', { method: 'POST' }));
+}
+
+export async function registrarSeguimiento(alertId: string, fecha: string, nota: string): Promise<ResultadoAccion> {
+  return ejecutar(() => api(`/alertas/${encodeURIComponent(alertId)}/seguimientos`, {
+    method: 'POST', body: JSON.stringify({ fecha, nota, tipo: 'contacto', usuario: 'cfo.demo' }),
+  }));
+}
+
+export async function actualizarTarea(alertId: string, pasoId: string, entrada: components["schemas"]["ActualizacionTarea"]): Promise<ResultadoAccion> {
+  return ejecutar(() => api(`/alertas/${encodeURIComponent(alertId)}/tareas/${encodeURIComponent(pasoId)}`, {
+    method: "POST", body: JSON.stringify(entrada),
+  }));
+}
+
+export async function cerrarEpisodio(alertId: string, entrada: components["schemas"]["CierreEpisodio"]): Promise<ResultadoAccion> {
+  return ejecutar(() => api(`/alertas/${encodeURIComponent(alertId)}/cierre`, { method: "POST", body: JSON.stringify(entrada) }));
+}
+
+export async function prepararOferta(alertId: string, entrada: components["schemas"]["SolicitudOferta"]): Promise<ResultadoAccion> {
+  return ejecutar(() => api(`/alertas/${encodeURIComponent(alertId)}/oferta`, { method: "POST", body: JSON.stringify(entrada) }));
 }

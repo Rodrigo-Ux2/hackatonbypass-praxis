@@ -1,5 +1,8 @@
 FROM python:3.12-slim
 
+# LightGBM requiere el runtime OpenMP.
+RUN apt-get update && apt-get install -y --no-install-recommends libgomp1 && rm -rf /var/lib/apt/lists/*
+
 RUN pip install --no-cache-dir uv
 WORKDIR /app
 COPY pyproject.toml uv.lock ./

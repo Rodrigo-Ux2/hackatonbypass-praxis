@@ -1,5 +1,5 @@
 import { MarcaAnexo, Resultado } from "@/componentes/etiquetas";
-import type { Seguimiento as Revision } from "@/lib/api";
+import type { VerificacionResultado as Revision } from "@/lib/api";
 import { formatoFechaCorta } from "@/lib/formato";
 
 const HORIZONTES = [7, 30, 60];

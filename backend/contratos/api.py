@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 from contratos.alerta import Alerta, Metrica
 from contratos.consulta import ConsultaRegistrada
 from contratos.paquete import DecisionPackage
+from contratos.ejecucion import EjecucionSandbox
 
 
 class EstadoSimulacion(BaseModel):
@@ -33,7 +34,7 @@ class ResultadoSeguimiento(StrEnum):
     sin_resolver = "sin_resolver"
 
 
-class Seguimiento(BaseModel):
+class VerificacionResultado(BaseModel):
     """Verificación de resultado de una alerta ejecutada, a 7, 30 o 60 días simulados de la ejecución."""
     horizonte_dias: int
     fecha_ejecucion: date
@@ -49,7 +50,8 @@ class DetalleAlerta(BaseModel):
     alerta: Alerta
     paquete: DecisionPackage | None
     consultas: list[ConsultaRegistrada]
-    seguimiento: list[Seguimiento] = []
+    verificaciones: list[VerificacionResultado] = []
+    ejecuciones: list[EjecucionSandbox] = []
 
 
 class EventoBitacora(BaseModel):

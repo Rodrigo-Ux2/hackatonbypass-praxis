@@ -1,0 +1,36 @@
+# Documentación de Centinela
+
+Revisión del **2026-10-03** sobre `feat/churn-e2e`. Documenta requisitos obligatorios, referencias del kit, ampliaciones y validaciones pendientes.
+
+Entradas principales: [Cumplimiento del kit](cumplimiento-kit.md), [autoridad y planes de demo](autoridad-y-planes-demo.md) y [demo de cinco minutos](demo-cinco-minutos.md).
+
+## Guías generales
+
+| Necesidad | Documento |
+|---|---|
+| Instalar y arrancar | [README principal](../README.md) y [operación y validación](operacion-y-validacion.md) |
+| Entender componentes, flujos y persistencia | [Arquitectura actual](arquitectura-actual.md) |
+| Conocer fuentes, cortes temporales y políticas | [Datos y políticas](datos-y-politicas.md) |
+| Consumir y exportar políticas por módulo | [Catálogo JSONL](../knowledge/README.md) |
+| Integrar API, contratos y eventos | [Contratos y API](contratos-y-api.md) |
+| Ver cobertura del reto, límites y trabajo pendiente | [Estado y pendientes](estado-y-pendientes.md) |
+| Agregar un flujo de agentes o un servicio analítico | [Guía para agregar un escenario](guia-agregar-escenario.md) |
+| Trabajar en la interfaz | [Frontend](../frontend/README.md) y [producto](../PRODUCT.md) |
+
+## Escenarios
+
+| Escenario | Alcance disponible | Documentación |
+|---|---|---|
+| Churn | Detección automática, investigación, tareas comerciales y seguimiento | [Guía](escenarios/churn/README.md), [datos y reglas](escenarios/churn/datos-y-reglas.md), [alcance y límites](escenarios/churn/alcance-y-limitaciones.md), [replay](escenarios/churn/evaluacion-kit.json) |
+| Mora | Detector automático, evidencia CSV/PostgreSQL, propuesta, aprobación, tareas y cierre sandbox | [Guía](escenarios/mora/README.md), [consultas y política](escenarios/mora/consultas-y-politica.md) |
+| Descuentos | Control semanal PASA/NO PASA por vendedor, alerta al gerente, evaluación de beneficio con Claude y medidas de COM-POL-002 | [Guía](escenarios/descuentos/README.md) |
+| Pricing | Modelo CatBoost y optimizador ante nuevo costo; API/CLI | [Guía y evaluaciones](escenarios/pricing/README.md) |
+| Inventario | Modelo LightGBM, compras y reajustes de OC; pantalla/API/CLI | [Guía](escenarios/inventario/README.md) |
+
+## Fuentes y mantenimiento
+
+La [transcripción del reto](<../Hackathon By Paseo.pptx.md>) se conserva como fuente original, con una nota que la distingue del producto actual. El kit local y sus documentos pertenecen al material de entrada y no se editan para describir la aplicación.
+
+Los antiguos planes del MVP y de orquestación, junto con la guía de arquitectura propuesta, fueron sustituidos por estas guías. Su historia permanece en Git. Las decisiones todavía pertinentes se consolidaron en arquitectura, datos, contratos y pendientes; no se mantienen instrucciones para volver a implementar módulos ya existentes.
+
+Al cambiar una función, actualiza su escenario y las guías generales afectadas. Los esquemas completos viven en Pydantic/OpenAPI; evita duplicarlos como especificaciones manuales. Los resultados de evaluaciones deben indicar corte, método y origen del informe.

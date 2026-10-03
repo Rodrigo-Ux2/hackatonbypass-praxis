@@ -9,15 +9,19 @@ import hashlib
 import json
 import re
 import threading
+import uuid
 from collections.abc import Callable
+from contextlib import contextmanager
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
 from contratos.alerta import Alerta, CambioEstado, EstadoAlerta, Severidad, TipoAlerta, transicion_valida
-from contratos.api import EventoBitacora, ResultadoSeguimiento, Seguimiento
+from contratos.api import EventoBitacora, ResultadoSeguimiento, VerificacionResultado
 from contratos.consulta import ConsultaRegistrada
 from contratos.paquete import DecisionHumana, DecisionPackage, RechazoPrevio, TipoDecision
+from contratos.seguimiento import Seguimiento
+from plataforma.persistencia import RepositorioPostgres, serializable
 from vigia.deteccion import Deteccion
 from vigia.resultados import HORIZONTES, Revision
 
@@ -45,11 +49,16 @@ def _huella(anterior: str, cuerpo: dict[str, Any]) -> str:
 
 
 class Almacen:
-    def __init__(self) -> None:
+    def __init__(self, app_url: str | None = None, ejemplos: bool = True) -> None:
         # El grafo corre en otro hilo: el candado protege estados y la cadena de huellas.
         self._candado = threading.RLock()
         self._suscriptores: dict[asyncio.Queue, asyncio.AbstractEventLoop] = {}
+        self._repositorio = RepositorioPostgres(app_url) if app_url else None
+        self._local = threading.local()
+        self.ejemplos = ejemplos
         self._cargar()
+        with self.transaccion():
+            pass
 
     def _cargar(self) -> None:
         crudo = json.loads(DATOS_EJEMPLO.read_text(encoding="utf-8"))
@@ -62,10 +71,72 @@ class Almacen:
         self.memoria: dict[str, list[RechazoPrevio]] = {}
         # Acciones ejecutadas en sandbox, por clave de idempotencia "alerta:accion".
         self.sandbox: dict[str, dict[str, Any]] = {}
-        # Verificaciones de resultado por alerta: también son las etiquetas de resultado para aprendizaje.
+        # Seguimiento comercial registrado por usuarios (contactos, observaciones, resultados).
         self.seguimientos: dict[str, list[Seguimiento]] = {}
+        # Verificaciones de resultado por alerta: también son las etiquetas de resultado para aprendizaje.
+        self.verificaciones: dict[str, list[VerificacionResultado]] = {}
         # Causas (tipo, clave) que se sumaron a otra alerta: cuentan como ya alertadas.
         self.fusionadas: set[tuple[TipoAlerta, str]] = set()
+        self.decisiones: list[dict[str, Any]] = []
+        self.hilos: dict[str, str] = {}
+        self.trabajos: dict[str, dict[str, Any]] = {}
+        if not self.ejemplos:
+            self.alertas.clear(); self.paquetes.clear(); self.consultas.clear()
+            self.fecha_simulada = FECHA_INICIO
+
+    @property
+    def persistente(self):
+        return self._repositorio is not None
+
+    def _snapshot(self):
+        return serializable({**{k:getattr(self,k) for k in ('alertas','paquetes','consultas','fecha_simulada',
+            'bitacora','memoria','sandbox','seguimientos','verificaciones','decisiones','hilos','trabajos')},
+            'fusionadas':sorted(self.fusionadas)})
+
+    def _restaurar(self,d):
+        for nombre,tipo in [('alertas',Alerta),('paquetes',DecisionPackage),('consultas',ConsultaRegistrada)]:
+            setattr(self,nombre,{k:tipo.model_validate(v) for k,v in d[nombre].items()})
+        self.fecha_simulada=date.fromisoformat(d['fecha_simulada'])
+        self.bitacora=[EventoBitacora.model_validate(x) for x in d['bitacora']]
+        self.memoria={k:[RechazoPrevio.model_validate(x) for x in v] for k,v in d['memoria'].items()}
+        self.seguimientos={k:[Seguimiento.model_validate(x) for x in v] for k,v in d.get('seguimientos',{}).items()}
+        self.verificaciones={k:[VerificacionResultado.model_validate(x) for x in v] for k,v in d.get('verificaciones',{}).items()}
+        self.fusionadas={(TipoAlerta(t),c) for t,c in d.get('fusionadas',[])}
+        for k,default in [('sandbox',{}),('decisiones',[]),('hilos',{}),('trabajos',{})]: setattr(self,k,d.get(k,default))
+
+    @contextmanager
+    def transaccion(self):
+        with self._candado:
+            if getattr(self._local,'activa',False):
+                yield
+                return
+            self._local.activa=True
+            anterior=self._snapshot()
+            try:
+                if not self._repositorio:
+                    yield
+                    return
+                with self._repositorio.unidad() as (c,d):
+                    self._local.conexion=c
+                    if d is not None: self._restaurar(d)
+                    yield
+                    self._repositorio.guardar(c,self._snapshot(),self.bitacora)
+            except BaseException:
+                self._restaurar(anterior)
+                raise
+            finally:
+                self._local.activa=False
+                self._local.conexion=None
+
+    def encolar(self,tipo,alert_id,datos=None):
+        existente=next((t for t in self.trabajos.values() if t['tipo']==tipo and t['alert_id']==alert_id
+                        and t['estado'] in ('pendiente','ejecutando')),None)
+        if existente:
+            return existente['id']
+        clave=f"{tipo}:{alert_id}:{uuid.uuid4().hex}"
+        self.trabajos.setdefault(clave,{'id':clave,'tipo':tipo,'alert_id':alert_id,'datos':datos or {},
+            'estado':'pendiente','intentos':0,'lease_hasta':None})
+        return clave
 
     # --- reloj
     def avanzar(self, dias: int, vigia: Callable[[date], list[Deteccion]] | None = None,
@@ -90,7 +161,15 @@ class Almacen:
     def reiniciar(self, dia: date | None) -> date:
         """Con un día inicial se descartan las alertas de ejemplo posteriores: ese día todavía no existían."""
         with self._candado:
+            if any(t['estado']=='ejecutando' for t in self.trabajos.values()):
+                raise TransicionInvalida('Espere a que termine el trabajo en curso antes de reiniciar')
+            if self.persistente and getattr(self._local,'conexion',None):
+                from psycopg.types.json import Jsonb
+                self._local.conexion.execute('INSERT INTO centinela_app.simulaciones(id,contenido) VALUES(%s,%s)',
+                                            (uuid.uuid4(),Jsonb(self._snapshot())))
+            auditoria = self.bitacora if self.persistente else []
             self._cargar()
+            self.bitacora = auditoria
             if dia:
                 self.fecha_simulada = dia
                 futuras = [a for a in self.alertas.values() if a.fecha_simulada > dia]
@@ -111,7 +190,7 @@ class Almacen:
             ejecucion = self.fecha_ejecucion(alerta.alert_id)
             if alerta.estado != EstadoAlerta.ejecutada or ejecucion is None:
                 continue
-            hechos = {s.horizonte_dias for s in self.seguimientos.get(alerta.alert_id, [])}
+            hechos = {s.horizonte_dias for s in self.verificaciones.get(alerta.alert_id, [])}
             for horizonte in HORIZONTES:
                 if horizonte in hechos or ejecucion + timedelta(days=horizonte) > hasta:
                     continue
@@ -123,10 +202,10 @@ class Almacen:
                     break
         return revisiones
 
-    def _aplicar_seguimiento(self, alert_id: str, seguimiento: Seguimiento, consultas: list[ConsultaRegistrada]) -> None:
+    def _aplicar_seguimiento(self, alert_id: str, seguimiento: VerificacionResultado, consultas: list[ConsultaRegistrada]) -> None:
         for consulta in consultas:
             self.consultas[consulta.query_id] = consulta
-        self.seguimientos.setdefault(alert_id, []).append(seguimiento)
+        self.verificaciones.setdefault(alert_id, []).append(seguimiento)
         self.registrar("resultado_verificado", alert_id, seguimiento.model_dump(mode="json"))
         if seguimiento.resultado != ResultadoSeguimiento.en_curso:
             self.cambiar_estado(alert_id, EstadoAlerta(seguimiento.resultado.value), "monitor")
@@ -188,9 +267,17 @@ class Almacen:
         with self._candado:
             if self.alertas[alert_id].estado != EstadoAlerta.propuesta:
                 raise TransicionInvalida("Solo se decide sobre alertas en estado propuesta")
+            paquete=self.paquetes.get(alert_id)
+            if paquete and decision.version_paquete is not None and decision.version_paquete!=paquete.version_paquete:
+                raise TransicionInvalida('La versión del paquete cambió; revise la propuesta actual')
+            if self.alertas[alert_id].cerrada_por_recompra and decision.decision!='rechazar':
+                raise TransicionInvalida('El cliente ya recompró; esta propuesta quedó obsoleta')
             hacia = EstadoAlerta.rechazada if decision.decision == TipoDecision.rechazar else EstadoAlerta.aprobada
             alerta = self.cambiar_estado(alert_id, hacia, actor=decision.usuario)
             self.registrar("decision_humana", alert_id, decision.model_dump(mode="json"))
+            self.decisiones.append({'decision_id':uuid.uuid4().hex,'alert_id':alert_id,
+                'fecha_simulada':str(self.fecha_simulada),'version_paquete':paquete.version_paquete if paquete else None,
+                **decision.model_dump(mode='json')})
             return alerta
 
     # --- memoria de decisiones

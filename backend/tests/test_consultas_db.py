@@ -6,6 +6,7 @@ import pytest
 
 from agentes.consultas import conectar, consultas_mora
 from agentes.riesgo_mora import riesgo_mora
+from datos.clientes import cargar_postgres
 
 URL = os.environ.get("DATABASE_URL")
 
@@ -61,3 +62,11 @@ def test_modelo_de_riesgo_ubica_a_c0496_primero_al_cierre():
     riesgo = datos["riesgo_mora_ml"][0]
     assert riesgo["puesto_riesgo"] == 1 and riesgo["auc_validacion"] > 0.8
     assert len(datos["factores_riesgo_ml"]) == 7
+
+
+def test_dimensiones_churn_desde_vistas_solo_lectura():
+    s = cargar_postgres(URL, date(2026,9,30))
+    assert all(p.get('canal') for p in s.pedidos)
+    assert all(r.get('proveedor_id') and r.get('canal') and r.get('vendedor_id') for r in s.lineas)
+    assert s.consulta('senales_churn','C0061').fecha_corte == s.corte
+    assert s.consulta('cohortes_churn','C0061').nombre == 'cohortes_churn'

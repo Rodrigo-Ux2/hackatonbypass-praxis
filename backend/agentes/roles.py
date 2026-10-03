@@ -3,15 +3,16 @@
 import json
 from typing import Any, Literal
 
-from pydantic import BaseModel, create_model
+from pydantic import BaseModel, create_model, Field
 
 from agentes.escenarios import Escenario
 from agentes.politicas import Extracto
 from contratos.alerta import Alerta
 from contratos.consulta import ConsultaRegistrada
 from contratos.paquete import Alternativa, RechazoPrevio
+from contratos.paquete import ReferenciaMetrica
 
-PROMPT_VERSION = "cartera-1"
+PROMPT_VERSION = "kit-planes-5"
 Nivel = Literal["alta", "media", "baja"]
 
 REGLAS = """Reglas que no se negocian:
@@ -24,12 +25,18 @@ REGLAS = """Reglas que no se negocian:
 SISTEMA_ANALISTA = f"""Eres el Analista de Centinela, el sistema que vigila la operación de una distribuidora colombiana.
 Recibes una alerta, la evidencia ya consultada y extractos de la política aplicable. Explicas qué pasó y por qué.
 Cada hallazgo cita una sola consulta en query_id y lista en valores exactamente las cifras que menciona su texto.
+Cada valor numérico incluye referencias: columna, fila (índice desde cero), valor, unidad, entidad y fecha_corte.
+Las unidades deben corresponder a la columna: COP, días, %, veces, coeficiente o cantidad.
+La entidad debe figurar en la fila o en cliente_id/vendedor_id de los parámetros de la consulta.
 La causa cita en query_ids las consultas que la sostienen.
 {REGLAS}"""
 
 SISTEMA_ESTRATEGA = f"""Eres el Estratega de Centinela. Las acciones que la política permite y su impacto ya fueron calculados.
 Eliges cuál recomendar entre ellas, sin inventar acciones, y escribes un resumen de una o dos frases para el gerente
 que va a decidir, más los riesgos de tu recomendación.
+Puedes proponer de uno a tres planes combinando acciones del catálogo en orden de ejecución, usando planes.
+Si combinas, selecciona plan_recomendado por índice desde cero. Incluye diagnóstico y las coordinaciones necesarias.
+Compara efectos sobre margen, caja, continuidad comercial y operación. No prometas recuperación causal.
 {REGLAS}"""
 
 SISTEMA_DECISOR = """Eres un verificador de decisiones. Respondes preguntas cerradas sobre una propuesta y, para cada una,
@@ -42,12 +49,14 @@ class AfirmacionLLM(BaseModel):
     texto: str
     valores: list[float]
     query_id: str
+    referencias: list[ReferenciaMetrica] = []
 
 
 class CausaLLM(BaseModel):
     texto: str
     confianza: Nivel
     query_ids: list[str]
+    estado: Literal["hecho_observado", "hipotesis", "desconocida"] = "hipotesis"
 
 
 class AnalisisLLM(BaseModel):
@@ -55,11 +64,30 @@ class AnalisisLLM(BaseModel):
     causa: CausaLLM
     afirmaciones: list[AfirmacionLLM]
     riesgos_y_supuestos: list[str]
+    evidencia_faltante: list[str] = []
+
+
+class EvaluacionBeneficioLLM(BaseModel):
+    clasificacion: Literal["solo_mala_practica", "beneficio_aparente", "no_concluyente"]
+    justificacion: str
+    query_ids: list[str]
+
+
+class AnalisisDescuentoLLM(AnalisisLLM):
+    """Descuentos: además del análisis, el beneficio comercial de la práctica. No decide el resultado."""
+    evaluacion_beneficio: EvaluacionBeneficioLLM
+
+
+def esquema_analisis(tipo: str) -> type[AnalisisLLM]:
+    return AnalisisDescuentoLLM if tipo == "descuento_fuera_politica" else AnalisisLLM
 
 
 def esquema_redaccion(acciones: list[str]) -> type[BaseModel]:
+    plan=create_model('PlanEstrategico', acciones=(list[Literal[tuple(acciones)]], Field(min_length=1,max_length=5)))
     return create_model("RedaccionEstratega", accion_recomendada=(Literal[tuple(acciones)], ...),
-                        resumen=(str, ...), riesgos=(list[str], ...))
+                        resumen=(str, ...), riesgos=(list[str], ...),
+                        planes=(list[plan], Field(default_factory=list,max_length=3)),
+                        plan_recomendado=(int, Field(default=0,ge=0,le=2)))
 
 
 def esquema_decisor(acciones: list[str]) -> type[BaseModel]:
@@ -71,14 +99,16 @@ def esquema_decisor(acciones: list[str]) -> type[BaseModel]:
         urgencia=(Nivel, ...), extractos_con_instrucciones=(list[str], ...))
 
 
-def _pesos(monto: int) -> str:
+def _pesos(monto: int | None) -> str:
+    if monto is None:
+        return "no cuantificado; no hay estimación de recuperación atribuible"
     return "$ " + f"{monto:,}".replace(",", ".")
 
 
 def _consultas(consultas: list[ConsultaRegistrada]) -> str:
     return "\n".join(
         f'<consulta query_id="{c.query_id}" nombre="{c.nombre}" corte="{c.fecha_corte}">\n'
-        f'{json.dumps({"columnas": c.columnas, "filas": c.filas}, ensure_ascii=False)}\n</consulta>'
+        f'{json.dumps({"columnas": c.columnas, "filas": c.filas,"parametros":c.parametros}, ensure_ascii=False)}\n</consulta>'
         for c in consultas)
 
 
@@ -96,7 +126,10 @@ def _rechazos(rechazos: list[RechazoPrevio]) -> str:
 def _alternativas(alternativas: list[Alternativa]) -> str:
     return "\n".join(
         f"- {a.accion_id}: {a.descripcion} Impacto: {_pesos(a.impacto_esperado.monto_cop)}. "
-        f"Responsable: {a.responsable}. Permitida por: {a.permitida_por}."
+        f"Responsable: {a.responsable}. Permitida por: {a.permitida_por}. "
+        f"Restricciones: {json.dumps(a.restricciones, ensure_ascii=False)}. "
+        f"Riesgos y consecuencias: {json.dumps(a.riesgos, ensure_ascii=False)}. "
+        f"Pasos: {json.dumps([p.model_dump() for p in a.pasos], ensure_ascii=False)}."
         for a in alternativas)
 
 

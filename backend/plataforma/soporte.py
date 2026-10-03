@@ -1,0 +1,61 @@
+"""Endpoints de soporte; importar la aplicación dentro del handler evita estado duplicado."""
+import os
+from fastapi import APIRouter, HTTPException
+from fastapi.sse import EventSourceResponse, ServerSentEvent
+
+from agentes.chat import seleccionar, consultar
+from agentes.modelos import ClaudeAnthropic
+from agentes.errores import FalloAgente
+from contratos.chat import SolicitudChat, ConfiguracionDemo, RespuestaChat
+
+router=APIRouter()
+
+
+@router.get('/config',response_model=ConfiguracionDemo)
+def configuracion():
+    return ConfiguracionDemo(reglas={
+        'churn':'>3 intervalos entre pedidos no cancelados, mínimo 10 pedidos; comparación sin redondeo.',
+        'mora':'>15 días vencido o saldo sobre cupo o aumento >50% del plazo observado de pago.',
+        'descuentos':'Control semanal por vendedor conforme a COM-POL-002; descuento efectivo y aprobación especial.'},
+        autoridades={'gerencia':'CFO simulado: aprobar planes dentro de política; no concede excepciones implícitas.',
+            'gerencia_comercial':'Excepciones de descuento dentro del máximo especial de COM-POL-002.',
+            'direccion_financiera':'Excepción expresa por exceso de cupo; no levanta bloqueos por mora.',
+            'gerencia_general':'Venta bajo costo requiere atribución específica. No habilitada en esta demo.'},
+        limitaciones=['Solo tareas y borradores sandbox.', 'No hay autenticación empresarial.',
+            'No se alteran umbrales en el perfil oficial.', 'Cupo y atributos del catálogo son foto final.',
+            'Las identidades declaradas no prueban autoridad real.'])
+
+
+@router.post('/chat',response_class=EventSourceResponse,
+    responses={200: {'model': RespuestaChat, 'description': 'SSE: estado, respuesta (payload RespuestaChat), error y fin.'}})
+def chat(solicitud:SolicitudChat):
+    from plataforma import app as api
+    with api.almacen.transaccion():
+        corte=api.almacen.fecha_simulada
+        contexto=api._alerta_o_404(solicitud.alert_id) if solicitud.alert_id else None
+        cid=contexto.entidad.entidad_id if contexto and contexto.entidad.tipo_entidad=='cliente' else None
+    if api.fuente is None:
+        raise HTTPException(503,('sin_fuente','Configure una fuente para consultar datos'))
+    def eventos():
+        yield ServerSentEvent(event='estado',data={'mensaje':'Consultando evidencia de solo lectura'})
+        try:
+            modelo=ClaudeAnthropic() if os.getenv('ANTHROPIC_API_KEY') else None
+            plan=seleccionar(solicitud.pregunta,cid,modelo)
+            if plan.hasta and plan.hasta>corte:
+                raise ValueError('No se permiten consultas posteriores al reloj simulado')
+            snapshot=api.fuente(plan.hasta or corte)
+            respuesta=consultar(plan,snapshot)
+            with api.almacen.transaccion():
+                if api.almacen.fecha_simulada!=corte:
+                    raise ValueError('El reloj cambió; repita la consulta')
+                for q in respuesta.consultas:api.almacen.consultas[q.query_id]=q
+                api.almacen.registrar('chat_consultado',solicitud.alert_id,
+                    {'consulta':plan.model_dump(mode='json'),'query_ids':[q.query_id for q in respuesta.consultas],
+                     'modo':'modelo_selector' if modelo else 'catalogo_local'})
+            yield ServerSentEvent(event='respuesta',data=respuesta.model_dump(mode='json'))
+        except (ValueError,FalloAgente) as exc:
+            yield ServerSentEvent(event='error',data={'mensaje':str(exc)})
+        except Exception:
+            yield ServerSentEvent(event='error',data={'mensaje':'No se pudo consultar la fuente. Revise su disponibilidad.'})
+        yield ServerSentEvent(event='fin',data={})
+    return eventos()

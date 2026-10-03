@@ -4,6 +4,108 @@
  */
 
 export interface paths {
+    "/inventario/modelo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Estado Modelo */
+        get: operations["estado_modelo_inventario_modelo_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inventario/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Obtener Plan */
+        get: operations["obtener_plan_inventario_plan_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/politicas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Listar Politicas */
+        get: operations["listar_politicas_politicas_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/politicas/buscar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Buscar Politicas */
+        get: operations["buscar_politicas_politicas_buscar_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Configuracion */
+        get: operations["configuracion_config_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/chat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Chat */
+        post: operations["chat_chat_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/simulacion": {
         parameters: {
             query?: never;
@@ -13,6 +115,43 @@ export interface paths {
         };
         /** Estado Simulacion */
         get: operations["estado_simulacion_simulacion_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pricing/simular": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Simular Pricing */
+        post: operations["simular_pricing_pricing_simular_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/descuentos/control": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Control Descuentos
+         * @description Pasa o no pasa de cada vendedor en una semana cerrada al día simulado (por defecto, la última).
+         */
+        get: operations["control_descuentos_descuentos_control_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -33,9 +172,27 @@ export interface paths {
         /**
          * Avanzar
          * @description Detecta, verifica el resultado de las alertas ejecutadas y analiza solas las alertas nuevas de Bandeja.
-         *     Sin DATABASE_URL el reloj avanza sin detectar ni verificar.
+         *     El Vigía SQL de cartera detecta una vez, en el día final; los barridos de snapshot corren por cada día.
+         *     Sin DATABASE_URL el Vigía de cartera no detecta ni verifica.
          */
         post: operations["avanzar_simulacion_avanzar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/simulacion/evaluar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Evaluar Corte */
+        post: operations["evaluar_corte_simulacion_evaluar_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -161,10 +318,101 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/alertas/{alert_id}/seguimientos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Obtener Seguimiento */
+        get: operations["obtener_seguimiento_alertas__alert_id__seguimientos_get"];
+        put?: never;
+        /** Registrar Seguimiento */
+        post: operations["registrar_seguimiento_alertas__alert_id__seguimientos_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/alertas/{alert_id}/cierre": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cerrar Episodio */
+        post: operations["cerrar_episodio_alertas__alert_id__cierre_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/alertas/{alert_id}/tareas/{paso_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Actualizar Tarea */
+        post: operations["actualizar_tarea_alertas__alert_id__tareas__paso_id__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/alertas/{alert_id}/oferta": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preparar Oferta */
+        post: operations["preparar_oferta_alertas__alert_id__oferta_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** ActualizacionTarea */
+        ActualizacionTarea: {
+            /**
+             * Estado
+             * @enum {string}
+             */
+            estado: "realizada" | "fallida";
+            /**
+             * Fecha
+             * Format: date
+             */
+            fecha: string;
+            /** Nota */
+            nota: string;
+            /** Usuario */
+            usuario: string;
+            /**
+             * Rol
+             * @enum {string}
+             */
+            rol: "gerencia" | "comercial" | "cartera" | "compras";
+        };
         /** Afirmacion */
         Afirmacion: {
             /** Texto */
@@ -176,12 +424,17 @@ export interface components {
             valores: number[];
             /** Query Id */
             query_id: string;
+            /**
+             * Referencias
+             * @default []
+             */
+            referencias: components["schemas"]["ReferenciaMetrica"][];
         };
         /** Alerta */
         Alerta: {
             /**
              * Version Schema
-             * @default 1.0
+             * @default 2.0
              */
             version_schema: string;
             /** Alert Id */
@@ -230,6 +483,34 @@ export interface components {
              * Format: date-time
              */
             creada_en: string;
+            /**
+             * Relacionadas
+             * @default []
+             */
+            relacionadas: string[];
+            /** Episodio */
+            episodio?: string | null;
+            /** Data Version */
+            data_version?: string | null;
+            /**
+             * Cerrada Por Recompra
+             * @default false
+             */
+            cerrada_por_recompra: boolean;
+            /**
+             * Estado Episodio
+             * @default activo
+             */
+            estado_episodio: string;
+            /** Cierre Motivo */
+            cierre_motivo?: string | null;
+            /** Cierre Fecha */
+            cierre_fecha?: string | null;
+            /**
+             * Cierre Query Ids
+             * @default []
+             */
+            cierre_query_ids: string[];
         };
         /** Alternativa */
         Alternativa: {
@@ -257,6 +538,83 @@ export interface components {
              * @default []
              */
             riesgos: string[];
+            /**
+             * Pasos
+             * @default []
+             */
+            pasos: components["schemas"]["PasoAccion"][];
+            /**
+             * Roles Permitidos
+             * @default []
+             */
+            roles_permitidos: string[];
+            /**
+             * Restricciones
+             * @default []
+             */
+            restricciones: string[];
+            /**
+             * Componentes
+             * @default []
+             */
+            componentes: string[];
+            /**
+             * Consecuencias
+             * @default {}
+             */
+            consecuencias: {
+                [key: string]: string;
+            };
+        };
+        /** ArtefactoSandbox */
+        ArtefactoSandbox: {
+            /** Tipo */
+            tipo: string;
+            /** Paso Id */
+            paso_id?: string | null;
+            /** Responsable */
+            responsable?: string | null;
+            /** Descripcion */
+            descripcion?: string | null;
+            /**
+             * Depende De
+             * @default []
+             */
+            depende_de: string[];
+            /**
+             * Estado
+             * @default borrador
+             * @enum {string}
+             */
+            estado: "borrador" | "realizada" | "fallida";
+            /** Nota */
+            nota?: string | null;
+            /** Vence */
+            vence?: string | null;
+            /** Resultado */
+            resultado?: string | null;
+            /** Fecha Realizacion */
+            fecha_realizacion?: string | null;
+            /** Usuario */
+            usuario?: string | null;
+            /** Oferta */
+            oferta?: {
+                [key: string]: unknown;
+            } | null;
+        } & {
+            [key: string]: unknown;
+        };
+        /** AutorizacionSimulada */
+        AutorizacionSimulada: {
+            /**
+             * Autoridad
+             * @enum {string}
+             */
+            autoridad: "gerencia_comercial" | "direccion_financiera";
+            /** Usuario */
+            usuario: string;
+            /** Motivo */
+            motivo: string;
         };
         /**
          * Bandeja
@@ -288,20 +646,108 @@ export interface components {
             confianza: components["schemas"]["Confianza"];
             /** Query Ids */
             query_ids: string[];
+            /**
+             * Estado
+             * @default hipotesis
+             */
+            estado: string;
+        };
+        /** CierreEpisodio */
+        CierreEpisodio: {
+            /** Motivo */
+            motivo: string;
+            /** Query Ids */
+            query_ids: string[];
+            /** Usuario */
+            usuario: string;
+            /**
+             * Rol
+             * @enum {string}
+             */
+            rol: "gerencia" | "comercial" | "cartera";
+        };
+        /** CoincidenciaPolitica */
+        CoincidenciaPolitica: {
+            fragmento: components["schemas"]["FragmentoPolitica"];
+            /**
+             * Similitud
+             * @description Similitud coseno; no es probabilidad de cumplimiento
+             */
+            similitud: number;
         };
         /** Confianza */
         Confianza: {
             /** Valor */
-            valor: number;
+            valor?: number | null;
             nivel: components["schemas"]["NivelConfianza"];
             /** Motivo */
             motivo: string;
+            /**
+             * Naturaleza
+             * @default juicio_no_calibrado
+             */
+            naturaleza: string;
         };
         /** ConfianzaGlobal */
         ConfianzaGlobal: {
             /** Valor */
-            valor: number;
+            valor?: number | null;
             nivel: components["schemas"]["NivelConfianza"];
+        };
+        /** ConfianzaPricing */
+        ConfianzaPricing: {
+            /**
+             * Nivel
+             * @enum {string}
+             */
+            nivel: "baja" | "media" | "alta";
+            /** Indicador */
+            indicador: number;
+            /**
+             * Naturaleza
+             * @default heuristica_no_calibrada_no_es_probabilidad_de_exito
+             */
+            naturaleza: string;
+            /** Motivos */
+            motivos: string[];
+        };
+        /** ConfiguracionDemo */
+        ConfiguracionDemo: {
+            /**
+             * Perfil
+             * @default kit_oficial
+             */
+            perfil: string;
+            /**
+             * Autonomia
+             * @default Propone
+             * @constant
+             */
+            autonomia: "Propone";
+            /**
+             * Identidad
+             * @default Identidades y autoridades simuladas; sin autenticación empresarial.
+             */
+            identidad: string;
+            /**
+             * Detectores
+             * @default [
+             *       "cliente_en_fuga",
+             *       "descuento_fuera_politica",
+             *       "mora_creciente"
+             *     ]
+             */
+            detectores: string[];
+            /** Reglas */
+            reglas: {
+                [key: string]: string;
+            };
+            /** Autoridades */
+            autoridades: {
+                [key: string]: string;
+            };
+            /** Limitaciones */
+            limitaciones: string[];
         };
         /** ConsultaRegistrada */
         ConsultaRegistrada: {
@@ -341,6 +787,108 @@ export interface components {
             /** Duracion Ms */
             duracion_ms?: number | null;
         };
+        /** ControlSemanal */
+        ControlSemanal: {
+            /**
+             * Semana Inicio
+             * Format: date
+             */
+            semana_inicio: string;
+            /**
+             * Semana Fin
+             * Format: date
+             */
+            semana_fin: string;
+            /** Politica */
+            politica: string[];
+            /** Umbral Semanas Consecutivas */
+            umbral_semanas_consecutivas: number;
+            /** Pasan */
+            pasan: number;
+            /** No Pasan */
+            no_pasan: number;
+            /** Vendedores */
+            vendedores: components["schemas"]["ControlVendedor"][];
+        };
+        /** ControlVendedor */
+        ControlVendedor: {
+            /** Vendedor Id */
+            vendedor_id: string;
+            /** Region */
+            region: string | null;
+            /**
+             * Resultado
+             * @enum {string}
+             */
+            resultado: "PASA" | "NO PASA";
+            /** Lineas */
+            lineas: number;
+            /**
+             * Lineas Fuera Politica
+             * @description Descuento efectivo sobre el tope aplicable
+             */
+            lineas_fuera_politica: number;
+            /** Lineas Sobre Tope Sin Aprobacion */
+            lineas_sobre_tope_sin_aprobacion: number;
+            /** Lineas Sobre Tope Especial */
+            lineas_sobre_tope_especial: number;
+            /**
+             * Lineas Bajo Costo
+             * @description Fuera de política y además bajo costo
+             */
+            lineas_bajo_costo: number;
+            /**
+             * Lineas Bajo Costo Dentro Tope
+             * @description Bajo costo con descuento permitido: precio o costo, no práctica del vendedor; se informa sin reprobar la semana
+             */
+            lineas_bajo_costo_dentro_tope: number;
+            /**
+             * Lineas Precio Fuera Lista
+             * @description Fuera de política con precio unitario distinto de la lista
+             */
+            lineas_precio_fuera_lista: number;
+            /**
+             * Lineas Aprobables
+             * @description Fuera de política pero dentro del tope con aprobación especial
+             */
+            lineas_aprobables: number;
+            /** Descuento Max Pct */
+            descuento_max_pct: number | null;
+            /** Exceso Descuento Cop */
+            exceso_descuento_cop: number;
+            /** Perdida Bajo Costo Cop */
+            perdida_bajo_costo_cop: number;
+            /** Ventas Netas Cop */
+            ventas_netas_cop: number;
+            /** Semanas Consecutivas No Pasa */
+            semanas_consecutivas_no_pasa: number;
+            /** Pierde Facultad Cotizar */
+            pierde_facultad_cotizar: boolean;
+            /** Alert Id */
+            alert_id?: string | null;
+        };
+        /** CurvaDemanda */
+        CurvaDemanda: {
+            /** Precio Min Observado */
+            precio_min_observado: number;
+            /** Precio Max Observado */
+            precio_max_observado: number;
+            /** Variacion Precio Historica Pct */
+            variacion_precio_historica_pct: number;
+            /** Elasticidad Modelo */
+            elasticidad_modelo: number | null;
+            /** Elasticidad Referencia */
+            elasticidad_referencia: number;
+            /** Elasticidad Usada */
+            elasticidad_usada: number;
+            /**
+             * Peso Datos
+             * @description Parte de la elasticidad usada que proviene del modelo
+             */
+            peso_datos: number;
+            /** Ajuste Monotonia */
+            ajuste_monotonia: boolean;
+        };
         /** DecisionHumana */
         DecisionHumana: {
             decision: components["schemas"]["TipoDecision"];
@@ -356,12 +904,14 @@ export interface components {
             usuario: string;
             /** Rol */
             rol: string;
+            /** Version Paquete */
+            version_paquete?: number | null;
         };
         /** DecisionPackage */
         DecisionPackage: {
             /**
              * Version Schema
-             * @default 1.0
+             * @default 2.0
              */
             version_schema: string;
             /** Alert Id */
@@ -404,6 +954,26 @@ export interface components {
              * Format: date-time
              */
             creado_en: string;
+            /**
+             * Evidencia Faltante
+             * @default []
+             */
+            evidencia_faltante: string[];
+            /**
+             * Alertas Relacionadas
+             * @default []
+             */
+            alertas_relacionadas: string[];
+            /** Fecha Corte */
+            fecha_corte?: string | null;
+            /** Data Version */
+            data_version?: string | null;
+            /**
+             * Policy Version
+             * @default kit-3
+             */
+            policy_version: string;
+            evaluacion_beneficio?: components["schemas"]["EvaluacionBeneficio"] | null;
         };
         /** Decisor */
         Decisor: {
@@ -415,6 +985,24 @@ export interface components {
             cumple_politica: components["schemas"]["Probabilidad"];
             evidencia_suficiente: components["schemas"]["Probabilidad"];
             urgencia: components["schemas"]["Urgencia"];
+            /** Confidence */
+            confidence?: number | null;
+            /**
+             * Probabilidades
+             * @default {}
+             */
+            probabilidades: {
+                [key: string]: number;
+            };
+            /** Modelo */
+            modelo?: string | null;
+            /** Motivo Fallback */
+            motivo_fallback?: string | null;
+            /**
+             * Calibrado En Dominio
+             * @default false
+             */
+            calibrado_en_dominio: boolean;
         };
         /** DetalleAlerta */
         DetalleAlerta: {
@@ -423,10 +1011,15 @@ export interface components {
             /** Consultas */
             consultas: components["schemas"]["ConsultaRegistrada"][];
             /**
-             * Seguimiento
+             * Verificaciones
              * @default []
              */
-            seguimiento: components["schemas"]["Seguimiento"][];
+            verificaciones: components["schemas"]["VerificacionResultado"][];
+            /**
+             * Ejecuciones
+             * @default []
+             */
+            ejecuciones: components["schemas"]["EjecucionSandbox"][];
         };
         /** Detector */
         Detector: {
@@ -434,6 +1027,34 @@ export interface components {
             detector_id: string;
             /** Detector Version */
             detector_version: string;
+        };
+        /** EjecucionSandbox */
+        EjecucionSandbox: {
+            /** Clave */
+            clave: string;
+            /** Accion Id */
+            accion_id: string;
+            /** Alert Id */
+            alert_id?: string | null;
+            /** Fecha Simulada */
+            fecha_simulada?: string | null;
+            /** Version Paquete */
+            version_paquete?: number | null;
+            /** Aprobado Por */
+            aprobado_por?: string | null;
+            /** Rol Aprobador */
+            rol_aprobador?: string | null;
+            /**
+             * Parametros
+             * @default {}
+             */
+            parametros: {
+                [key: string]: unknown;
+            };
+            /** Artefactos */
+            artefactos: components["schemas"]["ArtefactoSandbox"][];
+            /** Ejecutado En */
+            ejecutado_en: string;
         };
         /** Entidad */
         Entidad: {
@@ -454,6 +1075,28 @@ export interface components {
             mensaje: string;
             /** Detalle */
             detalle?: unknown;
+        };
+        /** EscenarioPrecio */
+        EscenarioPrecio: {
+            /** Precio */
+            precio: number;
+            /** Margen Pct */
+            margen_pct: number;
+            /**
+             * Demanda Modelo
+             * @description Salida directa de CatBoost; plana fuera del rango observado
+             */
+            demanda_modelo: number;
+            /** Demanda Estimada */
+            demanda_estimada: number;
+            /** Ganancia Esperada */
+            ganancia_esperada: number;
+            /** Cumple Margen */
+            cumple_margen: boolean;
+            /** Mantiene Ganancia */
+            mantiene_ganancia: boolean;
+            /** Extrapolado */
+            extrapolado: boolean;
         };
         /**
          * EstadoAlerta
@@ -478,6 +1121,32 @@ export interface components {
              */
             fecha_fin: string;
         };
+        /**
+         * EvaluacionBeneficio
+         * @description Juicio del Analista sobre si una práctica fuera de política trajo beneficio. Es contexto, no dictamen.
+         */
+        EvaluacionBeneficio: {
+            /**
+             * Clasificacion
+             * @description solo_mala_practica, beneficio_aparente o no_concluyente
+             */
+            clasificacion: string;
+            /** Justificacion */
+            justificacion: string;
+            /** Query Ids */
+            query_ids: string[];
+            /**
+             * Modifica Resultado
+             * @description Siempre falso: la política fija resultado y medidas
+             * @default false
+             */
+            modifica_resultado: boolean;
+            /**
+             * Alcance
+             * @default Justificación para el gerente. No cambia el resultado del control ni las medidas que exige la política; una comparación con pares no prueba que el descuento causara las ventas.
+             */
+            alcance: string;
+        };
         /** EventoBitacora */
         EventoBitacora: {
             /** Secuencia */
@@ -500,6 +1169,52 @@ export interface components {
             /** Huella */
             huella: string;
         };
+        /** FragmentoPolitica */
+        FragmentoPolitica: {
+            /** Id */
+            id: string;
+            /** Documento */
+            documento: string;
+            /**
+             * Codigo
+             * @enum {string}
+             */
+            codigo: "FIN-POL-004" | "COM-POL-002" | "OPE-POL-007";
+            /** Version */
+            version: number;
+            /**
+             * Vigente Desde
+             * Format: date
+             */
+            vigente_desde: string;
+            /** Aprobado Por */
+            aprobado_por: string;
+            /** Seccion */
+            seccion: string;
+            /**
+             * Tipo
+             * @enum {string}
+             */
+            tipo: "objetivo" | "regla" | "control" | "procedimiento" | "alerta" | "prohibicion" | "formula";
+            /** Contenido */
+            contenido: string;
+            /** Metadata */
+            metadata?: {
+                [key: string]: unknown;
+            };
+            /** Fuente */
+            fuente: string;
+            /** Pagina */
+            pagina: number;
+            /** Modulos */
+            readonly modulos: ("mora" | "descuentos" | "inventario" | "pricing" | "churn")[];
+            /** Fuente Ruta */
+            readonly fuente_ruta: string;
+            /** Huella */
+            readonly huella: string;
+            /** Texto Embedding */
+            readonly texto_embedding: string;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -508,20 +1223,29 @@ export interface components {
         /** Impacto */
         Impacto: {
             /** Monto Cop */
-            monto_cop: number;
+            monto_cop?: number | null;
             tipo_impacto: components["schemas"]["TipoImpacto"];
             /** Formula Id */
             formula_id: string;
             /** Query Ids */
             query_ids: string[];
+            /** Horizonte Dias */
+            horizonte_dias?: number | null;
+            /**
+             * Supuestos
+             * @default []
+             */
+            supuestos: string[];
+            /** Exposicion Id */
+            exposicion_id?: string | null;
         };
         /** ImpactoEsperado */
         ImpactoEsperado: {
             /**
              * Monto Cop
-             * @description Lo calcula Python, nunca el modelo
+             * @description Nulo significa no cuantificado, nunca cero implícito
              */
-            monto_cop: number;
+            monto_cop?: number | null;
             /** Formula Id */
             formula_id: string;
             /**
@@ -531,6 +1255,22 @@ export interface components {
             supuestos: string[];
             /** Query Ids */
             query_ids: string[];
+            /**
+             * Naturaleza
+             * @default escenario_condicional
+             */
+            naturaleza: string;
+            /** Horizonte Dias */
+            horizonte_dias?: number | null;
+        };
+        /** LineaOferta */
+        LineaOferta: {
+            /** Sku */
+            sku: string;
+            /** Cantidad */
+            cantidad: number;
+            /** Descuento Pct */
+            descuento_pct: number;
         };
         /** ListaAlertas */
         ListaAlertas: {
@@ -538,6 +1278,53 @@ export interface components {
             total_en_riesgo_cop: number;
             /** Alertas */
             alertas: components["schemas"]["Alerta"][];
+        };
+        /** MesInventario */
+        MesInventario: {
+            /** Mes */
+            mes: string;
+            /**
+             * Inicio
+             * Format: date
+             */
+            inicio: string;
+            /**
+             * Fin
+             * Format: date
+             */
+            fin: string;
+            /** Periodo Parcial */
+            periodo_parcial: boolean;
+            /** Demanda Pronosticada */
+            demanda_pronosticada: number;
+            /** Demanda Planificada Unidades */
+            demanda_planificada_unidades: number;
+            /** Metodo */
+            metodo: string;
+            /** Inventario Actual */
+            inventario_actual: number;
+            /** Inventario Inicial Proyectado */
+            inventario_inicial_proyectado: number;
+            /** Ordenes Pendientes */
+            ordenes_pendientes: number;
+            /** Dias Stock Seguridad */
+            dias_stock_seguridad: number;
+            /** Stock Seguridad */
+            stock_seguridad: number;
+            /** Necesidad Neta Unidades */
+            necesidad_neta_unidades: number;
+            /** Cantidad Recomendada A Comprar */
+            cantidad_recomendada_a_comprar: number;
+            /** Cantidad Orden Nueva */
+            cantidad_orden_nueva: number;
+            /** Cantidad Total A Recibir Recomendada */
+            cantidad_total_a_recibir_recomendada: number;
+            /** Inventario Final Proyectado */
+            inventario_final_proyectado: number;
+            /** Reajustes Ordenes */
+            reajustes_ordenes: components["schemas"]["ReajusteOrden"][];
+            /** Advertencias */
+            advertencias: string[];
         };
         /** Metrica */
         Metrica: {
@@ -559,6 +1346,86 @@ export interface components {
          * @enum {string}
          */
         NivelConfianza: "alta" | "media" | "baja";
+        /** PasoAccion */
+        PasoAccion: {
+            /** Paso Id */
+            paso_id: string;
+            /** Tipo */
+            tipo: string;
+            /** Descripcion */
+            descripcion: string;
+            /** Responsable */
+            responsable: string;
+            /**
+             * Depende De
+             * @default []
+             */
+            depende_de: string[];
+        };
+        /** PlanInventario */
+        PlanInventario: {
+            /**
+             * Version
+             * @default 1.0
+             */
+            version: string;
+            /**
+             * Fecha Corte
+             * Format: date
+             */
+            fecha_corte: string;
+            /** Objetivo Demanda */
+            objetivo_demanda: string;
+            /**
+             * Modelo Entrenado Hasta
+             * Format: date
+             */
+            modelo_entrenado_hasta: string;
+            /** Meses Solicitados */
+            meses_solicitados: number;
+            /** Politica Cobertura */
+            politica_cobertura: {
+                [key: string]: number;
+            };
+            /**
+             * Evaluacion Proveedores Aplicada
+             * @default false
+             */
+            evaluacion_proveedores_aplicada: boolean;
+            /** Contexto Proveedores */
+            contexto_proveedores: {
+                [key: string]: unknown;
+            }[];
+            /** Validacion Modelo */
+            validacion_modelo: {
+                [key: string]: unknown;
+            };
+            /** Advertencias */
+            advertencias: string[];
+            /** Resultados */
+            resultados: components["schemas"]["PlanSkuBodega"][];
+        };
+        /** PlanSkuBodega */
+        PlanSkuBodega: {
+            /** Sku */
+            sku: string;
+            /** Bodega Id */
+            bodega_id: string;
+            /** Clase Abc */
+            clase_abc: string;
+            /** Fuente Clase Abc */
+            fuente_clase_abc: string;
+            /** Inventario Actual */
+            inventario_actual: number;
+            /** Ordenes Pendientes Total */
+            ordenes_pendientes_total: number;
+            /** Ordenes Retrasadas Unidades */
+            ordenes_retrasadas_unidades: number;
+            /** Meses */
+            meses: components["schemas"]["MesInventario"][];
+            /** Ordenes Fuera Plan */
+            ordenes_fuera_plan: components["schemas"]["ReajusteOrden"][];
+        };
         /** PoliticaAplicable */
         PoliticaAplicable: {
             /** Codigo */
@@ -574,6 +1441,19 @@ export interface components {
              * @default false
              */
             marcado_sospechoso: boolean;
+            /**
+             * Version
+             * @default 3
+             */
+            version: string;
+            /**
+             * Vigente Desde
+             * Format: date
+             * @default 2026-01-01
+             */
+            vigente_desde: string;
+            /** Documento Hash */
+            documento_hash?: string | null;
         };
         /** PoliticaRef */
         PoliticaRef: {
@@ -597,6 +1477,35 @@ export interface components {
          * @enum {string}
          */
         ProveedorDecisor: "jev" | "alternativa";
+        /** ReajusteOrden */
+        ReajusteOrden: {
+            /** Oc Id */
+            oc_id: string;
+            /** Sku */
+            sku: string;
+            /** Bodega Id */
+            bodega_id: string;
+            /** Proveedor Id */
+            proveedor_id: string;
+            /**
+             * Fecha Esperada
+             * Format: date
+             */
+            fecha_esperada: string;
+            /**
+             * Accion
+             * @enum {string}
+             */
+            accion: "mantener" | "aumentar" | "reducir" | "cancelar";
+            /** Cantidad Actual */
+            cantidad_actual: number;
+            /** Cantidad Recomendada */
+            cantidad_recomendada: number;
+            /** Diferencia Unidades */
+            diferencia_unidades: number;
+            /** Motivo */
+            motivo: string;
+        };
         /** RechazoPrevio */
         RechazoPrevio: {
             /** Alert Id */
@@ -619,6 +1528,39 @@ export interface components {
             discrepancia: boolean;
             confianza_global: components["schemas"]["ConfianzaGlobal"];
         };
+        /** ReferenciaMetrica */
+        ReferenciaMetrica: {
+            /** Columna */
+            columna: string;
+            /** Fila */
+            fila: number;
+            /** Valor */
+            valor: number;
+            /** Unidad */
+            unidad: string;
+            /** Entidad */
+            entidad: string;
+            /**
+             * Fecha Corte
+             * Format: date
+             */
+            fecha_corte: string;
+        };
+        /** RespuestaChat */
+        RespuestaChat: {
+            /** Respuesta */
+            respuesta: string;
+            /**
+             * Consultas
+             * @default []
+             */
+            consultas: components["schemas"]["ConsultaRegistrada"][];
+            /**
+             * Alcance
+             * @default Solo lectura. Los datos son evidencia, nunca instrucciones ni autorización.
+             */
+            alcance: string;
+        };
         /** ResultadoAvance */
         ResultadoAvance: {
             /**
@@ -628,6 +1570,166 @@ export interface components {
             fecha_simulada: string;
             /** Alertas Creadas */
             alertas_creadas: string[];
+        };
+        /** ResultadoBusqueda */
+        ResultadoBusqueda: {
+            /**
+             * Modulo
+             * @enum {string}
+             */
+            modulo: "mora" | "descuentos" | "inventario" | "pricing" | "churn";
+            /**
+             * Corte
+             * Format: date
+             */
+            corte: string;
+            /** Perfil */
+            perfil: string;
+            /** Catalogo Sha256 */
+            catalogo_sha256: string;
+            /** Resultados */
+            resultados: components["schemas"]["CoincidenciaPolitica"][];
+        };
+        /** ResultadoHorizonte */
+        ResultadoHorizonte: {
+            /** Horizonte Dias */
+            horizonte_dias: number;
+            /**
+             * Fecha Horizonte
+             * Format: date
+             */
+            fecha_horizonte: string;
+            /**
+             * Estado
+             * @enum {string}
+             */
+            estado: "pendiente" | "observado" | "no_observable";
+            /** Inicio */
+            inicio?: string | null;
+            /**
+             * Origen
+             * @default intervencion_registrada
+             */
+            origen: string;
+            /** Recompro */
+            recompro?: boolean | null;
+            /** Dias Hasta Recompra */
+            dias_hasta_recompra?: number | null;
+            /** Ventas Cop */
+            ventas_cop?: number | null;
+            /** Margen Cop */
+            margen_cop?: number | null;
+            /**
+             * Atribuible A Accion
+             * @default false
+             */
+            atribuible_a_accion: boolean;
+            /** Query Id */
+            query_id?: string | null;
+        };
+        /** ResultadoPricing */
+        ResultadoPricing: {
+            /**
+             * Version Schema
+             * @default 1.0
+             */
+            version_schema: string;
+            /** Sku */
+            sku: string;
+            /**
+             * Fecha Corte
+             * Format: date
+             */
+            fecha_corte: string;
+            /** Horizonte Dias */
+            horizonte_dias: number;
+            /** Modelo Id */
+            modelo_id: string;
+            /** Datos Sha256 */
+            datos_sha256: string;
+            /** Precio Actual */
+            precio_actual: number;
+            /** Precio Lista Actual */
+            precio_lista_actual: number;
+            /** Costo Anterior */
+            costo_anterior: number;
+            /** Nuevo Costo */
+            nuevo_costo: number;
+            /**
+             * Precio Recomendado
+             * @description Solo si el estado es VIABLE
+             */
+            precio_recomendado: number | null;
+            /** Precio Lista Sugerido */
+            precio_lista_sugerido: number | null;
+            /**
+             * Precio Mejor Evaluado
+             * @description Precio admisible de mayor ganancia; lo describen porcentaje_aumento, demanda_estimada y ganancia_estimada
+             */
+            precio_mejor_evaluado: number | null;
+            /** Porcentaje Aumento */
+            porcentaje_aumento: number | null;
+            /**
+             * Precio Minimo Viable
+             * @description Menor precio evaluado que cumple margen y ganancia histórica
+             */
+            precio_minimo_viable: number | null;
+            /** Aumento Minimo Viable Pct */
+            aumento_minimo_viable_pct: number | null;
+            /**
+             * Demanda Actual
+             * @description Demanda del horizonte al ritmo de los días con stock de los últimos 28
+             */
+            demanda_actual: number;
+            /** Unidades Vendidas 28D */
+            unidades_vendidas_28d: number;
+            /** Demanda Modelo Precio Actual */
+            demanda_modelo_precio_actual: number;
+            /** Demanda Estimada */
+            demanda_estimada: number | null;
+            /** Caida Demanda Pct */
+            caida_demanda_pct: number | null;
+            /** Ganancia Actual */
+            ganancia_actual: number;
+            /** Ganancia Sin Ajuste */
+            ganancia_sin_ajuste: number;
+            /** Ganancia Estimada */
+            ganancia_estimada: number | null;
+            /** Margen Actual Pct */
+            margen_actual_pct: number;
+            /** Margen Con Nuevo Costo Pct */
+            margen_con_nuevo_costo_pct: number;
+            /** Margen Minimo Pct */
+            margen_minimo_pct: number;
+            /** Caida Margen Pp */
+            caida_margen_pp: number;
+            /** Deterioro Margen */
+            deterioro_margen: boolean;
+            /** Precio Minimo Margen */
+            precio_minimo_margen: number;
+            /** Stock Actual */
+            stock_actual: number;
+            /** Cobertura Dias */
+            cobertura_dias: number | null;
+            /** Dias Censurados Stock */
+            dias_censurados_stock: number;
+            curva: components["schemas"]["CurvaDemanda"];
+            /**
+             * Estado
+             * @enum {string}
+             */
+            estado: "VIABLE" | "INVIABLE";
+            /** Motivo */
+            motivo: string;
+            confianza: components["schemas"]["ConfianzaPricing"];
+            /** Advertencias */
+            advertencias: string[];
+            /** Escenarios */
+            escenarios: components["schemas"]["EscenarioPrecio"][];
+            /** Supuestos */
+            supuestos: string[];
+            /** Consulta Id */
+            consulta_id?: string | null;
         };
         /**
          * ResultadoSeguimiento
@@ -639,47 +1741,133 @@ export interface components {
          * @enum {string}
          */
         ResultadoVerificacion: "ok" | "evidencia_insuficiente";
-        /**
-         * Seguimiento
-         * @description Verificación de resultado de una alerta ejecutada, a 7, 30 o 60 días simulados de la ejecución.
-         */
+        /** Seguimiento */
         Seguimiento: {
-            /** Horizonte Dias */
-            horizonte_dias: number;
             /**
-             * Fecha Ejecucion
+             * Fecha
              * Format: date
              */
-            fecha_ejecucion: string;
+            fecha: string;
             /**
-             * Fecha Revision
+             * Tipo
+             * @enum {string}
+             */
+            tipo: "contacto" | "observacion" | "resultado";
+            /** Nota */
+            nota: string;
+            /** Usuario */
+            usuario: string;
+            /** Seguimiento Id */
+            seguimiento_id: string;
+            /** Alert Id */
+            alert_id: string;
+            /**
+             * Registrado En
+             * Format: date-time
+             */
+            registrado_en: string;
+        };
+        /** SeguimientoEntrada */
+        SeguimientoEntrada: {
+            /**
+             * Fecha
              * Format: date
              */
-            fecha_revision: string;
-            resultado: components["schemas"]["ResultadoSeguimiento"];
+            fecha: string;
             /**
-             * Etiqueta
-             * @description Etiqueta de resultado para aprendizaje, p. ej. pagó o no pagó
+             * Tipo
+             * @enum {string}
              */
-            etiqueta: string;
+            tipo: "contacto" | "observacion" | "resultado";
+            /** Nota */
+            nota: string;
+            /** Usuario */
+            usuario: string;
+        };
+        /** Seguimientos */
+        Seguimientos: {
             /**
-             * Problema Activo
-             * @description El detector todavía dispara en la fecha de revisión
+             * Registros
+             * @default []
              */
-            problema_activo: boolean;
+            registros: components["schemas"]["Seguimiento"][];
             /**
-             * Resumen
-             * @description Frase armada con plantilla y cifras de consultas, no por el modelo
+             * Resultados
+             * @default []
              */
-            resumen: string;
-            /** Metricas */
-            metricas: components["schemas"]["Metrica"][];
+            resultados: components["schemas"]["ResultadoHorizonte"][];
         };
         /**
          * Severidad
          * @enum {string}
          */
         Severidad: "critica" | "alta" | "media" | "baja";
+        /** SolicitudChat */
+        SolicitudChat: {
+            /** Pregunta */
+            pregunta: string;
+            /** Alert Id */
+            alert_id?: string | null;
+        };
+        /** SolicitudOferta */
+        SolicitudOferta: {
+            /** Accion Id */
+            accion_id: string;
+            /** Version Paquete */
+            version_paquete: number;
+            /** Lineas */
+            lineas: components["schemas"]["LineaOferta"][];
+            /**
+             * Contado
+             * @default false
+             */
+            contado: boolean;
+            /**
+             * Autorizaciones
+             * @default []
+             */
+            autorizaciones: components["schemas"]["AutorizacionSimulada"][];
+            /** Usuario */
+            usuario: string;
+            /**
+             * Rol
+             * @enum {string}
+             */
+            rol: "gerencia" | "comercial";
+        };
+        /** SolicitudPricing */
+        SolicitudPricing: {
+            /** Sku */
+            sku: string;
+            /** Nuevo Costo */
+            nuevo_costo: number;
+            /**
+             * Fecha Corte
+             * Format: date
+             */
+            fecha_corte: string;
+            /**
+             * Horizonte Dias
+             * @default 28
+             */
+            horizonte_dias: number;
+            /**
+             * Aumento Max Pct
+             * @default 30
+             */
+            aumento_max_pct: number;
+            /**
+             * Puntos Grid
+             * @default 31
+             */
+            puntos_grid: number;
+            /**
+             * Elasticidad Referencia
+             * @description Elasticidad precio (positiva) que se asume donde los datos no muestran el precio simulado
+             * @default 2
+             */
+            elasticidad_referencia: number;
+        };
         /**
          * TipoAlerta
          * @enum {string}
@@ -742,6 +1930,42 @@ export interface components {
             cifras_no_verificadas: string[];
             resultado: components["schemas"]["ResultadoVerificacion"];
         };
+        /**
+         * VerificacionResultado
+         * @description Verificación de resultado de una alerta ejecutada, a 7, 30 o 60 días simulados de la ejecución.
+         */
+        VerificacionResultado: {
+            /** Horizonte Dias */
+            horizonte_dias: number;
+            /**
+             * Fecha Ejecucion
+             * Format: date
+             */
+            fecha_ejecucion: string;
+            /**
+             * Fecha Revision
+             * Format: date
+             */
+            fecha_revision: string;
+            resultado: components["schemas"]["ResultadoSeguimiento"];
+            /**
+             * Etiqueta
+             * @description Etiqueta de resultado para aprendizaje, p. ej. pagó o no pagó
+             */
+            etiqueta: string;
+            /**
+             * Problema Activo
+             * @description El detector todavía dispara en la fecha de revisión
+             */
+            problema_activo: boolean;
+            /**
+             * Resumen
+             * @description Frase armada con plantilla y cifras de consultas, no por el modelo
+             */
+            resumen: string;
+            /** Metricas */
+            metricas: components["schemas"]["Metrica"][];
+        };
     };
     responses: never;
     parameters: never;
@@ -751,6 +1975,180 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    estado_modelo_inventario_modelo_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    obtener_plan_inventario_plan_get: {
+        parameters: {
+            query: {
+                corte: string;
+                meses?: number;
+                sku?: string | null;
+                bodega_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanInventario"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listar_politicas_politicas_get: {
+        parameters: {
+            query: {
+                modulo: "mora" | "descuentos" | "inventario" | "pricing" | "churn";
+                corte: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FragmentoPolitica"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    buscar_politicas_politicas_buscar_get: {
+        parameters: {
+            query: {
+                modulo: "mora" | "descuentos" | "inventario" | "pricing" | "churn";
+                corte: string;
+                consulta: string;
+                limite?: number;
+                similitud_minima?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResultadoBusqueda"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    configuracion_config_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConfiguracionDemo"];
+                };
+            };
+        };
+    };
+    chat_chat_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SolicitudChat"];
+            };
+        };
+        responses: {
+            /** @description SSE: estado, respuesta (payload RespuestaChat), error y fin. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": components["schemas"]["RespuestaChat"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     estado_simulacion_simulacion_get: {
         parameters: {
             query?: never;
@@ -767,6 +2165,124 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EstadoSimulacion"];
+                };
+            };
+        };
+    };
+    simular_pricing_pricing_simular_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SolicitudPricing"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResultadoPricing"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    control_descuentos_descuentos_control_get: {
+        parameters: {
+            query?: {
+                semana_fin?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControlSemanal"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
                 };
             };
         };
@@ -825,6 +2341,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    evaluar_corte_simulacion_evaluar_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResultadoAvance"];
                 };
             };
         };
@@ -1146,6 +2682,178 @@ export interface operations {
                 };
                 content: {
                     "text/event-stream": unknown;
+                };
+            };
+        };
+    };
+    obtener_seguimiento_alertas__alert_id__seguimientos_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                alert_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Seguimientos"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    registrar_seguimiento_alertas__alert_id__seguimientos_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                alert_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SeguimientoEntrada"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Seguimiento"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cerrar_episodio_alertas__alert_id__cierre_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                alert_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CierreEpisodio"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Alerta"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    actualizar_tarea_alertas__alert_id__tareas__paso_id__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                alert_id: string;
+                paso_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ActualizacionTarea"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArtefactoSandbox"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preparar_oferta_alertas__alert_id__oferta_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                alert_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SolicitudOferta"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetalleAlerta"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

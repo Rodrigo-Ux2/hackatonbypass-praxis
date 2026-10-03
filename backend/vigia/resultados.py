@@ -14,7 +14,7 @@ import psycopg
 from agentes.acciones import filas
 from agentes.consultas import ejecutar
 from contratos.alerta import Alerta, Metrica, TipoAlerta
-from contratos.api import ResultadoSeguimiento, Seguimiento
+from contratos.api import ResultadoSeguimiento, VerificacionResultado
 from contratos.consulta import ConsultaRegistrada
 from vigia.cartera import ESTADO_CARTERA, UMBRALES as UMBRALES_CARTERA
 from vigia.mora import consulta_deteccion, numero, pesos
@@ -22,7 +22,7 @@ from vigia.mora import consulta_deteccion, numero, pesos
 HORIZONTES = (7, 30, 60)
 UMBRAL_RECUPERADO_PCT = 90
 
-Revision = tuple[Seguimiento, list[ConsultaRegistrada]]
+Revision = tuple[VerificacionResultado, list[ConsultaRegistrada]]
 
 # ponytail: una factura cuenta como pagada con cualquier pago; el kit no tiene pagos parciales.
 RECUPERACION_MORA = """
@@ -110,7 +110,7 @@ def revisar_cartera(conexion: psycopg.Connection, alerta: Alerta, ejecucion: dat
                 unidad="COP", query_id=recuperacion.query_id),
     ]
     metricas += metricas_problema
-    seguimiento = Seguimiento(
+    seguimiento = VerificacionResultado(
         horizonte_dias=horizonte, fecha_ejecucion=ejecucion, fecha_revision=corte, resultado=resultado,
         etiqueta="pagó" if pago else "no pagó", problema_activo=activo,
         resumen=(f"A {horizonte} días de la ejecución recuperó {pesos(r['monto_recuperado_cop'])} de "
