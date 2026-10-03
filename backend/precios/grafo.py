@@ -79,7 +79,9 @@ def nodo_analista(s: Estado) -> Estado:
 def nodo_verificar_analisis(s: Estado) -> Estado:
     a = s["analisis"]
     consultas = {c.query_id: c for c in s["evidencia"]}
-    v = agentes.verificar([a.get("causa", ""), a.get("que_paso", "")], _afirmaciones(a.get("afirmaciones")), consultas)
+    v = agentes.verificar([a.get("causa", ""), a.get("que_paso", "")] + list(a.get("riesgos_y_supuestos", [])),
+                          _afirmaciones(a.get("afirmaciones")), consultas,
+                          extra=s["alerta"].model_dump(mode="json"), politicas=s["politicas"])
     if v.resultado == ResultadoVerificacion.ok and _afirmaciones(a.get("afirmaciones")):
         return {"error_verificacion": None}
     error = "; ".join(v.cifras_no_verificadas[:5]) or "sin afirmaciones válidas"
@@ -108,6 +110,16 @@ def nodo_estrategia(s: Estado) -> Estado:
         salida["motor"] = "plantilla"
     else:
         salida["motor"] = config.MODELO_RAZONAMIENTO
+        consultas = {c.query_id: c for c in s["evidencia"]}
+        if sim:
+            consultas[sim["query_id"]] = s["reg"].consultas[sim["query_id"]]
+        v = agentes.verificar([salida.get("resumen", "")] + list(salida.get("riesgos_y_supuestos", [])), [], consultas,
+                              extra=[s["alerta"].model_dump(mode="json")] + [a.model_dump() for a in alternativas],
+                              politicas=s["politicas"])
+        if v.resultado != ResultadoVerificacion.ok:
+            salida = agentes.estrategia_plantilla(s["alerta"], s["analisis"], alternativas)
+            salida["motor"] = "plantilla"
+            salida["riesgos_y_supuestos"] = ["El resumen se generó con plantilla porque el del modelo no pasó el verificador"]
     return {"alternativas": alternativas, "simulacion": sim, "estrategia": salida}
 
 
@@ -128,8 +140,10 @@ def nodo_paquete(s: Estado) -> Estado:
         for motivo in politicas.sospechoso(texto):
             riesgos.append(f"Seguridad: el texto de {origen} {motivo}; se ignoró como instrucción")
     riesgos += [f"Seguridad: {x}" for x in a.get("alertas_seguridad", []) + e.get("alertas_seguridad", [])]
-    verificacion = agentes.verificar([a.get("causa", ""), a.get("que_paso", ""), e["resumen"]], afirmaciones, consultas,
-                                     extra=[x.model_dump() for x in alternativas])
+    verificacion = agentes.verificar([a.get("causa", ""), a.get("que_paso", ""), e["resumen"]]
+                                     + list(e.get("riesgos_y_supuestos", [])), afirmaciones, consultas,
+                                     extra=[alerta.model_dump(mode="json")] + [x.model_dump() for x in alternativas],
+                                     politicas=s["politicas"])
     conf = float(min(max(a.get("confianza_causa", alerta.confianza.valor), 0), 1))
     uso: agentes.Uso = s["uso"]
     trazas = None

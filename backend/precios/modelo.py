@@ -26,35 +26,84 @@ from precios.consultas import Registro
 FORMULA_ID = "utilidad_mensual_vs_mantener_elasticidad"
 
 
+def _matriz(filas: list[dict], niveles: dict[str, list], con_precio: bool) -> np.ndarray:
+    cols = [np.ones(len(filas))]
+    if con_precio:
+        cols.insert(0, np.log([f["precio_neto"] for f in filas]))
+    for clave, nv in niveles.items():
+        cols += [np.array([f[clave] == n for f in filas], dtype=float) for n in nv[1:]]  # el primero es referencia
+    return np.column_stack(cols)
+
+
+def _ajustar(X: np.ndarray, y: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    beta, *_ = np.linalg.lstsq(X, y, rcond=None)
+    return beta, y - X @ beta
+
+
+def _variacion_identificadora(filas: list[dict]) -> float:
+    """Desvío del log precio neto dentro de cada SKU y segmento: sin variación propia no hay elasticidad."""
+    grupos: dict[tuple, list[float]] = {}
+    for f in filas:
+        grupos.setdefault((f["sku"], f["segmento"]), []).append(math.log(f["precio_neto"]))
+    dentro = [v - np.mean(g) for g in grupos.values() for v in g]
+    return float(np.std(dentro)) if dentro else 0.0
+
+
 def elasticidad_linea(reg: Registro, linea: str, corte: date) -> dict:
+    """Elasticidad con tres defensas contra el sobreajuste:
+    1. error estándar robusto (HC1) para no sobreconfiar en el dato;
+    2. validación temporal: el término de precio solo cuenta si mejora el error fuera de muestra
+       (últimos meses) frente al mismo modelo sin precio; si no, el dato no informa y manda el a priori;
+    3. encogimiento bayesiano hacia el a priori, con límites de signo y rango."""
     res = reg.ejecutar("ventas_linea_para_elasticidad", corte, max_filas=20, linea=linea)
     filas = [f for f in res.filas if f["cantidad"] > 0 and f["precio_neto"] > 0]
-    est, se = float("nan"), float("inf")
-    if len(filas) > 200:
+    est, se, r2, mae_con, mae_sin = float("nan"), float("inf"), None, None, None
+    variacion = _variacion_identificadora(filas)
+    motivo = None
+    if len(filas) < config.ELASTICIDAD_MIN_OBS:
+        motivo = f"pocas observaciones ({len(filas)})"
+    elif variacion < config.ELASTICIDAD_MIN_VARIACION:
+        motivo = "el precio casi no varía dentro de cada producto"
+    else:
+        niveles = {k: sorted({f[k] for f in filas}) for k in ("sku", "segmento", "mes")}
         y = np.log([f["cantidad"] for f in filas])
-        lp = np.log([f["precio_neto"] for f in filas])
-        columnas = [lp, np.ones(len(filas))]
-        for clave in ("sku", "segmento", "mes"):
-            niveles = sorted({f[clave] for f in filas})[1:]  # el primero queda como referencia
-            columnas += [np.array([f[clave] == n for f in filas], dtype=float) for n in niveles]
-        X = np.column_stack(columnas)
-        beta, *_ = np.linalg.lstsq(X, y, rcond=None)
-        resid = y - X @ beta
-        gl = max(len(y) - np.linalg.matrix_rank(X), 1)
-        cov = np.linalg.pinv(X.T @ X) * (resid @ resid / gl)
+        X = _matriz(filas, niveles, True)
+        beta, resid = _ajustar(X, y)
+        n, k = X.shape
+        xtx_inv = np.linalg.pinv(X.T @ X)
+        cov = xtx_inv @ (X.T * resid**2) @ X @ xtx_inv * n / max(n - k, 1)  # HC1
         est, se = float(beta[0]), float(math.sqrt(max(cov[0, 0], 0)))
+        r2 = round(float(1 - resid.var() / y.var()), 3) if y.var() > 0 else None
+        # Validación temporal (sin efecto mes: los meses de prueba no existen en el entrenamiento)
+        meses = sorted({f["mes"] for f in filas})
+        prueba_desde = meses[-config.ELASTICIDAD_MESES_PRUEBA] if len(meses) > config.ELASTICIDAD_MESES_PRUEBA + 2 else None
+        if prueba_desde:
+            ent = [f for f in filas if f["mes"] < prueba_desde]
+            pru = [f for f in filas if f["mes"] >= prueba_desde]
+            nv = {k: sorted({f[k] for f in ent}) for k in ("sku", "segmento")}
+            pru = [f for f in pru if f["sku"] in nv["sku"]]
+            y_e, y_p = np.log([f["cantidad"] for f in ent]), np.log([f["cantidad"] for f in pru])
+            errores = {}
+            for con in (True, False):
+                b, _ = _ajustar(_matriz(ent, nv, con), y_e)
+                errores[con] = float(np.mean(np.abs(y_p - _matriz(pru, nv, con) @ b)))
+            mae_con, mae_sin = round(errores[True], 4), round(errores[False], 4)
+            if mae_con >= mae_sin - config.ELASTICIDAD_MEJORA_MIN:
+                motivo = "el precio no mejora la predicción fuera de muestra"
     w_prior = 1 / config.ELASTICIDAD_PRIOR_SD**2
-    w_dato = 1 / se**2 if math.isfinite(se) and se > 0 else 0.0
-    descartada = math.isfinite(est) and est > 0  # subir precio no aumenta ventas: el dato no es creíble
-    if descartada:
-        w_dato = 0.0
+    w_dato = 1 / se**2 if math.isfinite(se) and se > 0 and not motivo else 0.0
+    if math.isfinite(est) and est > 0:
+        motivo, w_dato = motivo or "signo imposible (subir precio aumentaría ventas)", 0.0
     post = (config.ELASTICIDAD_PRIOR * w_prior + (est * w_dato if w_dato else 0)) / (w_prior + w_dato)
     return {"linea": linea, "query_id": res.consulta.query_id,
             "estimada_datos": round(est, 3) if math.isfinite(est) else None,
-            "error_estandar": round(se, 3) if math.isfinite(se) else None,
-            "dato_descartado_por_signo": descartada, "a_priori": config.ELASTICIDAD_PRIOR,
-            "usada": round(float(np.clip(post, *config.ELASTICIDAD_RANGO)), 3),
-            "peso_datos_pct": round(100 * w_dato / (w_prior + w_dato), 1), "observaciones": len(filas)}
+            "error_estandar_robusto": round(se, 3) if math.isfinite(se) else None,
+            "a_priori": config.ELASTICIDAD_PRIOR, "usada": round(float(np.clip(post, *config.ELASTICIDAD_RANGO)), 3),
+            "incertidumbre": round(math.sqrt(1 / (w_prior + w_dato)), 3),
+            "peso_datos_pct": round(100 * w_dato / (w_prior + w_dato), 1), "observaciones": len(filas),
+            "variacion_precio": round(variacion, 4), "r2_en_muestra": r2,
+            "error_fuera_muestra_con_precio": mae_con, "error_fuera_muestra_sin_precio": mae_sin,
+            "dato_descartado": motivo}
 
 
 def _arriba(p: float, paso: int = 10) -> int:
@@ -88,22 +137,29 @@ def proponer_precio(reg: Registro, sku: str, corte: date, alza_maxima: float | N
     topes = {f["segmento"]: float(f["tope_descuento_pct"]) for f in topes_q.filas}
 
     mezcla_q = None
-    for dias in (config.DIAS_DEMANDA, 180, 365):
+    for dias in (config.DIAS_DEMANDA, 120, 180, 365):  # se amplía hasta tener una demanda base estable
         mezcla_q = reg.ejecutar("mezcla_segmentos_sku", corte, sku=sku, dias=dias)
-        if sum(f["unidades"] for f in mezcla_q.filas) > 0:
+        if sum(f["lineas"] for f in mezcla_q.filas) >= config.MIN_LINEAS_DEMANDA:
             break
+    lineas_demanda = sum(f["lineas"] for f in mezcla_q.filas)
     unidades = sum(f["unidades"] for f in mezcla_q.filas) or 1
     mezcla = {f["segmento"]: f for f in mezcla_q.filas}
     f_neto = sum(f["unidades"] / unidades * (1 - f["descuento_prom_pct"] / 100) for f in mezcla_q.filas) or 1.0
     q0 = unidades / int(mezcla_q.consulta.parametros["dias"]) * 30
     el = elasticidad_linea(reg, p_info["linea"], corte)
     e = el["usada"]
+    banda = max(2 * el["incertidumbre"], 0.3)
+    e_bajo, e_alto = (float(np.clip(x, *config.ELASTICIDAD_RANGO)) for x in (e - banda, e + banda))
     peor_desc = max(topes.values()) + config.PUNTOS_APROBACION_ESPECIAL
     techo = _arriba(p0 * (1 + alza_max))
+
+    def utilidad(precio: float, el_: float) -> float:
+        return q0 * (precio / p0) ** el_ * (precio * f_neto - c)
 
     def evaluar(precio: float, opcion: str) -> dict:
         q = q0 * (precio / p0) ** e
         neto = precio * f_neto
+        difs = [utilidad(precio, x) - utilidad(p0, x) for x in (e_bajo, e, e_alto)]
         return {"opcion": opcion, "precio_lista": int(precio), "cambio_precio_pct": round(100 * (precio / p0 - 1), 2),
                 "margen_esperado_pct": round(100 * (1 - c / neto), 2), "unidades_mes": int(round(q)),
                 "cambio_unidades_pct": round(100 * ((precio / p0) ** e - 1), 2),
@@ -111,6 +167,7 @@ def proponer_precio(reg: Registro, sku: str, corte: date, alza_maxima: float | N
                 "cumple_margen_minimo": 100 * (1 - c / neto) >= m_min - 1e-9,
                 "sobre_costo_con_descuento_maximo": precio * (1 - peor_desc / 100) >= c,
                 "supera_alza_maxima": precio > techo,
+                "diferencia_utilidad_rango_cop": [int(round(min(difs))), int(round(max(difs)))],
                 "control_descuentos": descuentos_maximos(precio, c, m_min, topes, mezcla)}
 
     p_a = max(int(p0), _arriba(max(c / (f_neto * (1 - objetivo / 100)), c / (1 - peor_desc / 100))))
@@ -126,6 +183,9 @@ def proponer_precio(reg: Registro, sku: str, corte: date, alza_maxima: float | N
             "costo_cuando_se_fijo_el_precio": int(c_base), "margen_minimo_linea_pct": m_min,
             "margen_objetivo_pct": objetivo, "alza_maxima_pct": round(100 * alza_max, 1),
             "factor_precio_neto": round(f_neto, 4), "unidades_mes_base": int(round(q0)), "elasticidad": el,
+            "elasticidad_sensibilidad": [round(e_bajo, 3), round(e_alto, 3)],
+            "dias_demanda": int(mezcla_q.consulta.parametros["dias"]), "lineas_demanda": lineas_demanda,
+            "demanda_con_pocos_datos": lineas_demanda < config.MIN_LINEAS_DEMANDA,
             "opciones": opciones, "opcion_sugerida": sugerida,
             "query_ids": [prod.consulta.query_id, pc.consulta.query_id, topes_q.consulta.query_id,
                           mezcla_q.consulta.query_id, el["query_id"]]}

@@ -28,8 +28,13 @@ DIAS_DEMANDA = 60                 # ventana de demanda base
 ELASTICIDAD_PRIOR = -1.0          # consumo masivo B2B; se combina con la estimada (encogimiento bayesiano)
 ELASTICIDAD_PRIOR_SD = 0.5
 ELASTICIDAD_RANGO = (-3.0, -0.2)
+ELASTICIDAD_MIN_OBS = 200          # menos observaciones: el dato no informa
+ELASTICIDAD_MIN_VARIACION = 0.01   # desvío mínimo del log precio dentro de cada SKU y segmento
+ELASTICIDAD_MESES_PRUEBA = 2       # validación temporal: últimos meses fuera de muestra
+ELASTICIDAD_MEJORA_MIN = 0.001     # el precio debe bajar el error fuera de muestra al menos esto (log unidades)
+MIN_LINEAS_DEMANDA = 8             # líneas mínimas para la demanda base; si no, se amplía la ventana
 
 # Modelos (plan, ADR-04). Sin ANTHROPIC_API_KEY se usan plantillas determinísticas.
 MODELO_RAZONAMIENTO = os.environ.get("CENTINELA_MODELO_RAZONAMIENTO", "claude-sonnet-5-5")
 PRECIO_USD_POR_MTOK = {"claude-sonnet-5-5": (2.0, 10.0)}  # entrada, salida (platform.claude.com, 2026-10)
-PROMPT_VERSION = "precios-1"
+PROMPT_VERSION = "precios-2"

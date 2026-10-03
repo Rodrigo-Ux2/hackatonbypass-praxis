@@ -87,15 +87,15 @@ def simulacion_precios(reg: Registro, alerta: Alerta, restricciones: dict | None
     sims = [modelo.proponer_precio(reg, s, corte, alza_maxima=alza / 100 if alza is not None else None,
                                    margen_objetivo=r.get("margen_objetivo_pct")) for s in skus_de_la_alerta(reg, alerta)]
     columnas = ["sku", "opcion", "precio_lista", "cambio_precio_pct", "margen_esperado_pct", "cambio_unidades_pct",
-                "utilidad_bruta_mes_cop", "diferencia_utilidad_vs_mantener_cop", "descuento_maximo_pct", "precio_neto_piso",
-                "elasticidad"]
+                "utilidad_bruta_mes_cop", "diferencia_utilidad_vs_mantener_cop", "diferencia_minima_cop",
+                "diferencia_maxima_cop", "descuento_maximo_pct", "precio_neto_piso", "elasticidad"]
     filas = []
     for s in sims:
         for o in s["opciones"].values():
             dmax = min(v["descuento_maximo_pct"] for v in o["control_descuentos"]["por_segmento"].values())
             filas.append([s["sku"], o["opcion"], o["precio_lista"], o["cambio_precio_pct"], o["margen_esperado_pct"],
                           o["cambio_unidades_pct"], o["utilidad_bruta_mes_cop"], o["diferencia_utilidad_vs_mantener_cop"],
-                          dmax, o["control_descuentos"]["precio_neto_piso"], s["elasticidad"]["usada"]])
+                          *o["diferencia_utilidad_rango_cop"], dmax, o["control_descuentos"]["precio_neto_piso"], s["elasticidad"]["usada"]])
     entradas = sorted({q for s in sims for q in s["query_ids"]})
     consulta = reg.registrar_calculo(
         "simulacion_precio", corte, {"alert_id": alerta.alert_id, **{k: v for k, v in r.items() if v is not None},
@@ -115,6 +115,18 @@ def alternativas_precio(sim: dict) -> list[Alternativa]:
         f"Demanda base de los últimos {config.DIAS_DEMANDA} días y la misma mezcla de segmentos y descuentos",
         "Utilidad bruta mensual frente a mantener el precio actual",
     ]
+
+    e_bajo, e_alto = sims[0]["elasticidad_sensibilidad"]
+    supuestos.append(f"Prueba de sensibilidad con elasticidad entre {e_bajo} y {e_alto}")
+    pocos = [s["sku"] for s in sims if s["demanda_con_pocos_datos"]]
+    if pocos:
+        supuestos.append(f"Demanda base con pocas ventas en {', '.join(pocos)}: la proyección es menos confiable")
+
+    def sensibilidad(opcion_por_sku) -> list[str]:
+        bajo = sum(s["opciones"][opcion_por_sku(s)]["diferencia_utilidad_rango_cop"][0] for s in sims)
+        alto = sum(s["opciones"][opcion_por_sku(s)]["diferencia_utilidad_rango_cop"][1] for s in sims)
+        nota = f"Según la elasticidad, la utilidad mensual frente a mantener va de {_cop(bajo)} a {_cop(alto)}"
+        return [nota + (": con la elasticidad más alta esta opción pierde utilidad" if bajo < 0 else "")]
 
     def precios(opcion_por_sku):
         filas, total = [], 0
@@ -144,13 +156,13 @@ def alternativas_precio(sim: dict) -> list[Alternativa]:
         riesgos = [f"{s['sku']}: llegar al margen mínimo exige +{_pct(s['opciones']['A']['cambio_precio_pct'])}"
                    for s in sims if s["opcion_sugerida"] == "D"]
         out.append(_alt("ajuste_precio_borrador", desc, {**base, "precios": sug}, total_sug,
-                        modelo.FORMULA_ID, supuestos, qids, riesgos))
+                        modelo.FORMULA_ID, supuestos, qids, riesgos + sensibilidad(lambda s: s["opcion_sugerida"])))
         tras, total_tras = precios(lambda s: "B")
         if any(p["precio_nuevo"] != q["precio_nuevo"] for p, q in zip(tras, sug)):
             out.append(_alt("trasladar_alza_precio", "Trasladar toda el alza de costo al precio de lista: " + ", ".join(
                 f"{p['sku']} a {_cop(p['precio_nuevo'])} (+{_pct(p['cambio_pct'])})" for p in tras),
                 {**base, "precios": tras}, total_tras, modelo.FORMULA_ID, supuestos, qids,
-                ["Mayor riesgo de perder volumen frente a la competencia"]))
+                ["Mayor riesgo de perder volumen frente a la competencia"] + sensibilidad(lambda s: "B")))
         recup = sum(s["unidades_mes_base"] * (s["costo_actual"] - s["costo_cuando_se_fijo_el_precio"]) for s in sims)
         prov = sims[0]["proveedor_id"]
         out.append(_alt("renegociar_proveedor", f"Pedir a {prov} volver al costo anterior o cotizar un proveedor alterno, "

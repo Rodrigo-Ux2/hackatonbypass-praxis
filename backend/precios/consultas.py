@@ -137,7 +137,8 @@ GROUP BY sku ORDER BY sku""",
      ocultar=("costo_r", "ventas_b", "costo_b"))
 
 _def("mezcla_segmentos_sku", "Unidades y descuento promedio ponderado del SKU por segmento", f"""
-SELECT segmento, sum(cantidad) AS unidades, sum(descuento_pct * cantidad) / sum(cantidad) AS descuento_prom_pct
+SELECT segmento, count(*) AS lineas, sum(cantidad) AS unidades,
+       sum(descuento_pct * cantidad) / sum(cantidad) AS descuento_prom_pct
 FROM v_ventas WHERE sku = :sku AND fecha <= {_CORTE} AND fecha > {_CORTE} - CAST(:dias AS INTEGER)
 GROUP BY segmento ORDER BY segmento""", redondeo={"descuento_prom_pct": 2})
 

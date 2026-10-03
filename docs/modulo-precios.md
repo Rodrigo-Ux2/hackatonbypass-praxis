@@ -45,7 +45,8 @@ Requisitos: `uv`, y el kit descomprimido en `data/Kit_Equipos/` (como dice el RE
 ```bash
 cd backend
 uv sync
-uv run pytest                                  # 33 pruebas: 11 de la base + 22 del módulo
+uv run pytest                                  # 11 pruebas de la base + 32 del módulo (1 opcional)
+uv run python -m evaluacion.arnes_precios      # arnés con 5 semillas del generador (~1 min)
 uv run python herramientas/generar_datos_precios.py --combinar
 CENTINELA_DATOS=plataforma/datos_precios.json uv run uvicorn plataforma.app:app --reload --port 8000
 cd ../frontend && pnpm install && pnpm dev      # http://localhost:3000
@@ -60,7 +61,36 @@ Para correr contra Postgres en lugar de los CSV, defina `DATABASE_URL` con el ro
 - **Datos:** fusionar las vistas de `02_vistas_precios.sql` con `04_vistas_centinela.sql` si lo prefieren; el motor de riesgo global puede reutilizar `detectores.fusionar`.
 - **Negocio/PM:** revisar el catálogo de acciones y los umbrales de `precios/config.py` (alza máxima de una vez 20%, colchón de margen 1 punto).
 
+## Refuerzos contra alucinación, sobreajuste y subajuste
+
+**Alucinación (el modelo de lenguaje):**
+
+- El modelo nunca calcula: recibe evidencia ya calculada, delimitada como datos, con `temperature=0`.
+- El verificador rechaza el texto que:
+  - cite un número que no está en la consulta, con la tolerancia que implica cómo está escrito ("44,7 millones" admite ±50.000; "44,8 millones" para 44.697.849 falla);
+  - declare un valor que no escribe, o deje una afirmación sin valores;
+  - mencione un SKU, proveedor, vendedor, cliente o fecha que no esté en la evidencia;
+  - cite una política o sección que no se le entregó;
+  - pase de 90 palabras.
+- Analista y estratega se verifican por separado. Tras un reintento fallido se usa la plantilla y queda escrito en los riesgos.
+
+**Sobreajuste y subajuste (el modelo de precio):**
+
+- La elasticidad usa error estándar robusto (HC1).
+- Solo se usa si el término de precio mejora el error fuera de muestra en los últimos 2 meses frente al mismo modelo sin precio, si hay al menos 200 observaciones y si el precio varía dentro de cada producto. Si no, manda el a priori.
+- Las pruebas con datos sintéticos comprueban las dos caras:
+  - con elasticidad real −1,8 el modelo la recupera (no hay subajuste);
+  - sin relación precio-demanda la descarta (no hay sobreajuste).
+- Cada alternativa de precio trae una prueba de sensibilidad: la utilidad con la elasticidad ±2 desvíos. Si con el extremo pierde frente a mantener, lo dice en sus riesgos.
+- La demanda base amplía su ventana hasta tener al menos 8 líneas de venta.
+
+**Sobreajuste de los detectores al dataset oficial:**
+
+- Los umbrales salen de las políticas (5%, 10 días hábiles, 2 semanas), no se ajustaron a los datos.
+- El arnés `evaluacion/arnes_precios.py` genera datasets con otras semillas del generador del kit e inyecta un precio mal cargado al azar. Luego mide precisión, recall, falsas alarmas en un periodo tranquilo y días hasta detectar.
+- Resultado con las semillas 7, 11, 23, 42 y 101: precisión 100%, recall 100%, cero falsas alarmas, detección el mismo día o al siguiente.
+
 ## Límites conocidos
 
-- El dataset es sintético y la demanda no reacciona al precio: la elasticidad estimada en Hogar es −0,12 (error 0,18) y en Bebidas y Aseo sale positiva, así que el modelo se apoya en el a priori de −1,0 y proyecta caídas de volumen pequeñas.
+- El dataset es sintético y la demanda no reacciona al precio. La validación fuera de muestra lo detecta (el precio no mejora la predicción), así que se usa el a priori de −1,0 y el rango de sensibilidad va de −2,0 a −0,2. Con datos reales, el modelo aprenderá la elasticidad si de verdad la hay.
 - `pedidos.estado` es una foto del último día (plan 5.1): se excluyen los cancelados igual que `v_ventas`.
