@@ -187,6 +187,7 @@ Lo produce el Vigía (equipo de Datos). Lo consumen el Orquestador, la API y el 
 | `oc_retrasada` | OPE-POL-007 sección 3 |
 | `concentracion_cartera` | FIN-POL-004 sección 5 |
 | `cartera_vencida` | FIN-POL-004 sección 4 (vencidos rutinarios que van al Digest) |
+| `sobrecupo` | FIN-POL-004 sección 3 (saldo sobre el cupo con más de 15 días vencido, al Digest) |
 | `anomalia_estadistica` | Barrido estadístico sin regla de negocio asociada |
 
 **Ciclo de vida**

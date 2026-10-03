@@ -16,7 +16,7 @@ Sistema de agentes que vigila los datos de una distribuidora, detecta problemas 
 | `backend/openapi.json` | Esquema exportado del que el frontend genera sus tipos |
 | `frontend/` | Next.js 16: Bandeja, Detalle con anexos y Dictamen (aprobar/rechazar con sello), Bitácora |
 | `backend/agentes/` | Orquestador LangGraph para mora creciente: evidencia con consultas con nombre y modelo de riesgo de mora (ML), Analista y Estratega con Claude, verificador de cifras, decisor de respaldo, pausa para aprobación y Ejecutor sandbox |
-| `backend/vigia/` | Detector de mora creciente y verificación de resultado a 7, 30 y 60 días; corren al avanzar el reloj y las alertas de Bandeja se analizan solas |
+| `backend/vigia/` | Detectores de cartera de FIN-POL-004 (tendencia de pago, vencido por tramo, sobrecupo, concentración) y verificación de resultado a 7, 30 y 60 días; corren al avanzar el reloj, las alertas de Bandeja se analizan solas y las del Digest con el botón |
 | `infra/db/` | Carga automática del kit en Postgres + pgvector y rol `centinela_ro` de solo lectura sobre las vistas `v_*` |
 
 Todavía no existen (cada responsable los crea en su rama): detectores y agentes para los demás escenarios (guía en `docs/guia-agregar-escenario.md`), Chat, Configuración, reloj sobre la base de datos.

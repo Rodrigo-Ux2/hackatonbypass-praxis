@@ -17,7 +17,7 @@ Que la mora creciente recorra todo el sistema sin intervención técnica: al ava
 
 **Dentro**: detector de mora en `backend/vigia/`, disparo desde `POST /simulacion/avanzar`, deduplicación por causa, análisis automático de las alertas de Bandeja, modelo de riesgo de mora como evidencia y ajuste del contexto del escenario.
 
-**Fuera**: alertas `cartera_vencida` del Digest (vencidos rutinarios sin tendencia) y `concentracion_cartera` como tipo propio (hoy el porcentaje del vencido total va como métrica de la alerta de mora); persistencia en Postgres; reentrenar el modelo con las etiquetas de resultado; Kaggle Payment Date Dataset.
+**Fuera**: persistencia en Postgres; reentrenar el modelo con las etiquetas de resultado; Kaggle Payment Date Dataset.
 
 ## 3. Decisiones
 
@@ -46,6 +46,24 @@ Agregada después del primer corte, a pedido del responsable del escenario.
 - **Trazabilidad.** Cada revisión cita la consulta `recuperacion_mora` y la detección a esa fecha; su frase se arma con plantilla. `GET /alertas/{id}` devuelve la lista `seguimiento` (cambio compatible del contrato API) y el Detalle la muestra en "Qué pasó después", con las revisiones pendientes a la vista.
 - **Límite conocido.** Los datos terminan el 2026-09-30: lo que se ejecute después del 2026-08-01 no llega al horizonte de 60 días y queda en curso.
 
+## 3c. Los demás disparadores de cartera (FIN-POL-004)
+
+Agregados después, a pedido del responsable: la tendencia no es el único caso de mora que define la política.
+
+| Disparador | Regla | Tipo y destino |
+|---|---|---|
+| Vencido por tramo | Factura más atrasada con más de 15 días (umbral de `metricas.yaml`); sección 4 | `cartera_vencida`, Digest. Una alerta por cliente y tramo (16 a 30, 31 a 60, más de 60): entrar a un tramo más alto crea otra |
+| Sobre cupo | Saldo abierto mayor al cupo y más de 15 días vencido; sección 3 | `sobrecupo` (tipo nuevo, cambio compatible del contrato), Digest. Impacto: exceso sobre el cupo |
+| Concentración | Más del 10% del vencido total; sección 5 | `concentracion_cartera`. Se suma a la alerta de tendencia abierta del cliente (sube a crítica, agrega la métrica y su consulta); si no hay, va a la Bandeja |
+
+- **Por qué el tramo de 1 a 15 días no alerta.** Al 2026-07-09 hay 91 clientes ahí; es el recordatorio rutinario de la política y `metricas.yaml` fija el umbral en más de 15.
+- **Por qué sobrecupo exige vencido.** Solo, marca entre 51 y 70 clientes: el cupo equivale a dos meses de compras y superarlo es común. Con vencido de más de 15 días quedan entre 12 y 17.
+- **Supresión.** Si el cliente tiene una alerta de tendencia abierta, el vencido y el sobrecupo no van además al Digest (plan, sección 8). Lo que ya estaba en el Digest antes de la tendencia se queda: C0496 aparece el 2026-07-02 por vencido y sobrecupo y el 2026-07-09 por tendencia.
+- **Un barrido por día.** Una consulta para todos los clientes; la fila de cada uno se registra como evidencia con su `cliente_id`, que da el mismo resultado que ejecutarla para ese cliente porque el filtro solo actúa en el SELECT final. Máximo 0,23 s por avance en el dataset oficial.
+- **Análisis.** Los cuatro tipos comparten evidencia (tendencia, antigüedad, exposición y modelo), extractos y acciones por tramo; cambia el contexto del escenario. Bandeja se analiza sola; Digest solo con el botón Analizar, para no gastar tokens en casos rutinarios.
+- **Verificación de resultado.** Mismo criterio para los cuatro: pagó al menos el 90% de lo vencido al ejecutar y el problema que disparó la alerta ya no está (tendencia, tramo de más de 15 días, sobrecupo o concentración).
+- **Volumen en el dataset oficial**, del 2026-07-01 al 2026-09-30: 97 alertas de vencido y 43 de sobrecupo en el Digest (60 en el primer avance, por el atraso acumulado), una de tendencia en la Bandeja y la concentración de C0496 fusionada en ella el 2026-07-20.
+
 ## 4. Componentes
 
 | Pieza | Ruta | Responsabilidad |
@@ -57,7 +75,8 @@ Agregada después del primer corte, a pedido del responsable del escenario.
 | Escenario | `backend/agentes/escenarios.py` | Contexto que explica cómo leer la evidencia del modelo |
 | Almacén | `backend/plataforma/almacen.py` | Avance atómico con alertas nuevas, deduplicación, reinicio que descarta ejemplos posteriores al día |
 | API | `backend/plataforma/app.py` | Avance que dispara al Vigía, verifica resultados y lanza los análisis |
-| Outcome Monitor | `backend/vigia/resultados.py` | Revisiones a 7, 30 y 60 días, criterio de mora y etiquetas de resultado |
+| Detectores de cartera | `backend/vigia/cartera.py` | Vencido por tramo, sobrecupo y concentración con un solo barrido diario |
+| Outcome Monitor | `backend/vigia/resultados.py` | Revisiones a 7, 30 y 60 días, criterio por tipo y etiquetas de resultado |
 | Detalle | `frontend/src/componentes/seguimiento.tsx` | Sección "Qué pasó después" con revisiones hechas y pendientes |
 
 ## 5. Errores
