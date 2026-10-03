@@ -51,6 +51,9 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
               <Link href="/inventario" className="text-tinta-2 hover:text-tinta">
                 Inventario
               </Link>
+              <Link href="/descuentos" className="text-tinta-2 hover:text-tinta">
+                Descuentos
+              </Link>
             </nav>
             <div className="ml-auto flex flex-wrap items-center gap-x-6 gap-y-2">
               {simulacion ? (

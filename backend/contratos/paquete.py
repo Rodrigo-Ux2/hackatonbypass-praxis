@@ -132,6 +132,16 @@ class RechazoPrevio(BaseModel):
     decidido_en: datetime
 
 
+class EvaluacionBeneficio(BaseModel):
+    """Juicio del Analista sobre si una práctica fuera de política trajo beneficio. Es contexto, no dictamen."""
+    clasificacion: str = Field(description="solo_mala_practica, beneficio_aparente o no_concluyente")
+    justificacion: str
+    query_ids: list[str] = Field(min_length=1)
+    modifica_resultado: bool = Field(default=False, description="Siempre falso: la política fija resultado y medidas")
+    alcance: str = ("Justificación para el gerente. No cambia el resultado del control ni las medidas que exige "
+                    "la política; una comparación con pares no prueba que el descuento causara las ventas.")
+
+
 class DecisionPackage(BaseModel):
     version_schema: str = VERSION_PAQUETE
     alert_id: str
@@ -153,6 +163,7 @@ class DecisionPackage(BaseModel):
     fecha_corte: date | None = None
     data_version: str | None = None
     policy_version: str = "kit-3"
+    evaluacion_beneficio: EvaluacionBeneficio | None = None
 
     @model_validator(mode="after")
     def _recomendacion_en_alternativas(self) -> "DecisionPackage":

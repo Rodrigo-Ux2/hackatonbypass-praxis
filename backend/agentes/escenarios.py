@@ -3,10 +3,12 @@ sin tocar el grafo. Guía: docs/guia-agregar-escenario.md."""
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from typing import Any
 
 import psycopg
 
 from agentes.acciones import alternativas_mora
+from agentes import descuentos
 from agentes.consultas import consultas_mora
 from agentes.politicas import FIN_POL_004, COM_POL_002, OPE_POL_007, Extracto
 from agentes.retencion import alternativas_retencion
@@ -22,6 +24,8 @@ class Escenario:
     politicas: tuple[Extracto, ...]
     consultas: Callable[[psycopg.Connection, Alerta], list[ConsultaRegistrada]]
     alternativas: Callable[[dict[str, ConsultaRegistrada]], list[Alternativa]]
+    # Evidencia calculada sobre el snapshot al corte (CSV o vistas), sin SQL propio del escenario.
+    desde_snapshot: Callable[[Any, Alerta], list[ConsultaRegistrada]] | None = None
 
 
 ESCENARIOS: dict[TipoAlerta, Escenario] = {
@@ -48,5 +52,13 @@ ESCENARIOS: dict[TipoAlerta, Escenario] = {
         politicas=FIN_POL_004,
         consultas=lambda conexion, alerta: consultas_mora(conexion, alerta.entidad.entidad_id, alerta.fecha_simulada),
         alternativas=alternativas_mora,
+    ),
+    TipoAlerta.descuento_fuera_politica: Escenario(
+        tipo=TipoAlerta.descuento_fuera_politica,
+        contexto=descuentos.CONTEXTO,
+        politicas=COM_POL_002,
+        consultas=lambda conexion, alerta: [],
+        alternativas=descuentos.alternativas_descuentos,
+        desde_snapshot=descuentos.evidencia,
     ),
 }

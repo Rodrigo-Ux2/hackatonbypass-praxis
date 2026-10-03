@@ -238,7 +238,7 @@
             }
           },
           "422": {
-            "description": "Unprocessable Entity",
+            "description": "Unprocessable Content",
             "content": {
               "application/json": {
                 "schema": {
@@ -256,6 +256,84 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/descuentos/control": {
+      "get": {
+        "summary": "Control Descuentos",
+        "description": "Pasa o no pasa de cada vendedor en una semana cerrada al día simulado (por defecto, la última).",
+        "operationId": "control_descuentos_descuentos_control_get",
+        "parameters": [
+          {
+            "name": "semana_fin",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Semana Fin"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ControlSemanal"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Service Unavailable"
           }
         }
       }
@@ -382,7 +460,7 @@
                 }
               }
             },
-            "description": "Unprocessable Entity"
+            "description": "Unprocessable Content"
           },
           "503": {
             "content": {
@@ -545,7 +623,7 @@
                 }
               }
             },
-            "description": "Unprocessable Entity"
+            "description": "Unprocessable Content"
           },
           "503": {
             "content": {
@@ -614,7 +692,7 @@
                 }
               }
             },
-            "description": "Unprocessable Entity"
+            "description": "Unprocessable Content"
           },
           "503": {
             "content": {
@@ -693,7 +771,7 @@
                 }
               }
             },
-            "description": "Unprocessable Entity"
+            "description": "Unprocessable Content"
           },
           "503": {
             "content": {
@@ -1380,6 +1458,184 @@
         ],
         "title": "ConsultaRegistrada"
       },
+      "ControlSemanal": {
+        "properties": {
+          "semana_inicio": {
+            "type": "string",
+            "format": "date",
+            "title": "Semana Inicio"
+          },
+          "semana_fin": {
+            "type": "string",
+            "format": "date",
+            "title": "Semana Fin"
+          },
+          "politica": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Politica"
+          },
+          "umbral_semanas_consecutivas": {
+            "type": "integer",
+            "title": "Umbral Semanas Consecutivas"
+          },
+          "pasan": {
+            "type": "integer",
+            "title": "Pasan"
+          },
+          "no_pasan": {
+            "type": "integer",
+            "title": "No Pasan"
+          },
+          "vendedores": {
+            "items": {
+              "$ref": "#/components/schemas/ControlVendedor"
+            },
+            "type": "array",
+            "title": "Vendedores"
+          }
+        },
+        "type": "object",
+        "required": [
+          "semana_inicio",
+          "semana_fin",
+          "politica",
+          "umbral_semanas_consecutivas",
+          "pasan",
+          "no_pasan",
+          "vendedores"
+        ],
+        "title": "ControlSemanal"
+      },
+      "ControlVendedor": {
+        "properties": {
+          "vendedor_id": {
+            "type": "string",
+            "title": "Vendedor Id"
+          },
+          "region": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Region"
+          },
+          "resultado": {
+            "type": "string",
+            "enum": [
+              "PASA",
+              "NO PASA"
+            ],
+            "title": "Resultado"
+          },
+          "lineas": {
+            "type": "integer",
+            "title": "Lineas"
+          },
+          "lineas_fuera_politica": {
+            "type": "integer",
+            "title": "Lineas Fuera Politica",
+            "description": "Descuento efectivo sobre el tope aplicable"
+          },
+          "lineas_sobre_tope_sin_aprobacion": {
+            "type": "integer",
+            "title": "Lineas Sobre Tope Sin Aprobacion"
+          },
+          "lineas_sobre_tope_especial": {
+            "type": "integer",
+            "title": "Lineas Sobre Tope Especial"
+          },
+          "lineas_bajo_costo": {
+            "type": "integer",
+            "title": "Lineas Bajo Costo",
+            "description": "Fuera de política y además bajo costo"
+          },
+          "lineas_bajo_costo_dentro_tope": {
+            "type": "integer",
+            "title": "Lineas Bajo Costo Dentro Tope",
+            "description": "Bajo costo con descuento permitido: precio o costo, no práctica del vendedor; se informa sin reprobar la semana"
+          },
+          "lineas_precio_fuera_lista": {
+            "type": "integer",
+            "title": "Lineas Precio Fuera Lista",
+            "description": "Fuera de política con precio unitario distinto de la lista"
+          },
+          "lineas_aprobables": {
+            "type": "integer",
+            "title": "Lineas Aprobables",
+            "description": "Fuera de política pero dentro del tope con aprobación especial"
+          },
+          "descuento_max_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Descuento Max Pct"
+          },
+          "exceso_descuento_cop": {
+            "type": "integer",
+            "title": "Exceso Descuento Cop"
+          },
+          "perdida_bajo_costo_cop": {
+            "type": "integer",
+            "title": "Perdida Bajo Costo Cop"
+          },
+          "ventas_netas_cop": {
+            "type": "integer",
+            "title": "Ventas Netas Cop"
+          },
+          "semanas_consecutivas_no_pasa": {
+            "type": "integer",
+            "title": "Semanas Consecutivas No Pasa"
+          },
+          "pierde_facultad_cotizar": {
+            "type": "boolean",
+            "title": "Pierde Facultad Cotizar"
+          },
+          "alert_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alert Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "vendedor_id",
+          "region",
+          "resultado",
+          "lineas",
+          "lineas_fuera_politica",
+          "lineas_sobre_tope_sin_aprobacion",
+          "lineas_sobre_tope_especial",
+          "lineas_bajo_costo",
+          "lineas_bajo_costo_dentro_tope",
+          "lineas_precio_fuera_lista",
+          "lineas_aprobables",
+          "descuento_max_pct",
+          "exceso_descuento_cop",
+          "perdida_bajo_costo_cop",
+          "ventas_netas_cop",
+          "semanas_consecutivas_no_pasa",
+          "pierde_facultad_cotizar"
+        ],
+        "title": "ControlVendedor"
+      },
       "CurvaDemanda": {
         "properties": {
           "precio_min_observado": {
@@ -1642,6 +1898,16 @@
             "type": "string",
             "title": "Policy Version",
             "default": "kit-3"
+          },
+          "evaluacion_beneficio": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EvaluacionBeneficio"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -1926,6 +2192,46 @@
           "fecha_fin"
         ],
         "title": "EstadoSimulacion"
+      },
+      "EvaluacionBeneficio": {
+        "properties": {
+          "clasificacion": {
+            "type": "string",
+            "title": "Clasificacion",
+            "description": "solo_mala_practica, beneficio_aparente o no_concluyente"
+          },
+          "justificacion": {
+            "type": "string",
+            "title": "Justificacion"
+          },
+          "query_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Query Ids"
+          },
+          "modifica_resultado": {
+            "type": "boolean",
+            "title": "Modifica Resultado",
+            "description": "Siempre falso: la política fija resultado y medidas",
+            "default": false
+          },
+          "alcance": {
+            "type": "string",
+            "title": "Alcance",
+            "default": "Justificación para el gerente. No cambia el resultado del control ni las medidas que exige la política; una comparación con pares no prueba que el descuento causara las ventas."
+          }
+        },
+        "type": "object",
+        "required": [
+          "clasificacion",
+          "justificacion",
+          "query_ids"
+        ],
+        "title": "EvaluacionBeneficio",
+        "description": "Juicio del Analista sobre si una práctica fuera de política trajo beneficio. Es contexto, no dictamen."
       },
       "EventoBitacora": {
         "properties": {

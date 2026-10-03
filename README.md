@@ -10,10 +10,11 @@ Estado revisado el **2026-10-03**, después de integrar pricing e inventario en 
 |---|---|---|
 | [Churn](docs/escenarios/churn/README.md) | Detector de cadencia y deterioro parcial, cohortes, investigación con agentes, propuesta, aprobación y seguimiento | Bandeja/Detalle; señales exploratorias en Digest. No confirma abandono ni causalidad. |
 | [Mora](docs/escenarios/mora/README.md) | Consultas de cartera, catálogo de acciones y grafo de agentes | Expediente de ejemplo y consultas PostgreSQL; falta detector automático. |
+| [Descuentos](docs/escenarios/descuentos/README.md) | Control semanal PASA/NO PASA por vendedor con COM-POL-002, alerta al gerente, evaluación de beneficio con Claude y medidas fijadas por la política | Pantalla `/descuentos`, Bandeja/Detalle y API. La evaluación de beneficio es contexto: no cambia el resultado ni las medidas. |
 | [Pricing](docs/escenarios/pricing/README.md) | CatBoost global, simulación ante nuevo costo, margen mínimo y estado VIABLE/INVIABLE | API y CLI; sin pantalla ni detector automático. La elasticidad fuera del soporte es un supuesto explícito. |
 | [Inventario](docs/escenarios/inventario/README.md) | LightGBM global, pronóstico mensual y propuestas de compra/reajuste de OC | Pantalla `/inventario`, API y CLI; no modifica órdenes ni evalúa proveedores con JEV. |
 
-La interfaz tiene Bandeja, Detalle, seguimiento comercial, Bitácora e Inventario. Chat, Configuración, RAG de políticas y detectores automáticos de los demás escenarios siguen [pendientes](docs/estado-y-pendientes.md). Los tipos de alerta y las muestras no equivalen a detectores implementados.
+La interfaz tiene Bandeja, Detalle, seguimiento comercial, Bitácora, Inventario y Descuentos. Chat, Configuración, RAG de políticas y detectores automáticos de los demás escenarios siguen [pendientes](docs/estado-y-pendientes.md). Los tipos de alerta y las muestras no equivalen a detectores implementados.
 
 ## Arranque con Docker Compose
 

@@ -11,6 +11,7 @@ export type ConsultaRegistrada = components["schemas"]["ConsultaRegistrada"];
 export type DecisionHumana = components["schemas"]["DecisionHumana"];
 export type ErrorApi = components["schemas"]["Error"];
 export type PlanInventario = components["schemas"]["PlanInventario"];
+export type ControlSemanal = components["schemas"]["ControlSemanal"];
 
 export const API_URL = process.env.API_URL ?? "http://localhost:8000";
 

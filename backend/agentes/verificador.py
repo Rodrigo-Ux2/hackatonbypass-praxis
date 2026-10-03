@@ -103,6 +103,14 @@ def verificar_analisis(analisis: dict[str, Any], consultas: dict[str, ConsultaRe
             fallas.append(f"La causa cita {query_id}, que no existe en la evidencia")
 
     libres = [analisis["que_paso"], analisis["causa"]["texto"], *analisis["riesgos_y_supuestos"]]
+    beneficio = analisis.get("evaluacion_beneficio")
+    if beneficio is not None:
+        if not beneficio["query_ids"]:
+            fallas.append("La evaluación de beneficio no cita ninguna consulta")
+        for query_id in beneficio["query_ids"]:
+            if query_id not in consultas:
+                fallas.append(f"La evaluación de beneficio cita {query_id}, que no existe en la evidencia")
+        libres.append(beneficio["justificacion"])
     verificadas, sin_respaldo = verificar_textos(libres, globales)
     total += verificadas
     fallas += [f"«{x}» no aparece en ninguna consulta ni política" for x in sin_respaldo]

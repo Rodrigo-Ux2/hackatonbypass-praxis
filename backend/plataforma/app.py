@@ -18,6 +18,7 @@ from fastapi.sse import EventSourceResponse, ServerSentEvent
 from agentes.ejecutor import AccionNoPermitida
 from agentes.orquestador import crear_orquestador
 from contratos.alerta import Alerta, Bandeja, EstadoAlerta, Severidad, TipoAlerta
+from contratos.descuentos import ControlSemanal
 from contratos.api import Bitacora, DetalleAlerta, Error, EstadoSimulacion, ListaAlertas, ResultadoAvance
 from contratos.paquete import DecisionHumana
 from contratos.pricing import ResultadoPricing, SolicitudPricing
@@ -26,6 +27,7 @@ from plataforma.trabajos import procesar_uno
 from plataforma.seguimiento import resultados
 from datos.clientes import fuente_configurada
 from vigia.clientes import barrer
+from vigia import descuentos as vigia_descuentos
 from plataforma.almacen import FECHA_FIN, FECHA_INICIO, Almacen, TransicionInvalida
 from plataforma.inventario import router as inventario_router
 from plataforma.politicas import router as politicas_router
@@ -134,6 +136,29 @@ def simular_pricing(solicitud: SolicitudPricing):
     return resultado
 
 
+def _barrer_todo(snapshot):
+    return [*barrer(almacen, snapshot), *vigia_descuentos.barrer(almacen, snapshot)]
+
+
+@app.get('/descuentos/control', response_model=ControlSemanal, responses=RESPUESTAS_ERROR)
+@atomico
+def control_descuentos(semana_fin: date | None = None) -> ControlSemanal:
+    """Pasa o no pasa de cada vendedor en una semana cerrada al día simulado (por defecto, la última)."""
+    from datos.descuentos import control_semanal, semana_cerrada
+    if fuente is None:
+        raise HTTPException(503, ('sin_fuente', 'Configure DATABASE_URL o CENTINELA_DATOS=csv y KIT_DIR'))
+    inicio, fin = semana_cerrada(semana_fin or almacen.fecha_simulada)
+    if fin > almacen.fecha_simulada:
+        raise HTTPException(409, ('semana_abierta', 'La semana todavía no termina en el reloj simulado'))
+    control = control_semanal(fuente(almacen.fecha_simulada), fin)
+    if control is None:
+        raise HTTPException(422, ('politica_no_vigente', f'COM-POL-002 no estaba vigente la semana del {inicio}'))
+    vendedores = [{**v, 'alert_id': ident if (ident := vigia_descuentos.id_alerta(v['vendedor_id'], inicio))
+                   in almacen.alertas else None} for v in control['vendedores']]
+    no_pasan = sum(v['resultado'] == 'NO PASA' for v in vendedores)
+    return ControlSemanal(**{**control, 'vendedores': vendedores}, pasan=len(vendedores)-no_pasan, no_pasan=no_pasan)
+
+
 @app.post("/simulacion/avanzar", response_model=ResultadoAvance)
 @atomico
 def avanzar(tareas: BackgroundTasks, dias: int = Query(1, ge=1, le=31)) -> ResultadoAvance:
@@ -143,7 +168,7 @@ def avanzar(tareas: BackgroundTasks, dias: int = Query(1, ge=1, le=31)) -> Resul
             break
         corte = almacen.avanzar(1)
         if fuente:
-            nuevas.extend(barrer(almacen, fuente(corte)))
+            nuevas.extend(_barrer_todo(fuente(corte)))
     for ident in nuevas:
         if orquestador and almacen.alertas[ident].bandeja == 'bandeja':
             almacen.cambiar_estado(ident, EstadoAlerta.en_analisis, 'vigia')
@@ -156,7 +181,7 @@ def avanzar(tareas: BackgroundTasks, dias: int = Query(1, ge=1, le=31)) -> Resul
 def evaluar_corte(tareas: BackgroundTasks):
     if fuente is None:
         raise HTTPException(503, ('sin_fuente', 'Configure DATABASE_URL o CENTINELA_DATOS=csv y KIT_DIR'))
-    nuevas = barrer(almacen, fuente(almacen.fecha_simulada))
+    nuevas = _barrer_todo(fuente(almacen.fecha_simulada))
     for ident in nuevas:
         if orquestador and almacen.alertas[ident].bandeja == 'bandeja':
             almacen.cambiar_estado(ident, EstadoAlerta.en_analisis, 'vigia')

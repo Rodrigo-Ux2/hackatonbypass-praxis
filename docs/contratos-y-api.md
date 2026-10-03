@@ -8,10 +8,11 @@ Fuente de verdad: [modelos Pydantic](../backend/contratos/) y [OpenAPI exportado
 |---|---|
 | `alerta.py` | Tipos, estados, entidad, impacto, métricas, detector y episodio; Alerta 2.0 |
 | `consulta.py` | Evidencia registrada: consulta, corte, parámetros y resultados |
-| `paquete.py` | Causa, afirmaciones, alternativas, recomendación, verificación, trazas y decisión humana |
+| `paquete.py` | Causa, afirmaciones, alternativas, recomendación, verificación, trazas, evaluación de beneficio opcional y decisión humana |
 | `seguimiento.py` | Registro comercial y observaciones posteriores |
 | `pricing.py` | Solicitud de costo, curva, escenarios, confianza y resultado de simulación |
 | `inventario.py` | Plan por SKU/bodega, periodos, stock y reajustes de órdenes |
+| `descuentos.py` | Control semanal PASA/NO PASA por vendedor según COM-POL-002 |
 | `api.py` | Respuestas de simulación, detalle, lista, bitácora y error |
 
 Fechas de negocio en ISO; horas de eventos con zona horaria. Moneda COP. Los contratos de alertas usan importes enteros donde lo declaran; pricing conserva decimales. No impongas una representación única a campos con semánticas diferentes.
@@ -32,6 +33,7 @@ Fechas de negocio en ISO; horas de eventos con zona horaria. Moneda COP. Los con
 | POST | `/alertas/{alert_id}/seguimientos` | Registro comercial de churn; respuesta 201 |
 | GET | `/bitacora` | Filtro opcional `alert_id`, eventos y verificación de integridad |
 | GET | `/eventos` | SSE del proceso de la API |
+| GET | `/descuentos/control` | `semana_fin` opcional; PASA/NO PASA por vendedor en una semana cerrada al reloj, con enlace al expediente |
 | POST | `/pricing/simular` | Costo nuevo, SKU y corte igual al reloj; registra evidencia y bitácora |
 | GET | `/politicas` | `modulo` y `corte` obligatorios; fragmentos vigentes con metadatos, huella y texto para embeddings |
 | GET | `/inventario/modelo` | Metadatos del artefacto LightGBM |

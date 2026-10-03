@@ -9,7 +9,7 @@ from contratos.consulta import ConsultaRegistrada
 from contratos.paquete import Alternativa
 from plataforma.almacen import Almacen
 
-INMUTABLES = ("cliente_id",)
+INMUTABLES = ("cliente_id", "vendedor_id")
 
 
 class AccionNoPermitida(Exception):

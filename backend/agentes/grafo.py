@@ -21,7 +21,8 @@ from agentes.verificador import permitidos_globales, verificar_analisis, verific
 from contratos.alerta import Alerta, Confianza, EstadoAlerta
 from contratos.consulta import ConsultaRegistrada
 from contratos.paquete import (
-    Afirmacion, Alternativa, Causa, ConfianzaGlobal, Decisor, DecisionHumana, DecisionPackage, PoliticaAplicable,
+    Afirmacion, Alternativa, Causa, ConfianzaGlobal, Decisor, DecisionHumana, DecisionPackage, EvaluacionBeneficio,
+    PoliticaAplicable,
     Probabilidad, ProveedorDecisor, Recomendacion, ResultadoVerificacion, TipoDecision, Trazas, Verificacion,
 )
 from plataforma.almacen import Almacen
@@ -123,7 +124,7 @@ def crear_grafo(dep: Dependencias):
         base = {"mensajes_analista": mensajes, "intentos_analista": estado.get("intentos_analista", 0) + 1}
         try:
             respuesta = dep.claude.estructurado(modelo=MODELO_RAZONAR, sistema=roles.SISTEMA_ANALISTA,
-                                                mensajes=mensajes, esquema=roles.AnalisisLLM)
+                                                mensajes=mensajes, esquema=roles.esquema_analisis(alerta.tipo))
         except FalloAgente as fallo:
             if fallo.codigo != "respuesta_invalida":
                 raise
@@ -254,6 +255,8 @@ def crear_grafo(dep: Dependencias):
                                         confianza_global=ConfianzaGlobal(valor=None if alerta.tipo=='cliente_en_fuga' else VALOR_NIVEL[nivel_global], nivel=nivel_global)),
             riesgos_y_supuestos=[*analisis["riesgos_y_supuestos"], *redaccion["riesgos"]],
             memoria_aplicada=dep.almacen.rechazos(alerta),
+            evaluacion_beneficio=EvaluacionBeneficio(**analisis["evaluacion_beneficio"])
+                if analisis.get("evaluacion_beneficio") else None,
             verificacion=Verificacion(cifras_verificadas=cifras, resultado=ResultadoVerificacion.ok),
             trazas=Trazas(trace_id=f"local-{estado['hilo']}", modelos=sorted({u["modelo"] for u in uso}),
                           prompt_version=roles.PROMPT_VERSION,

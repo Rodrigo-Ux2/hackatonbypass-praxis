@@ -89,6 +89,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/descuentos/control": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Control Descuentos
+         * @description Pasa o no pasa de cada vendedor en una semana cerrada al día simulado (por defecto, la última).
+         */
+        get: operations["control_descuentos_descuentos_control_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/simulacion/avanzar": {
         parameters: {
             query?: never;
@@ -496,6 +516,86 @@ export interface components {
             /** Duracion Ms */
             duracion_ms?: number | null;
         };
+        /** ControlSemanal */
+        ControlSemanal: {
+            /**
+             * Semana Inicio
+             * Format: date
+             */
+            semana_inicio: string;
+            /**
+             * Semana Fin
+             * Format: date
+             */
+            semana_fin: string;
+            /** Politica */
+            politica: string[];
+            /** Umbral Semanas Consecutivas */
+            umbral_semanas_consecutivas: number;
+            /** Pasan */
+            pasan: number;
+            /** No Pasan */
+            no_pasan: number;
+            /** Vendedores */
+            vendedores: components["schemas"]["ControlVendedor"][];
+        };
+        /** ControlVendedor */
+        ControlVendedor: {
+            /** Vendedor Id */
+            vendedor_id: string;
+            /** Region */
+            region: string | null;
+            /**
+             * Resultado
+             * @enum {string}
+             */
+            resultado: "PASA" | "NO PASA";
+            /** Lineas */
+            lineas: number;
+            /**
+             * Lineas Fuera Politica
+             * @description Descuento efectivo sobre el tope aplicable
+             */
+            lineas_fuera_politica: number;
+            /** Lineas Sobre Tope Sin Aprobacion */
+            lineas_sobre_tope_sin_aprobacion: number;
+            /** Lineas Sobre Tope Especial */
+            lineas_sobre_tope_especial: number;
+            /**
+             * Lineas Bajo Costo
+             * @description Fuera de política y además bajo costo
+             */
+            lineas_bajo_costo: number;
+            /**
+             * Lineas Bajo Costo Dentro Tope
+             * @description Bajo costo con descuento permitido: precio o costo, no práctica del vendedor; se informa sin reprobar la semana
+             */
+            lineas_bajo_costo_dentro_tope: number;
+            /**
+             * Lineas Precio Fuera Lista
+             * @description Fuera de política con precio unitario distinto de la lista
+             */
+            lineas_precio_fuera_lista: number;
+            /**
+             * Lineas Aprobables
+             * @description Fuera de política pero dentro del tope con aprobación especial
+             */
+            lineas_aprobables: number;
+            /** Descuento Max Pct */
+            descuento_max_pct: number | null;
+            /** Exceso Descuento Cop */
+            exceso_descuento_cop: number;
+            /** Perdida Bajo Costo Cop */
+            perdida_bajo_costo_cop: number;
+            /** Ventas Netas Cop */
+            ventas_netas_cop: number;
+            /** Semanas Consecutivas No Pasa */
+            semanas_consecutivas_no_pasa: number;
+            /** Pierde Facultad Cotizar */
+            pierde_facultad_cotizar: boolean;
+            /** Alert Id */
+            alert_id?: string | null;
+        };
         /** CurvaDemanda */
         CurvaDemanda: {
             /** Precio Min Observado */
@@ -602,6 +702,7 @@ export interface components {
              * @default kit-3
              */
             policy_version: string;
+            evaluacion_beneficio?: components["schemas"]["EvaluacionBeneficio"] | null;
         };
         /** Decisor */
         Decisor: {
@@ -710,6 +811,32 @@ export interface components {
              * Format: date
              */
             fecha_fin: string;
+        };
+        /**
+         * EvaluacionBeneficio
+         * @description Juicio del Analista sobre si una práctica fuera de política trajo beneficio. Es contexto, no dictamen.
+         */
+        EvaluacionBeneficio: {
+            /**
+             * Clasificacion
+             * @description solo_mala_practica, beneficio_aparente o no_concluyente
+             */
+            clasificacion: string;
+            /** Justificacion */
+            justificacion: string;
+            /** Query Ids */
+            query_ids: string[];
+            /**
+             * Modifica Resultado
+             * @description Siempre falso: la política fija resultado y medidas
+             * @default false
+             */
+            modifica_resultado: boolean;
+            /**
+             * Alcance
+             * @default Justificación para el gerente. No cambia el resultado del control ni las medidas que exige la política; una comparación con pares no prueba que el descuento causara las ventas.
+             */
+            alcance: string;
         };
         /** EventoBitacora */
         EventoBitacora: {
@@ -1543,7 +1670,65 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Unprocessable Entity */
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    control_descuentos_descuentos_control_get: {
+        parameters: {
+            query?: {
+                semana_fin?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControlSemanal"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unprocessable Content */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -1652,7 +1837,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Unprocessable Entity */
+            /** @description Unprocessable Content */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -1744,7 +1929,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Unprocessable Entity */
+            /** @description Unprocessable Content */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -1802,7 +1987,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Unprocessable Entity */
+            /** @description Unprocessable Content */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -1864,7 +2049,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Unprocessable Entity */
+            /** @description Unprocessable Content */
             422: {
                 headers: {
                     [name: string]: unknown;

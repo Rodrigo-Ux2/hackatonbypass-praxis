@@ -26,6 +26,8 @@ class EvidenciaCliente:
 
     def __call__(self,alerta,escenario):
         if alerta.tipo!='cliente_en_fuga':
+            if escenario.desde_snapshot:
+                return escenario.desde_snapshot(self.fuente(alerta.fecha_simulada),alerta)
             if self.respaldo is None: raise FalloAgente('datos_no_disponibles','La fuente no soporta este escenario')
             return self.respaldo(alerta,escenario)
         s=self.fuente(alerta.fecha_simulada)

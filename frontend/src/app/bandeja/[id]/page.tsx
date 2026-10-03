@@ -18,6 +18,12 @@ import {
   letrasAnexo,
 } from "@/lib/formato";
 
+const ETIQUETA_BENEFICIO: Record<string, string> = {
+  solo_mala_practica: "Solo mala práctica",
+  beneficio_aparente: "Beneficio aparente para el negocio",
+  no_concluyente: "No concluyente",
+};
+
 async function cargar(id: string): Promise<DetalleAlerta> {
   try {
     return await api<DetalleAlerta>(`/alertas/${encodeURIComponent(id)}`);
@@ -109,6 +115,21 @@ export default async function Expediente({ params }: PageProps<"/bandeja/[id]">)
               ))}
             </p>
           </section>
+          {paquete.evaluacion_beneficio && (
+            <section className="border-l-4 border-sello bg-sello-suave px-4 py-3">
+              <h2 className="text-[15px] font-semibold tracking-[0.04em] text-tinta-3 uppercase">¿Beneficio o mala práctica?</h2>
+              <p className="mt-2 text-[16px] font-semibold">
+                {ETIQUETA_BENEFICIO[paquete.evaluacion_beneficio.clasificacion] ?? paquete.evaluacion_beneficio.clasificacion}
+              </p>
+              <p className="mt-1 text-[16px]">
+                {paquete.evaluacion_beneficio.justificacion}
+                {paquete.evaluacion_beneficio.query_ids.map((q) => (
+                  <MarcaAnexo key={q} letra={letra(q)} />
+                ))}
+              </p>
+              <p className="mt-2 text-[14px] text-tinta-2">{paquete.evaluacion_beneficio.alcance}</p>
+            </section>
+          )}
           <section>
             <h2 className="text-[15px] font-semibold tracking-[0.04em] text-tinta-3 uppercase">Hallazgos verificados</h2>
             <ul className="mt-2 space-y-2">

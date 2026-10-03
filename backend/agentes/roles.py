@@ -59,6 +59,21 @@ class AnalisisLLM(BaseModel):
     evidencia_faltante: list[str] = []
 
 
+class EvaluacionBeneficioLLM(BaseModel):
+    clasificacion: Literal["solo_mala_practica", "beneficio_aparente", "no_concluyente"]
+    justificacion: str
+    query_ids: list[str]
+
+
+class AnalisisDescuentoLLM(AnalisisLLM):
+    """Descuentos: además del análisis, el beneficio comercial de la práctica. No decide el resultado."""
+    evaluacion_beneficio: EvaluacionBeneficioLLM
+
+
+def esquema_analisis(tipo: str) -> type[AnalisisLLM]:
+    return AnalisisDescuentoLLM if tipo == "descuento_fuera_politica" else AnalisisLLM
+
+
 def esquema_redaccion(acciones: list[str]) -> type[BaseModel]:
     return create_model("RedaccionEstratega", accion_recomendada=(Literal[tuple(acciones)], ...),
                         resumen=(str, ...), riesgos=(list[str], ...))

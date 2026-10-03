@@ -75,9 +75,9 @@ Los ID conocidos del kit son ejemplos de evaluación, nunca reglas del detector.
 | A-0001 | Mora, C0496 | Tendencia de pago y saldo; grafo disponible, detector pendiente |
 | A-0002 | Margen de Hogar, proveedor PR08 | Alza de costo en cuatro SKU; pricing permite simular por SKU, sin emitir esta alerta |
 | A-0003 | Stock, P0119 en BOD-MDE | Cobertura y retraso de OC-003421; no es un resultado del nuevo plan mensual |
-| A-0004 | Descuentos, V03 | Líneas sobre tope sin aprobación; detector y grafo específicos pendientes |
+| A-0004 | Descuentos, V03 | Líneas sobre tope sin aprobación; con fuente configurada, el [control de descuentos](escenarios/descuentos/README.md) crea expedientes semanales reales |
 | A-0005 | Churn, C0061 | Muestra separada del episodio que produce el detector en un replay |
-| A-0006 | Precio fuera de lista, P0097 | Anomalía de precio de ejemplo; no confirma por sí sola el escenario oculto del reto |
+| A-0006 | Precio fuera de lista, P0097 | Anomalía de precio de ejemplo. El control de descuentos la detecta como descuento efectivo sobre el tope en los cuatro vendedores de Occidente y la marca como patrón común de precio |
 | A-0007 | Cartera vencida, C0063 | Ejemplo de saldo/atraso; no tiene escenario propio registrado en el grafo |
 
 Hay una diferencia pendiente entre el ejemplo de mora (29,8 días para octubre de 2025) y la referencia de la prueba SQL (29,9). Conserva la procedencia de cada cifra; no presentes el JSON de muestra como resultado recién consultado. Los valores y ventanas originales de los planes retirados no sustituyen los cálculos vigentes.

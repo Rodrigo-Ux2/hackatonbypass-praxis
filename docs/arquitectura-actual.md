@@ -28,10 +28,10 @@ Pricing e inventario se ejecutan a petición. No generan alertas del Vigía, no 
 
 | Capa | Código | Comportamiento actual |
 |---|---|---|
-| Datos comerciales | `backend/datos/clientes.py`, `churn.py` | Carga CSV o vistas; Snapshot, huella, ventanas y cohortes al corte |
-| Vigía | `backend/vigia/clientes.py` | Solo churn; episodios, deduplicación, separación Bandeja/Digest y cierre por recompra cuando corresponde |
+| Datos comerciales | `backend/datos/clientes.py`, `churn.py`, `descuentos.py` | Carga CSV o vistas; Snapshot, huella, ventanas y cohortes al corte |
+| Vigía | `backend/vigia/clientes.py`, `descuentos.py` | Churn: episodios, deduplicación, separación Bandeja/Digest y cierre por recompra. Descuentos: control semanal COM-POL-002 por vendedor, una alerta por semana que no pasa |
 | Investigación | `backend/agentes/consultas.py`, `investigacion.py` | Mora con SQL fijo; churn con catálogo acotado de consultas y rondas de investigación |
-| Agentes | `backend/agentes/grafo.py`, `roles.py`, `escenarios.py` | Solo `cliente_en_fuga` y `mora_creciente` están registrados |
+| Agentes | `backend/agentes/grafo.py`, `roles.py`, `escenarios.py`, `descuentos.py` | Registrados `cliente_en_fuga`, `mora_creciente` y `descuento_fuera_politica`; en descuentos el Analista añade una evaluación de beneficio que no altera las medidas |
 | Políticas y cifras | `backend/conocimiento/`, `agentes/politicas.py`, `acciones.py`, `retencion.py`, `verificador.py` | Catálogo JSONL por módulo y vigencia, reglas de cobertura/margen, alternativas calculadas en Python, revisión de cifras del texto |
 | Modelos de lenguaje | `modelos.py`, `jev.py` | Cliente Claude y adaptador TypeSafe JEV; respuesta estructurada, reintentos y registro de uso |
 | Pricing | `backend/pricing/` | CatBoost global Poisson, validación temporal, curva y optimización con margen mínimo |

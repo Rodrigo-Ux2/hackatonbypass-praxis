@@ -10,13 +10,13 @@ Revisión del 2026-10-03 sobre `main`, después de integrar inventario y pricing
 | Mora | Consultas SQL, reglas financieras, grafo y ejemplo A-0001 | Detector que cree expedientes reales y recorrido de demo reproducible con fuente configurada |
 | Margen/pricing | CatBoost global y optimizador de precios ante costo nuevo | Detector de erosión integrado al Vigía; pantalla, propuesta y aprobación de pricing |
 | Stock/inventario | LightGBM global, plan mensual, reajustes por OC y pantalla | Detector de quiebres en Bandeja e integración de aprobación/seguimiento; evaluación de proveedores |
-| Descuentos/precio fuera de lista | Tipos de contrato y ejemplos | Detector, evidencia y acciones registrados en el grafo |
+| Descuentos/precio fuera de lista | Control semanal PASA/NO PASA (descuento efectivo, aprobación especial, semanas consecutivas), detector en el barrido, evidencia de beneficio, evaluación con Claude, medidas de COM-POL-002, pantalla `/descuentos` | Recorrido con la API real de Claude sobre el kit; detección de fraccionamiento de pedidos |
 | Plataforma | Persistencia opcional, trabajos, SSE, bitácora y sandbox | Validación operativa con Postgres real en el entorno de integración y ejecución con proveedores reales |
 | Interfaz | Bandeja, detalle, dictamen, seguimiento, bitácora e inventario | Chat y Configuración |
 | Políticas | Catálogo JSONL validado, consumo por módulo/fecha, API y exportación para embeddings | Generación de embeddings e indexación/búsqueda vectorial |
 | Evaluación | Tests controlados, replay churn y validaciones ML | Arnés multisemilla de detectores y métricas operativas de intervenciones |
 
-El reto pide al menos tres detectores y Chat. Tener cuatro carpetas de escenarios no acredita ese cumplimiento: solo churn está conectado al barrido automático. Las simulaciones ML aportan funcionalidades adicionales, pero no reemplazan esos detectores.
+El reto pide al menos tres detectores y Chat. Tener cuatro carpetas de escenarios no acredita ese cumplimiento: churn y descuentos están conectados al barrido automático. Las simulaciones ML aportan funcionalidades adicionales, pero no reemplazan esos detectores.
 
 ## Orden de trabajo propuesto
 
