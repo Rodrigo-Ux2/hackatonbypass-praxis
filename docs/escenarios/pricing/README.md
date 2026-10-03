@@ -1,10 +1,10 @@
 # Escenario: pricing ante alza de costo del proveedor
 
-Revisión del 2026-10-03, con pricing e inventario integrados. Acceso por API/CLI y por el simulador de la pantalla **Margen**. La detección de la erosión, las alertas y las propuestas aprobables están en el [escenario de margen](../margen/README.md), que usa esta simulación solo como anexo. [Arquitectura](../../arquitectura-actual.md).
+Revisión del 2026-10-03 contra `main` (`908ef09`). Acceso por API/CLI y por el simulador de la pantalla **Margen** (`/margen`); no hay ruta `/pricing` independiente. La detección de erosión y las propuestas aprobables están en el [escenario de margen](../margen/README.md), que usa la simulación como anexo. [Arquitectura](../../arquitectura-actual.md).
 
 **Propósito.** Cuando un proveedor sube el costo de un SKU, medir cuánto margen se pierde al precio actual y simular precios de venta para saber si alguno, sin violar el margen mínimo de la línea, mantiene al menos la ganancia histórica normalizada definida abajo. El resultado es **VIABLE** (hay precio recomendado) o **INVIABLE** (ningún precio razonable lo logra). Es una simulación: no publica precios ni crea alertas, y su confianza se declara baja cuando la historia de precios no permite medir la reacción de la demanda.
 
-Documentos de esta carpeta: evaluación de los modelos entrenados al [2026-08-14](evaluacion-2026-08-14.json) y al [2026-09-30](evaluacion-2026-09-30.json), y dos simulaciones completas: [P0001 INVIABLE](simulacion-p0001-2026-08-14.json) y [P0050 VIABLE](simulacion-p0050-2026-08-14.json).
+Documentos de esta carpeta: evaluación de los modelos entrenados al [2026-08-14](evaluacion-2026-08-14.json) y al [2026-09-30](evaluacion-2026-09-30.json), y dos simulaciones completas: [P0001 INVIABLE](simulacion-p0001-2026-08-14.json) y [P0050 VIABLE](simulacion-p0050-2026-08-14.json). Son resultados archivados; no se reentrenó ni simuló de nuevo durante esta revisión documental. Los pesos no están incluidos en el checkout.
 
 ## Qué ocurre de principio a fin
 

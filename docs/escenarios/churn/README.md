@@ -1,6 +1,6 @@
 # Escenario: churn comercial
 
-Revisado el 2026-10-03. Detección y grafo de agentes integrados; los servicios de pricing e inventario conservan flujos separados.
+Revisado el 2026-10-03 contra `main` (`908ef09`). Detección, grafo, registro comercial y monitor de resultados integrados; pricing e inventario conservan servicios propios.
 
 **Propósito.** Detectar interrupciones de recompra y deterioro parcial mientras el cliente aún compra. «Cliente en fuga» es el nombre del contrato (`cliente_en_fuga`), no una baja confirmada. La causa solo se afirma cuando la evidencia la sustenta; la mayoría de hallazgos nuevos piden diagnóstico comercial.
 
@@ -41,4 +41,4 @@ uv run python -m herramientas.evaluar_churn --kit ../data/Kit_Equipos --corte 20
 uv run pytest tests/test_churn_ampliado.py tests/test_retencion.py
 ```
 
-`infra/db/06_churn_dimensiones.sql` añade canal y proveedor a las vistas usadas en Postgres. En una base existente lo aplica el servicio de migraciones; se verificaron las consultas con PostgreSQL 18 local aislado; el contraste multisemilla está en [cumplimiento](../../cumplimiento-kit.md). Los umbrales exploratorios deben calibrarse antes de llevarlos a Bandeja. La configuración de CSV/Postgres y el resultado de comprobaciones de la integración están en [operación](../../operacion-y-validacion.md).
+`infra/db/06_churn_dimensiones.sql` añade canal y proveedor a las vistas usadas en Postgres; el servicio de migraciones lo aplica a bases existentes. Los resultados SQL y el contraste multisemilla anteriores están en [cumplimiento](../../cumplimiento-kit.md); no se repitieron durante esta revisión documental. Los umbrales exploratorios deben calibrarse antes de llevarlos a Bandeja. Consulta [operación](../../operacion-y-validacion.md) para configurar las fuentes.

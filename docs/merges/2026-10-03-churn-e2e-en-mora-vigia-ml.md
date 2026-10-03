@@ -2,11 +2,13 @@
 
 Fecha: 2026-10-03. Base común: `0a74587`. Punta de `mora/vigia-ml` antes del merge: `e740fcb`. Punta de `churn-e2e`: `236d042`.
 
+> Registro histórico del merge `2a850a9`, conservado como evidencia de integración. Revisado el 2026-10-03 frente a `main` (`908ef09`); las pruebas de este documento pertenecen al merge, no al HEAD actual. Las guías vigentes están en [arquitectura](../arquitectura-actual.md), [operación](../operacion-y-validacion.md) y [mora](../escenarios/mora/README.md).
+
 Para ver el detalle completo:
 
-- Lo que trajo `churn-e2e` a esta rama: `git diff HEAD^1 HEAD` (o `--stat` para el resumen).
-- Lo que esta rama aporta frente a `churn-e2e`: `git diff HEAD^2 HEAD`.
-- Solo las resoluciones manuales: `git show --remerge-diff HEAD`.
+- Lo que trajo `churn-e2e` a esa rama: `git diff 2a850a9~1 2a850a9` (o `--stat`).
+- Lo que esa rama aportó frente a `churn-e2e`: `git diff '2a850a9^2' 2a850a9`.
+- Solo las resoluciones manuales: `git show --remerge-diff 2a850a9`.
 
 ## Qué trajo `churn-e2e`
 
@@ -35,8 +37,8 @@ Las dos ramas implementaron por separado un detector `mora_creciente`:
 Se mantuvo el Vigía SQL de esta rama porque cubre más de lo que pide FIN-POL-004 y añade la verificación de resultado. Si los dos corrieran en la API, cada cliente recibiría alertas de mora duplicadas.
 
 - El detector de `churn-e2e` se movió a `backend/vigia/mora_snapshot.py`, sin cambios de lógica. Solo lo usan `herramientas/evaluar_kit.py` (evaluación fuera de línea sobre CSV y semillas) y `tests/test_cumplimiento_kit.py`.
-- `_barrer_todo` en `plataforma/app.py` ya no barre mora. `/simulacion/evaluar` cubre churn y descuentos.
-- **Límite conocido**: la sección `mora_detectados` de `evaluar_kit.py` mide las reglas del snapshot y no el Vigía SQL en vivo. Si se quiere que el informe del kit refleje el detector real, hay que conectarlo a Postgres.
+- En ese merge `_barrer_todo` dejó de barrer mora y `/simulacion/evaluar` cubría churn/descuentos. En `908ef09` también barre margen, quiebre y ventas bajo costo.
+- La sección `mora_detectados` de `evaluar_kit.py` sigue midiendo snapshot. La evaluación SQL ya está implementada por separado en `herramientas/evaluar_mora.py`, con [replay del kit y cuatro semillas](../escenarios/mora/evaluacion-kit.json).
 
 ## Resolución por archivo
 
@@ -85,9 +87,10 @@ Se mantuvo el Vigía SQL de esta rama porque cubre más de lo que pide FIN-POL-0
 - Smoke de la API (Vigía SQL más barridos CSV): reiniciar en 2026-07-01 y avanzar 8 días crea `A-0001 mora_creciente` para C0496 el 2026-07-09 en Bandeja, junto con alertas de churn, cartera vencida, sobrecupo y descuentos. El detalle trae `verificaciones` y `ejecuciones`. Con la base caída, avanzar responde 503 `datos_no_disponibles` y el reloj no se mueve.
 - Frontend: `pnpm typecheck`, `pnpm lint` y `pnpm build` pasan.
 
-## Pendientes
+## Estado posterior de los pendientes
 
-- Agregar `CENTINELA_APP_PASSWORD` (y lo demás que se use) al `.env` local. Sin esa variable `docker compose` no arranca.
-- Aplicar las vistas nuevas a la base local.
-- Decidir si `evaluar_kit.py` debe medir el Vigía SQL en vez del detector de snapshot.
-- Con `DATABASE_URL` configurada y sin `CENTINELA_DATOS=csv`, los barridos de churn leen las vistas Postgres nuevas, así que hay que aplicarlas antes de avanzar el reloj.
+- `.env.example` incluye `CENTINELA_APP_PASSWORD`; cada instalación debe configurarla. Este registro no determina el contenido de un `.env` actual.
+- El servicio de migraciones ya reaplica `02`, `03`, `04`, `06`, `07` y `08`, y corrige el esquema de pgvector. Para un volumen existente usa `docker compose run --rm migraciones`; no hace falta borrarlo para actualizar vistas.
+- `evaluar_mora.py` mide el Vigía SQL; `evaluar_kit.py` conserva la comparación de snapshot con otro alcance.
+- Se agregaron Cartera, los escenarios de margen/quiebre/bajo costo y el monitor de churn desde ejecución. El despacho actual vive en `_despachar`, no en `_analizar_nuevas` del merge inicial.
+- Las limitaciones vigentes se mantienen en [estado y pendientes](../estado-y-pendientes.md).

@@ -1,7 +1,10 @@
 # Mora creciente de punta a punta · diseño
 
-Fecha: 2026-10-02 · Estado: implementado · Responsable: escenario de mora de pago
-Contexto: `docs/plan-implementacion.md` (secciones 5, 7, 8 y 13), `docs/superpowers/specs/2026-10-02-orquestacion-design.md` y el diagrama general (capas 3 y 4).
+Fecha de diseño: 2026-10-02 · Estado: implementado y ampliado · Revisión documental: 2026-10-03, `main` (`908ef09`).
+
+> Antecedente de diseño, con resultados de su implementación inicial. Los antiguos planes de implementación/orquestación se retiraron; las referencias actuales son [arquitectura](../../arquitectura-actual.md), [mora/cartera](../../escenarios/mora/README.md), [consultas](../../escenarios/mora/consultas-y-politica.md) y [estado](../../estado-y-pendientes.md). Las cifras de calibración que siguen no son mediciones nuevas.
+
+Cambios posteriores relevantes: persistencia PostgreSQL y cola opcionales; pantalla Cartera; cuatro tipos financieros registrados; `DetalleAlerta.verificaciones` para resultados y `/seguimientos` para contactos; monitor también para churn; replay SQL con kit y semillas 7/17/29/123. El Vigía financiero corre solo al avanzar y en el día final; `/simulacion/evaluar` ejecuta los otros detectores. Persisten límites de vigencia documental, pagos parciales, `data_version` en cartera y mapeo de los tipos nuevos a pgvector, descritos en las guías actuales.
 
 ## 1. Objetivo
 
@@ -9,15 +12,15 @@ Que la mora creciente recorra todo el sistema sin intervención técnica: al ava
 
 **Éxito**
 
-- Con el dataset oficial, avanzar el reloj por julio a septiembre de 2026 crea una sola alerta `mora_creciente`, para C0496, y ninguna otra de mora.
-- La alerta llega a `propuesta` sin pulsar "Analizar".
+- Con el dataset oficial, el replay crea una sola alerta de tipo `mora_creciente`, para C0496; otros disparadores sí crean alertas de cartera de sus respectivos tipos.
+- Con fuente y Claude disponibles, la alerta programa su análisis sin pulsar "Analizar"; la propuesta depende del resultado del grafo y su verificador.
 - El Decision Package puede citar la probabilidad del modelo, y esa cifra pasa por el verificador como cualquier otra.
 
 ## 2. Alcance
 
 **Dentro**: detector de mora en `backend/vigia/`, disparo desde `POST /simulacion/avanzar`, deduplicación por causa, análisis automático de las alertas de Bandeja, modelo de riesgo de mora como evidencia y ajuste del contexto del escenario.
 
-**Fuera**: persistencia en Postgres; reentrenar el modelo con las etiquetas de resultado; Kaggle Payment Date Dataset.
+**Fuera de la iteración inicial**: persistencia en Postgres (ya incorporada por la integración posterior), reentrenar con etiquetas de resultado y Kaggle Payment Date Dataset. Las dos últimas ampliaciones siguen fuera del flujo actual.
 
 ## 3. Decisiones
 
@@ -28,7 +31,7 @@ Que la mora creciente recorra todo el sistema sin intervención técnica: al ava
 - **Disparo en el reloj, de forma atómica.** El avance calcula el nuevo día, corre los detectores y solo entonces mueve el reloj y guarda las alertas. Si la base de datos falla, el reloj no avanza y la API responde 503 `datos_no_disponibles`. Con varios días de avance se detecta una vez, en el día final.
 - **Una alerta por causa en cada simulación.** Si ya existe una alerta del mismo tipo y `clave_causa` (`cliente:C0496`), la detección no crea otra, aunque la anterior se haya rechazado: así un rechazo no se convierte en un aviso diario. El reinicio de la simulación limpia esta memoria.
 - **Análisis automático solo para la Bandeja.** Las alertas nuevas de Bandeja cuyo tipo tiene agentes pasan a `en_analisis` y corren en segundo plano, igual que con el botón. Sin clave de Claude la alerta queda en `nueva` y el botón responde 503 como hoy.
-- **Datos de ejemplo frente a datos vivos.** Reiniciar la simulación en un día descarta las alertas de ejemplo con fecha posterior, porque ese día todavía no existían; sin día, el arranque conserva todas para que el frontend tenga qué mostrar. Así la alerta de ejemplo de C0496 (fechada el 2026-09-30) no bloquea la detección real, sin depender de variables de entorno.
+- **Datos de ejemplo frente a datos vivos.** En la versión integrada, una fuente configurada inicia sin ejemplos; sin fuente, el almacén carga siete casos al corte final. Reiniciar con día descarta ejemplos posteriores. Un estado persistido puede restaurar otro corte. Los IDs `A-…` son secuenciales y no identifican siempre al mismo caso.
 - **ML: regresión logística sobre los datos del kit, con etiqueta débil de política.** Pregunta que responde: probabilidad de que la próxima factura del cliente termine con más de 15 días de vencida (umbral desde el que FIN-POL-004 escala de recordatorio a llamada). Cada factura cuya etiqueta ya es observable al corte es un ejemplo de entrenamiento; sus variables se calculan solo con lo que se sabía el día de la factura (retraso promedio de los pagos de los últimos 90 días, retraso de los 90 a 365 días previos y su diferencia, vencido y abierto sobre cupo, días de la factura más atrasada, plazo). El modelo se entrena en cada análisis con datos hasta el corte, así respeta el reloj y no hay archivo de modelo que versionar. Se mide el AUC con validación temporal (últimos 60 días de ejemplos) y se reporta junto a la probabilidad.
   - Por qué logística y no un modelo más potente: los coeficientes dan el aporte de cada variable para este cliente, y eso es lo que el Analista puede explicar con cifras verificables.
   - Por qué los datos del kit y no Kaggle: no hay que descargar nada ni revisar licencias, y no hay desajuste de dominio que validar. Límite: con un solo dataset sintético, el modelo aprende el patrón del generador. Queda declarado en los supuestos.
@@ -43,7 +46,7 @@ Agregada después del primer corte, a pedido del responsable del escenario.
 - **Cuándo.** En cada avance del reloj, antes de moverlo, se revisa cada alerta `ejecutada` a los 7, 30 y 60 días simulados desde su ejecución (el Ejecutor registra el día simulado). Cada horizonte se revisa con los datos de su fecha exacta, aunque un solo avance cruce varios. Si la base falla, nada cambia y el avance responde 503, igual que el Vigía.
 - **Criterio de mora: pagó y se normalizó.** Resuelta si el cliente pagó al menos el 90% de lo que tenía vencido el día de la ejecución y el detector ya no dispara. A los 60 días sin cumplirlo queda sin resolver; a los 7 y 30 queda en curso. Por qué no basta con pagar: con el dataset oficial, si la acción se ejecuta el 2026-07-09, C0496 paga el 100% de esas facturas a los 30 días pero su vencido sube de $ 24,5 M a $ 48,4 M y su mediana de pago de 46 a 58 días. Contarlo como resuelto premiaría una acción que no cambió el comportamiento.
 - **Etiquetas de resultado.** Cada revisión guarda "pagó" o "no pagó" y si el problema sigue activo: son las etiquetas de resultado del diagrama general para entrenar más adelante. Hoy solo se guardan.
-- **Trazabilidad.** Cada revisión cita la consulta `recuperacion_mora` y la detección a esa fecha; su frase se arma con plantilla. `GET /alertas/{id}` devuelve la lista `seguimiento` (cambio compatible del contrato API) y el Detalle la muestra en "Qué pasó después", con las revisiones pendientes a la vista.
+- **Trazabilidad.** Cada revisión cita `recuperacion_mora` y la detección a esa fecha; su frase se arma con plantilla. El campo inicial `seguimiento` pasó a llamarse `verificaciones` en `GET /alertas/{id}`. El Detalle lo muestra en "Qué pasó después", con pendientes y horizontes fuera del dataset visibles.
 - **Límite conocido.** Los datos terminan el 2026-09-30: lo que se ejecute después del 2026-08-01 no llega al horizonte de 60 días y queda en curso.
 
 ## 3c. Los demás disparadores de cartera (FIN-POL-004)
@@ -84,7 +87,7 @@ Agregados después, a pedido del responsable: la tendencia no es el único caso 
 | Situación | Comportamiento |
 |---|---|
 | Base caída al avanzar | 503 `datos_no_disponibles`, reloj sin cambios, nada creado |
-| Sin `DATABASE_URL` | El reloj avanza como hoy, sin detección |
+| Sin `DATABASE_URL` | No hay Vigía ni monitor financiero; con fuente CSV sí corren los otros barridos y el monitor de churn |
 | Sin clave de Claude | Alertas creadas en `nueva`; el análisis se pide después |
 | Muy pocos ejemplos o una sola clase para entrenar | El modelo no se entrena; la evidencia dice "sin modelo" con el motivo y el análisis sigue con el resto |
 

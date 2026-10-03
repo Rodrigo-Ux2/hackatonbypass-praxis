@@ -1,6 +1,6 @@
 # Escenario: mora creciente
 
-Revisión del 2026-10-03. Este escenario sigue siendo independiente de churn, pricing e inventario.
+Revisión del 2026-10-03 contra `main` (`908ef09`). Cubre los cuatro tipos financieros: `mora_creciente`, `cartera_vencida`, `sobrecupo` y `concentracion_cartera`; sus decisiones son independientes de churn.
 
 **Propósito.** Mostrar el deterioro del pago de un cliente con saldo y restricciones verificables, y proponer una acción permitida por FIN-POL-004. El caso financiero es independiente del expediente comercial de [churn](../churn/README.md). Una mora puede coincidir con menor actividad, pero su presencia no demuestra que causó la salida.
 
@@ -14,11 +14,13 @@ Con `DATABASE_URL`, el Vigía SQL (`backend/vigia/mora.py` y `backend/vigia/cart
 
 Triage: la tendencia va a la Bandeja; la concentración y el tramo de más de 60 días también, solo con vencido material (`UmbralesCartera.monto_material_cop`, 5 millones). Ese monto es calibración del equipo, no de FIN-POL-004: sin él, con poca cartera vencida total, clientes con menos de un millón pasaban del 10% como críticos. En el año del kit quedan 23 alertas con `bandeja = bandeja` y 254 en el Digest. Las alertas de cartera que piden decisión aparecen en la Bandeja y en la pestaña Cartera (`/cartera`, `GET /cartera/control`); las rutinarias solo en la pestaña. La pestaña muestra primero las que piden decisión, luego el saldo por tramo con la acción que manda la política y los clientes con algún disparador, enlazados a sus expedientes. La portada cuenta las de decisión con las demás y resume las rutinarias con su vencido, contado una vez por cliente. Las alertas ejecutadas se verifican a 7, 30 y 60 días (`backend/vigia/resultados.py`) y exponen `verificaciones` en el detalle. El diseño está en `docs/superpowers/specs/2026-10-02-mora-vigia-ml-design.md`.
 
-La evidencia de los agentes sale de SQL (tendencia, antigüedad, exposición y el modelo de riesgo de mora de `backend/agentes/riesgo_mora.py`). Sin base de datos, `backend/datos/mora.py` da evidencia equivalente desde el snapshot CSV. `backend/vigia/mora_snapshot.py` conserva el detector sobre snapshot (vencimiento >15 días, saldo >cupo, deterioro >50%) solo para la evaluación fuera de línea de `backend/herramientas/evaluar_kit.py`; no corre en la API para no duplicar alertas de mora.
+La evidencia de los agentes sale de SQL (detección por mediana, tendencia mensual, antigüedad, exposición y riesgo ML de `backend/agentes/riesgo_mora.py`). Sin base de datos, `backend/datos/mora.py` aporta tendencia/saldos desde CSV para un expediente ya existente; no calcula la misma mediana SQL ni el modelo de riesgo. `backend/vigia/mora_snapshot.py` conserva el detector OR de vencimiento >15 días, saldo >cupo o deterioro >50% para `herramientas/evaluar_kit.py`; no corre en la API.
+
+`/simulacion/evaluar` no detecta cartera. `/simulacion/avanzar` consulta SQL una vez en su día final, aunque avance varios días; usa pasos de un día para reproducir fechas de primera detección. Sin `DATABASE_URL`, `/cartera/control` devuelve 503 y no hay detección ni verificación financiera. El modo `catalogo` de políticas cubre todos los tipos; pgvector todavía carece del mapeo de los tres tipos financieros adicionales.
 
 ## Recorrido
 
-1. Tres consultas con nombre calculan tendencia mensual de días de pago de facturas pagadas, saldos por antigüedad y exposición del cliente al corte. Cada una conserva `query_id`, parámetros, columnas, filas y huella del SQL.
+1. SQL reúne `deteccion_mora`, `tendencia_dias_pago`, `antiguedad_cartera`, `exposicion_cliente`, `riesgo_mora_ml` y, si hay modelo suficiente, `factores_riesgo_ml`. Las alertas de tramo/cupo/concentración añaden `estado_cartera`. Cada consulta conserva ID, corte y huella. La regresión logística se entrena durante el análisis con etiquetas observables y validación temporal; es evidencia, no disparador.
 2. El Analista explica los hechos y etiqueta la causa según la evidencia. Un retraso creciente puede estar demostrado como patrón de pago; la razón comercial o financiera del retraso requiere investigación.
 3. Python elige alternativas que encajan con el tramo actual: recordatorio, llamada/acuerdo, pedidos de contado, bloqueo con escalamiento o revisión de cupo. El Estratega redacta sobre ese catálogo y el verificador revisa sus cifras.
 4. El paquete se detiene para decisión humana. El Ejecutor genera borrador de correo, tarea o condición comercial en sandbox; no modifica un ERP real.
@@ -38,7 +40,7 @@ Los montos de las alternativas son saldos del tramo o exceso sobre cupo. No son 
 
 ## Validación con el kit y el generador
 
-`backend/herramientas/evaluar_mora.py` carga cada dataset en una base PostgreSQL desechable, avanza el reloj día a día del 2025-10-01 al 2026-09-30 como la API y archiva qué alertas aparecen, cuándo y en qué bandeja ([informe](evaluacion-kit.json)). No usa modelos ni credenciales. En las semillas del generador lee la etiqueta del escenario sembrado solo después de detectar.
+`backend/herramientas/evaluar_mora.py` carga cada dataset en una base PostgreSQL desechable y evalúa el reloj día a día del 2025-10-01 al 2026-09-30 ([informe archivado](evaluacion-kit.json)). No llama modelos ni necesita sus claves; sí requiere conexión administrativa a PostgreSQL para crear las bases. En las semillas lee la etiqueta sembrada solo después de detectar. No se volvió a ejecutar durante esta revisión documental.
 
 | Dataset | Cliente sembrado | Alerta de tendencia | Otras tendencias | Bandeja | Digest | Saldos frente al kit |
 |---|---|---|---|---|---|---|
@@ -68,4 +70,8 @@ uv run python -m herramientas.evaluar_mora --kit ../data/Kit_Equipos --admin-url
 
 El caso C0496 ilustra el kit al 2026-09-30: saldo vencido de **$48.647.744 COP**, **14,1%** del vencido total; saldo abierto **$89.461.493** frente a cupo **$79.000.000**. La tendencia de facturas ya pagadas sube de **29,9 días** (octubre de 2025) a **65,9 días** (julio de 2026). El máximo atraso de una factura abierta es **34 días**. Son referencias de la prueba SQL `backend/tests/test_consultas_db.py`, que requiere Postgres y se omite si no está disponible. El JSON de ejemplo está conciliado con 29,9 para octubre; no se presenta como una consulta nueva.
 
-La tendencia mensual usa solo facturas **pagadas**: las recientes todavía abiertas pueden hacer que el promedio parezca mejorar. Por eso se cruza con antigüedad y saldo abierto. El kit no incluye el motivo por el que el cliente paga tarde, acuerdos anteriores completos ni efecto real de una intervención.
+La tendencia mensual usa solo **pagos observados** y puede sesgar el promedio reciente; el detector es una mediana distinta que incluye facturas maduras sin pago como cota inferior. La evidencia de saldos descuenta pagos parciales, pero el detector de tendencia, el ML y el monitor de recuperación presuponen pagos completos: no generalizan a cualquier esquema de abonos.
+
+El monitor exige ≥90% de recuperación y desaparición del disparador; a los 60 días sin cumplirlo queda `sin_resolver`. Las fechas posteriores al fin del kit no se revisan. La API permite cierre manual de `mora_creciente`, pero no de los otros tres tipos financieros.
+
+El Vigía SQL no filtra vigencia documental y puede crear alertas en 2025; la política disponible comienza en 2026. Las alertas SQL tampoco llevan `data_version`, por lo que falta equiparar su invalidación de propuestas por corte/huella a la de snapshots. Son [pendientes actuales](../../estado-y-pendientes.md). El kit no aporta motivos del atraso, historial completo de acuerdos ni efecto causal de las intervenciones.

@@ -15,9 +15,9 @@ Cada alerta se presenta como un expediente de comité: título, exposición, hec
 
 Papel blanco sobre escritorio gris #EEF0F2, tinta #1A1A1A, kraft #D8C39A para pestañas, violeta #5B2A86 para acciones/sello, rechazo #A4161A y gráficos #6E44A5. Source Sans 3 para lectura y cifras; Courier Prime para identificadores. Radio de 2 px y líneas finas, según `frontend/src/app/globals.css`.
 
-La cabecera muestra marca, navegación, fecha de corte y avance de un día. El detalle tiene evidencia, pasos de agentes, dictamen y seguimiento comercial cuando corresponde. El sello usa una animación breve al decidir; los anexos permiten inspeccionar consultas.
+La cabecera muestra marca, navegación, fecha de corte y avance de un día. La portada de Bandeja es un memorando con decisiones pendientes y las tres de mayor valor. Las pérdidas facturadas se separan de exposición futura. La cartera que pide decisión aparece en Bandeja; los avisos financieros rutinarios se resumen con enlace a Cartera. El detalle tiene evidencia, agentes, dictamen, tareas, contactos comerciales y monitor de resultados según el caso. Las ventas bajo costo usan informe y acuse de revisión. Los anexos permiten inspeccionar consultas.
 
-Inventario tiene su propia pantalla de planificación y comparte tokens. No se fuerza una metáfora de expediente a sus filtros, periodos y reajustes. Pricing aún no tiene pantalla; Chat y Configuración permanecen pendientes.
+Inventario tiene riesgo de quiebre y planificación mensual con los mismos tokens. Margen incluye control operativo y simulador de pricing. Cartera, Descuentos, Chat y Configuración también están implementados; su estructura responde a sus controles y consultas. Estado contrastado con `main` (`908ef09`).
 
 ## Constraints
 

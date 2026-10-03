@@ -1,6 +1,6 @@
 # Escenario: quiebre de stock
 
-Revisión del 2026-10-03. El escenario completo incluye detector diario, proyección con LightGBM, alerta, evidencia, agentes, JEV, opciones de proveedor con riesgo-beneficio, aprobación, ejecución en sandbox, API y la sección **Riesgo de quiebre** en la pantalla de Inventario. El plan mensual de compras sigue documentado en [inventario](../inventario/README.md).
+Revisión del 2026-10-03 contra `main` (`908ef09`). Incluye detector diario, proyección con LightGBM o promedio histórico, evidencia, agentes, JEV o respaldo, opciones de proveedor, aprobación, sandbox, API y **Riesgo de quiebre** en Inventario. El plan mensual está documentado en [inventario](../inventario/README.md).
 
 **Propósito.** Que el gerente vea a tiempo un quiebre de stock y decida con números qué hacer cuando el proveedor no entrega. El flujo tiene cuatro pasos:
 
@@ -70,7 +70,7 @@ Los umbrales se leen del catálogo de políticas vigente, no de constantes en el
 
 ## Resultado en el kit
 
-Replay diario del 2026-06-01 al 2026-09-30 en modo CSV, con el modelo vigente en cada corte ([informe](evaluacion-kit.json)): **una sola alerta en Bandeja**, la del caso sembrado P0119 (Bebidas, PR23, Medellín). Hubo además 26 avisos en Digest (15 de clase A y 11 de clase B) por coberturas bajo el mínimo que la siguiente OC resolvía a tiempo.
+Replay archivado del 2026-06-01 al 2026-09-30 en CSV, con el modelo disponible en cada corte ([informe](evaluacion-kit.json)): **una alerta en Bandeja**, P0119 (Bebidas, PR23, Medellín), y 26 avisos en Digest (15 A y 11 B) por mínimos que la siguiente OC resolvía a tiempo. No se reejecutó durante esta revisión ni valida respuestas reales de JEV; el informe conserva evidencia calculada y opciones.
 
 | Fecha | Estado | Qué muestra la evidencia |
 |---|---|---|

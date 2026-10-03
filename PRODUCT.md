@@ -2,7 +2,7 @@
 
 <!-- impeccable:product-schema 1 -->
 
-Revisado el 2026-10-03 tras integrar pricing e inventario. Contexto de producto para diseño; el detalle técnico está en [docs](docs/README.md).
+Revisado el 2026-10-03 contra `main` (`908ef09`). Contexto de producto para diseño; el detalle técnico está en [docs](docs/README.md).
 
 ## Platform
 
@@ -10,7 +10,7 @@ web
 
 ## Stack
 
-Next.js 16, React 19, Tailwind 4 y Recharts. Backend Python con FastAPI, Pydantic y LangGraph; PostgreSQL con extensión pgvector disponible. Pricing usa CatBoost e inventario LightGBM. Las políticas se consumen desde un catálogo JSONL por módulo y vigencia; hay recuperación opcional con embeddings locales y pgvector; no se usa shadcn/ui.
+Next.js 16, React 19, Tailwind 4 y Recharts. Backend Python con FastAPI, Pydantic y LangGraph; PostgreSQL con extensión pgvector disponible. Pricing usa CatBoost, inventario LightGBM y cartera una regresión logística como evidencia de riesgo. Las políticas se consumen desde un catálogo JSONL por módulo y vigencia; hay recuperación opcional con embeddings locales y pgvector; no se usa shadcn/ui.
 
 ## Users
 
@@ -26,21 +26,25 @@ Centinela convierte datos de la distribuidora en evidencia revisable y propuesta
 
 ## Positioning
 
-La Bandeja funciona como un expediente de comité: problema, hechos, hipótesis, exposición y propuesta. Inventario ofrece una pantalla de planificación. Pricing está disponible por API y CLI; todavía no tiene pantalla. No se presentan muestras como detecciones reales ni simulaciones como resultados garantizados.
+La Bandeja presenta un memorando del día y expedientes de comité: problema, hechos, hipótesis, exposición y propuesta. Cartera separa decisiones financieras de avisos rutinarios. Inventario ofrece riesgo de quiebre y planificación mensual. Margen incluye el simulador de pricing, disponible también por API y CLI. Las pérdidas facturadas se muestran separadas de la exposición en riesgo. Las muestras y las simulaciones deben conservar su procedencia y sus supuestos.
 
 ## Operating Context
 
 Datos sintéticos de 2025-10-01 a 2026-09-30, en COP. La API con fuente empieza sin alertas en el primer día; el modo de ejemplos muestra expedientes al cierre del kit. El estado persistido puede recuperar otro corte.
 
-Recorrido implementado: Bandeja/Digest → Detalle → análisis y evidencia → decisión → Bitácora; churn añade seguimiento. Inventario tiene filtros de fecha, horizonte, SKU y bodega. Chat consulta evidencia por streaming y Configuración muestra reglas oficiales y autonomía Propone. El detalle permite ofertas versionadas, tareas y cierre con evidencia. El reto original plantea demo de cinco minutos y pitch de tres; no son prestaciones verificadas del software.
+Recorrido implementado: Bandeja/Digest o Cartera → Detalle → análisis y evidencia → decisión → Bitácora. Churn y cartera verifican resultados a 7/30/60 días desde la ejecución; churn también registra contactos y observaciones. Inventario tiene filtros de fecha, horizonte, SKU y bodega. Chat consulta evidencia por streaming y Configuración muestra reglas de referencia y autonomía Propone. El detalle permite ofertas comerciales versionadas, tareas y cierre con evidencia para churn/mora creciente. Ventas bajo costo se acusa como revisada. El reto original plantea demo de cinco minutos y pitch de tres; no son prestaciones verificadas del software.
 
 ## Capabilities and Constraints
 
 | Función | Estado |
 |---|---|
 | Churn | Detector automático de cadencia/deterioro, cohortes, agentes y seguimiento |
-| Mora | Detector automático de mora/cupo/deterioro, evidencia CSV/PostgreSQL, grafo y sandbox |
-| Pricing | Simulación de precios con margen mínimo, demanda y confianza; sin alerta ni aprobación propia |
+| Cartera | Vigía SQL al avanzar: tendencia, vencido, sobrecupo y concentración; pantalla, agentes y verificación de resultados. Evidencia de respaldo CSV sin detección financiera en vivo |
+| Descuentos | Control semanal por vendedor, medidas de COM-POL-002 y evaluación de beneficio contextual |
+| Ventas bajo costo | Pérdida facturada, informe al gerente y revisión; sin aprobación de medidas ni recuperación automática |
+| Margen | Alzas de costo, precio bajo lista, puente contable y propuestas aprobables |
+| Quiebre | Cobertura, órdenes retrasadas, proyección de stock y opciones de proveedor en sandbox |
+| Pricing | Simulación de precios con margen mínimo, demanda y confianza en Margen/API/CLI; sin aprobación propia |
 | Inventario | Forecasting y compras/reajustes sugeridos; sin emitir órdenes |
 | Ejecución | Solo tareas/borradores sandbox del flujo de alertas |
 | Datos | Evidencia al corte con limitaciones de atributos que son foto final |

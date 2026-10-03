@@ -2,7 +2,7 @@
 
 Aplicación para detectar deterioro comercial, investigar alertas con evidencia y preparar decisiones humanas sobre los datos sintéticos de Distribuidora Andina. Incluye simulación de precios y planificación de inventario. Hackatón By Paseo · octubre de 2026.
 
-Estado revisado el **2026-10-03** en `feat/churn-e2e`. Consulte [cumplimiento y pruebas](docs/cumplimiento-kit.md), [autoridades simuladas](docs/autoridad-y-planes-demo.md) y [demo de cinco minutos](docs/demo-cinco-minutos.md). La entrada general es [docs/README.md](docs/README.md).
+Estado contrastado el **2026-10-03** con el código de `main` (`908ef09`). Consulte [cumplimiento y pruebas](docs/cumplimiento-kit.md), [autoridades simuladas](docs/autoridad-y-planes-demo.md) y [demo de cinco minutos](docs/demo-cinco-minutos.md). La entrada general es [docs/README.md](docs/README.md).
 
 ## Funciones disponibles
 
@@ -17,7 +17,7 @@ Estado revisado el **2026-10-03** en `feat/churn-e2e`. Consulte [cumplimiento y 
 | [Quiebre de stock](docs/escenarios/quiebre/README.md) | Cobertura y orden retrasada de OPE-POL-007 cada día, quiebre proyectado con LightGBM, opciones de proveedor (expeditar, cambiar, puente) con riesgo-beneficio y margen, evaluadas por JEV | Bandeja/Detalle, sección de riesgo en `/inventario` y API. El costo de un proveedor alterno es una estimación, no una cotización. |
 | [Inventario](docs/escenarios/inventario/README.md) | LightGBM global, pronóstico mensual y propuestas de compra/reajuste de OC | Pantalla `/inventario`, API y CLI; no modifica órdenes. Su pronóstico alimenta el control de quiebre de stock. |
 
-La interfaz tiene Bandeja, Detalle, planes y ofertas versionadas, tareas, seguimiento, cierre, Bitácora, Inventario, Descuentos, Margen, Chat y Configuración. Churn, mora, descuentos, margen y quiebre de stock recorren el flujo de evidencia y decisión humana. Las políticas admiten catálogo y pgvector. Consulte los [pendientes de validación y ampliación](docs/estado-y-pendientes.md).
+La interfaz tiene Bandeja, Detalle, planes y ofertas versionadas, tareas, seguimiento, cierre de episodios de cliente, Bitácora, Cartera, Inventario, Descuentos, Margen, Chat y Configuración. Churn, cartera, descuentos, margen y quiebre de stock recorren el flujo de evidencia y decisión humana. Ventas bajo costo tiene informe y acuse de revisión propios. Las políticas admiten catálogo y pgvector, con las [limitaciones actuales por tipo de alerta](docs/estado-y-pendientes.md).
 
 ## Arranque con Docker Compose
 
@@ -26,7 +26,7 @@ La interfaz tiene Bandeja, Detalle, planes y ofertas versionadas, tareas, seguim
 3. Desde la raíz:
 
 ```powershell
-Copy-Item .env.example .env
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 # Edita .env antes de continuar.
 docker compose up --build
 ```
@@ -37,13 +37,13 @@ Abre la aplicación en [localhost:3000](http://localhost:3000) y la API en [loca
 
 **El catálogo de políticas también es requisito de arranque.** El directorio configurado en `POLITICAS_DIR` debe existir y contener JSONL válido antes de iniciar la API: los agentes cargan el catálogo durante la importación, por lo que una ruta ausente o inválida puede impedir el arranque, en vez de limitarse a que `/politicas` responda 503. Docker Compose monta el catálogo predeterminado; valida cualquier catálogo alternativo antes de desplegarlo.
 
-Para desarrollo local, modo CSV sin Postgres, variables y solución de errores, sigue [Operación y validación](docs/operacion-y-validacion.md). Con una fuente configurada, una simulación nueva comienza sin alertas en 2025-10-01; sin fuente, se cargan los ejemplos al 2026-09-30. Los tres escenarios admiten CSV o PostgreSQL. El análisis con agentes necesita una fuente y `ANTHROPIC_API_KEY`; el chat básico usa el catálogo local cuando no hay modelo.
+Para desarrollo local, modo CSV sin Postgres, variables y solución de errores, sigue [Operación y validación](docs/operacion-y-validacion.md). Con una fuente configurada, una simulación nueva comienza sin alertas en 2025-10-01; sin fuente, se cargan los ejemplos al 2026-09-30. Churn, descuentos, margen, ventas bajo costo y pricing admiten CSV o PostgreSQL; inventario y quiebre necesitan los CSV de inventario. La detección de cartera en la API y `/cartera/control` requieren `DATABASE_URL`. El análisis con agentes necesita una fuente y `ANTHROPIC_API_KEY`; el chat básico necesita una fuente y usa un selector local de consultas cuando no hay modelo.
 
 ## Estructura
 
 | Ruta | Responsabilidad |
 |---|---|
-| `backend/datos/`, `backend/vigia/` | Snapshots al corte, reglas y barrido de churn, mora, descuentos, margen y quiebre de stock |
+| `backend/datos/`, `backend/vigia/` | Snapshots al corte, reglas de churn, cartera, descuentos, margen, quiebre y ventas bajo costo; verificación de resultados de churn/cartera |
 | `backend/agentes/` | Investigación, verificación, propuestas, JEV con respaldo y ejecución sandbox |
 | `backend/pricing/`, `backend/inventario/` | Modelos globales y cálculos de decisión determinísticos |
 | `backend/contratos/` | Modelos Pydantic; fuente de los contratos publicados |
@@ -72,7 +72,7 @@ Al cambiar Pydantic, regenera `backend/openapi.json` y `frontend/src/lib/api-tip
 ## Contexto
 
 - [Arquitectura actual](docs/arquitectura-actual.md), [datos y políticas](docs/datos-y-politicas.md) y [contexto de producto](PRODUCT.md).
-- Demo de mora con el reloj: `POST /simulacion/reiniciar?dia=2026-07-01` y avanzar día a día; con `DATABASE_URL` la alerta de C0496 aparece el 2026-07-09 y, con `ANTHROPIC_API_KEY`, llega sola a propuesta.
+- Demo de mora con el reloj: `POST /simulacion/reiniciar?dia=2026-07-01` y avanzar día a día; el replay archivado detecta la tendencia de C0496 el 2026-07-09. Con `DATABASE_URL`, fuente disponible y `ANTHROPIC_API_KEY`, se programa su análisis; llegar a propuesta depende de que modelos, evidencia y verificación respondan correctamente.
 - [Material original del reto](<Hackathon By Paseo.pptx.md>): requisitos de la organización, no inventario de funciones construidas.
 - `diagrama_mvp.mmd` y `Diagrama general Hacakthon.json` conservan diseños anteriores; el diagrama actualizado está en la arquitectura actual.
 

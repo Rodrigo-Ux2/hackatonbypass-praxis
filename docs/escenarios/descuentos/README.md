@@ -1,5 +1,7 @@
 # Escenario: descuentos y precios fuera de lista
 
+Revisión del 2026-10-03 contra `main` (`908ef09`). El control semanal vive en `/descuentos`; los expedientes de precio bajo la lista por SKU también se tratan en [Margen](../margen/README.md), y las pérdidas facturadas en [ventas bajo costo](../bajo-costo/README.md).
+
 **Propósito.** Revisar cada semana si cada vendedor cumplió la política de descuentos COM-POL-002 y avisar al gerente cuando no la cumplió. El resultado es simple: **PASA** o **NO PASA**. Antes de que el expediente llegue al gerente, el Analista (Claude) evalúa si la práctica trajo un beneficio real al negocio o es solo mala práctica. Esa evaluación es una justificación para decidir: **no cambia el resultado ni las medidas que exige la política**.
 
 ## Qué ocurre de principio a fin
@@ -66,7 +68,7 @@ La garantía de que la política manda no depende del modelo. Las alternativas s
 
 ## Resultado en el kit
 
-Barrido diario del 2026-06-28 al 2026-09-30 en modo CSV: 14 revisiones semanales y 23 alertas. Ningún otro vendedor no pasó en 2026.
+Resultado documentado de un barrido diario del 2026-06-28 al 2026-09-30 en CSV: 14 revisiones semanales y 23 alertas. Las cifras de esta sección proceden de esa evaluación anterior, no de una ejecución nueva durante la actualización de Markdown; no hay un informe JSON específico de descuentos versionado en esta carpeta.
 
 | Vendedor | Semanas | Líneas fuera de política | Exceso sobre el tope | Qué muestra la evidencia |
 |---|---|---|---|---|
@@ -94,10 +96,14 @@ Desde `backend`, con el kit en `../data/Kit_Equipos`:
 
 ```powershell
 uv run pytest tests/test_descuentos.py
-$env:CENTINELA_DATOS="csv"; $env:KIT_DIR="../data/Kit_Equipos"
+$env:CENTINELA_DATOS='csv'
+$env:KIT_DIR=(Resolve-Path '../data/Kit_Equipos').Path
+$env:DATABASE_URL=''
+$env:APP_DATABASE_URL=''
+$env:ANTHROPIC_API_KEY=''
 uv run uvicorn plataforma.app:app --port 8000
 # POST /simulacion/reiniciar?dia=2026-06-28, luego POST /simulacion/avanzar?dias=31 tres o cuatro veces
 # GET /descuentos/control?semana_fin=2026-09-13
 ```
 
-En Postgres, el control usa las vistas existentes `v_lineas_cliente` (con `vendedor_id` desde `06_churn_dimensiones.sql`), `v_eventos_pedidos`, `v_catalogo_cliente` y `v_precios_historicos`; no necesita vistas nuevas.
+Este ejemplo evalúa reglas sin llamadas a Claude; para justificar beneficios con el Analista configura su clave según [operación](../../operacion-y-validacion.md). En Postgres, el control usa `v_lineas_cliente` (con `vendedor_id` desde `06_churn_dimensiones.sql`), `v_eventos_pedidos`, `v_catalogo_cliente` y `v_precios_historicos`; el servicio de migraciones mantiene esas vistas.

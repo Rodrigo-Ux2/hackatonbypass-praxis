@@ -1,6 +1,6 @@
 # Predicción y planificación de inventario
 
-Revisión del 2026-10-03, después de integrar `origin/Inventario` en `main`. [Arquitectura](../../arquitectura-actual.md) · [operación](../../operacion-y-validacion.md).
+Revisión del 2026-10-03 contra `main` (`908ef09`). [Arquitectura](../../arquitectura-actual.md) · [operación](../../operacion-y-validacion.md).
 
 El plan de compras no crea alertas por sí mismo; el [escenario de quiebre de stock](../quiebre/README.md) usa su pronóstico cada día para detectar el peligro y llevar las opciones de proveedor, evaluadas por JEV, a la Bandeja. Entrena un LightGBM global con los CSV del kit,
 pronostica por SKU/bodega y convierte la demanda en un plan mensual de compras. La pantalla
@@ -12,8 +12,8 @@ No emite, modifica ni cancela órdenes en la fuente de datos.
 Desde `backend/`, después de `uv sync --locked`. Los comandos suponen el kit en `data/Kit_Equipos` desde la raíz; adapta `--kit` a su ubicación real:
 
 ```powershell
-uv run python -m herramientas.inventario entrenar --kit ../data/Kit_Equipos --corte 2026-09-30 --meses 3 --folds 3
-uv run python -m herramientas.inventario planificar --kit ../data/Kit_Equipos --corte 2026-09-30 --meses 3 --salida artifacts/inventario/plan.json
+uv run python -m herramientas.inventario entrenar --kit ../data/Kit_Equipos --corte 2026-09-30 --meses 3 --folds 3 --modelo artifacts/inventario/2026-09-30
+uv run python -m herramientas.inventario planificar --kit ../data/Kit_Equipos --corte 2026-09-30 --meses 3 --modelo artifacts/inventario/2026-09-30 --salida artifacts/inventario/2026-09-30/plan.json
 ```
 
 También puede usar `.venv/Scripts/python.exe` en lugar de `uv run python` en Windows.
@@ -21,7 +21,7 @@ También puede usar `.venv/Scripts/python.exe` en lugar de `uv run python` en Wi
 como alternativa a `pedidos`, `--iteraciones` y de 1 a 6 meses. Un horizonte mayor exige más historia:
 se rechaza el entrenamiento si no hay suficientes cortes completos; no se reduce la validación en silencio.
 
-Los artefactos locales se guardan en `backend/artifacts/inventario/` (excluido de Git):
+Con estos comandos los artefactos se guardan en `backend/artifacts/inventario/2026-09-30/` (excluido de Git). `--modelo` es una carpeta de artefacto concreta en el CLI; si se omite usa `artifacts/inventario` directamente:
 
 - `modelo.txt`: árboles LightGBM, sin pickle ni código ejecutable serializado.
 - `metadata.json`: variables, categorías de entrenamiento, corte máximo, objetivo, configuración,
@@ -38,7 +38,9 @@ $env:INVENTARIO_MODELO_DIR='./artifacts/inventario'
 .venv/Scripts/python.exe -m uvicorn plataforma.app:app --port 8000
 ```
 
-Desde `frontend/`, `pnpm dev` abre la aplicación. El plan no necesita claves de Claude/JEV; el análisis de un quiebre sí.
+El plan solo necesita `INVENTARIO_KIT_DIR` y sus artefactos. Para que también funcione **Riesgo de quiebre**, configura la fuente de snapshot (`DATABASE_URL` o `CENTINELA_DATOS=csv` más `KIT_DIR`) según [operación](../../operacion-y-validacion.md).
+
+Desde `frontend/`, `corepack pnpm dev` abre la aplicación. El plan no necesita claves de Claude/JEV; el análisis de un quiebre sí.
 Con Docker, configure `KIT_DIR=./data/Kit_Equipos` para la ubicación común de estas guías. Compose monta ese kit y
 `backend/artifacts/` en la API como solo lectura. El entrenamiento se ejecuta antes de iniciar la API;
 un GET nunca entrena. La imagen incluye `libgomp1`, requerido por LightGBM en Linux. Compose monta los artefactos en `/app/artifacts` y configura `INVENTARIO_MODELO_DIR=/app/artifacts/inventario`; convive con los artefactos de pricing en otra subcarpeta.
@@ -128,11 +130,13 @@ caducidad, capacidad ni restricciones contractuales. Las recomendaciones requier
 
 ## Contratos y API
 
-- `GET /inventario/modelo`: metadatos y todas las métricas del artefacto.
+- `GET /inventario/modelo`: metadatos del artefacto más reciente, sin filtrar por reloj. `/inventario/plan` elige el compatible con su corte.
 - `GET /inventario/plan?corte=2026-09-30&meses=3&sku=P0119&bodega_id=BOD-MDE`:
   plan de la combinación seleccionada. Sin filtros devuelve todas.
 - 503 si falta modelo/configuración; 422 si los datos, corte u horizonte no son válidos; 404 si
   la combinación no existe. No se devuelven predicciones ficticias como sustitución del modelo.
+
+`/inventario/modelo` responde 409 si la carga detecta incompatibilidad. Usa un único esquema de carpetas: la raíz de `INVENTARIO_MODELO_DIR` puede contener un artefacto directo o subcarpetas por fecha. Si hay `metadata.json` en la raíz, el cargador la trata como artefacto directo y no busca además en sus subcarpetas. La estructura por fecha de estos comandos permite compartir modelos con el replay de quiebre.
 
 El contrato `backend/contratos/inventario.py` expone inventario actual, OC pendientes totales y
 retrasadas, demanda de cada mes, stock inicial/final proyectado, seguridad, compra adicional,

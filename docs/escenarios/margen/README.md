@@ -1,6 +1,6 @@
 # Escenario: margen y precios
 
-Revisión del 2026-10-03. Detector, evidencia, agentes, medidas de política, API y pantalla **Margen**. El simulador de [pricing](../pricing/README.md) se usa como anexo y desde la pantalla; no decide las propuestas.
+Revisión del 2026-10-03 contra `main` (`908ef09`). Detector, evidencia, agentes, medidas de política, API y pantalla **Margen** (`/margen`). El simulador de [pricing](../pricing/README.md) se usa como anexo y desde la pantalla; no decide las propuestas.
 
 **Propósito.** Vigilar cada día que los precios sigan alineados con los costos, como exigen las políticas del kit, y avisar antes de que la erosión del margen cueste dinero. Las reglas vienen de las políticas, no de un modelo:
 
@@ -11,7 +11,7 @@ Revisión del 2026-10-03. Detector, evidencia, agentes, medidas de política, AP
 
 Cada causa produce **una sola** alerta. La caída del margen de una línea es un síntoma: si ya hay una causa detectada que la explica, no se abre otro expediente.
 
-Documentos de esta carpeta: [replay del kit](evaluacion-kit.json) del 2026-06-01 al 2026-09-30.
+Documentos de esta carpeta: [replay del kit](evaluacion-kit.json) del 2026-06-01 al 2026-09-30. Los resultados se conservan de evaluaciones anteriores; no se volvió a ejecutar el replay ni entrenar durante esta revisión documental.
 
 ## Qué ocurre de principio a fin
 
@@ -73,7 +73,7 @@ El componente de precio se reparte entre lista, precio fuera de lista y descuent
 
 | Tarea | Método | Por qué |
 |---|---|---|
-| Detectar | Reglas de política y estadística robusta | El margen semanal por línea varía entre 0,95 y 1,9 puntos. La regla oficial no dio falsos positivos de dic-2025 a sep-2026. Con 53 semanas por línea y un solo ciclo anual, Isolation Forest o Prophet no tienen qué aprender ni etiquetas con qué validarse. El z frente a las 8 ventanas se informa como fuerza de la señal, no como probabilidad. |
+| Detectar | Reglas de política y estadística robusta | Umbrales de costo, margen y plazo con un solo ciclo anual; no hay etiquetas comerciales para medir precisión. El replay muestra las alertas creadas y las caídas explicadas, sin certificar ausencia de falsos positivos. El z frente a las 8 ventanas informa fuerza de señal, no probabilidad. |
 | Explicar | Puente contable | Es una identidad: señala SKU, proveedor y componente sin modelo y sin residuo. No prueba causalidad. |
 | Estimar | Aritmética determinista | Margen proyectado con los costos vigentes, piso de margen, precio que restaura el margen previo y costo objetivo para negociar. La recuperación se da a volumen constante, que es una cota superior, con una banda de elasticidad 1 y 2 como supuesto declarado. |
 | Contrastar la demanda | CatBoost existente, como anexo | La elasticidad no está identificada en el kit: la lista cambia una sola vez y el generador no usa el precio para decidir cantidades. Por eso no se entrena ML nuevo. |

@@ -1,6 +1,6 @@
 # Churn: alcance de datos y límites de interpretación
 
-Revisión del 2026-10-03 tras la integración de pricing e inventario. Fuente: kit, adaptadores y detector de churn. [Guía del escenario](README.md) · [reglas implementadas](datos-y-reglas.md).
+Revisión del 2026-10-03 contra `main` (`908ef09`). Fuentes: adaptadores, detector y replay versionado. [Guía del escenario](README.md) · [reglas implementadas](datos-y-reglas.md).
 
 ## Alcance actual
 
@@ -42,7 +42,7 @@ Los umbrales, mínimos de historia y fórmulas se mantienen en [datos y reglas](
 | Varios clientes deteriorándose | Problema común que podría extenderse | Investigar clientes afectados y comparables no afectados, cronología, suministro, precios y atención | Culpar al proveedor/vendedor sin evidencia genera decisiones equivocadas; dejar causa desconocida y seguimiento del patrón |
 | Falta de causa observable | Persistencia o expansión del patrón posible | Solicitar evidencia faltante, asignar responsable y fecha | Investigar consume capacidad; priorizar exposición histórica sin sumarla entre cohortes |
 
-No hay resultados de intervenciones ni contrafactual: recuperación, ROI y probabilidad de abandono permanecen no cuantificados. El seguimiento a 7/30/60 días informa observaciones, no atribución causal. Un pedido aislado no resuelve deterioro parcial; sus episodios no se cierran automáticamente por recompra.
+No hay resultados causales de intervenciones ni contrafactual: ROI y probabilidad de abandono permanecen no cuantificados. El monitor a 7/30/60 días desde ejecución informa observaciones, no atribución causal. Un pedido aislado no cierra el episodio de deterioro parcial; un plan ejecutado sí puede quedar `resuelta` cuando el monitor verifica recompra y señal apagada. El registro de contactos es independiente.
 
 ## Validación y pendientes
 
@@ -50,6 +50,6 @@ El [replay del kit](evaluacion-kit.json), al 2026-09-30, contiene 33 alertas por
 
 Las pruebas controladas cubren migración con continuidad, historia corta, pagos parciales, cohortes, ventanas al corte, mezcla/precio y ausencia de futura información en hechos fechados. No equivalen a una medición de precisión comercial. La validación general y sus omisiones están en [operación](../../operacion-y-validacion.md).
 
-Antes de promover señales a Bandeja quedan pendientes revisión de falsos positivos, calibración por fecha/segmento, alertas por vendedor, otras semillas y resultados de contactos. Stock previo al deterioro, retrasos logísticos, reclamos y motivos de baja requieren datos o investigación adicional. No se atribuye responsabilidad a vendedores o proveedores a partir de una coincidencia.
+Antes de promover señales a Bandeja quedan pendientes revisión de falsos positivos, calibración por fecha/segmento y resultados de contactos. Ya hay contraste de la regla oficial en semillas 17/29 en [cumplimiento](../../cumplimiento-kit.md); no valida todas las señales exploratorias ni reemplaza evaluación comercial. Stock previo al deterioro, retrasos logísticos, reclamos y motivos de baja requieren datos o investigación adicional. Las coincidencias no prueban responsabilidad de vendedores o proveedores.
 
 Pricing e inventario aportan servicios analíticos separados. Sus predicciones no están conectadas automáticamente a la investigación de churn ni demuestran por qué un cliente redujo sus compras.

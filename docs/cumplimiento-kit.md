@@ -1,6 +1,6 @@
 # Cumplimiento del kit
 
-Revisión del 2026-10-03 en `feat/churn-e2e`. Esta matriz distingue requisitos del reto, referencias del kit y decisiones de diseño de la demo. El [reto original](<../Hackathon By Paseo.pptx.md>) y el kit local (`README.md`, `datos/metricas.yaml`, `datos/sql/03_capa_semantica.sql`, políticas PDF) son las fuentes; los diagramas anteriores no amplían el MVP obligatorio.
+Revisión documental del 2026-10-03 contra `main` (`908ef09`). Esta matriz distingue requisitos del reto, implementación y evidencia archivada. El [reto original](<../Hackathon By Paseo.pptx.md>) y los archivos del kit externo (`README.md`, `datos/metricas.yaml`, `datos/sql/03_capa_semantica.sql`, políticas PDF) son las fuentes del requisito; no están todos incluidos en este checkout. Los diagramas anteriores no amplían el MVP obligatorio.
 
 ## Matriz de trazabilidad
 
@@ -8,16 +8,17 @@ Revisión del 2026-10-03 en `feat/churn-e2e`. Esta matriz distingue requisitos d
 |---|---|---|---|---|
 | Obligatorio: tres escenarios automáticos | Reto, MVP | Vigía churn, descuentos, margen y quiebre en evaluar/avanzar; Vigía SQL de cartera al avanzar | `test_retencion.py`, `test_descuentos.py`, `test_margen.py`, `test_quiebre.py`, `test_cumplimiento_kit.py`, `test_vigia_db.py` | Los cinco escenarios anunciados tienen detector |
 | Referencia oficial: ≥10 pedidos no cancelados y ausencia >3 intervalos | `metricas.yaml`, `v_actividad_cliente` | `Snapshot.actividad`, comparación entera equivalente antes de redondear | Límites 30/31 días, pedidos del mismo día, historia insuficiente; [evaluación multisemilla](evaluacion-kit.json) | No confirma abandono |
-| Referencia oficial: vencido >15 días, saldo >cupo o deterioro >50% | `metricas.yaml`, FIN-POL-004 | En vivo: Vigía SQL `vigia/mora.py` y `vigia/cartera.py` (tendencia, tramo, sobrecupo, concentración). Fuera de línea: `datos/mora.py`, `vigia/mora_snapshot.py`; OR entre reglas | Límites de mora e historia en `test_cumplimiento_kit.py`; Vigía y verificación de resultado en `test_vigia_db.py`; [replay del kit y semillas 7/17/29/123](escenarios/mora/evaluacion-kit.json): tendencia solo en el cliente sembrado y saldos idénticos a `v_cartera_cliente` | Promedio por pago observado; no incorpora impagos al promedio |
+| Referencia oficial: vencido >15 días, saldo >cupo o deterioro >50% | `metricas.yaml`, FIN-POL-004 | SQL en vivo: mediana de facturas maduras, tramos, sobrecupo con vencido >15 días y concentración material; snapshot fuera de línea: OR entre reglas | `test_cumplimiento_kit.py`, `test_vigia_db.py`; [replay SQL del kit y semillas 7/17/29/123](escenarios/mora/evaluacion-kit.json) | Los dos detectores no son equivalentes; SQL no filtra vigencia documental. Media mensual auxiliar solo con pagos observados; monitor y ML presuponen pagos completos |
 | Referencia oficial: descuentos y medidas por vendedor/semana | COM-POL-002 | Control determinista, beneficio contextual y recuperación vectorial del módulo descuentos | `test_descuentos.py`, `test_vectores_politicas.py` | Validación del índice real pgvector pendiente en este entorno |
+| Referencia: venta bajo costo y revisión gerencial | COM-POL-002 | Detector de líneas facturadas, aviso, informe inmediato/Claude y acuse de revisión; sin grafo ni JEV | `test_bajo_costo.py` | No autoriza retroactivamente ventas ni prueba responsabilidad personal; no hay integración a facturación real |
 | Referencia oficial: cobertura < mínimo por clase, crítico < 5 días con pedidos pendientes, orden retrasada | `metricas.yaml` (`cobertura_dias`), `v_cobertura_inventario`, OPE-POL-007 | `datos/quiebre.py`, `vigia/quiebre.py`, `agentes/quiebre.py`: proyección LightGBM, opciones de proveedor con riesgo-beneficio, JEV por opción | `test_quiebre.py`; [replay del kit](escenarios/quiebre/evaluacion-kit.json) | Costo de proveedor alterno estimado; probabilidades de JEV no calibradas |
 | Referencia oficial: margen (caída >3 puntos o bajo el mínimo), revisión de precio por alza >5% en 10 días hábiles, no vender bajo costo | `metricas.yaml`, OPE-POL-007, COM-POL-002 | `datos/margen.py`, `vigia/margen.py`, `agentes/margen.py`: una alerta por causa, puente contable, precios propuestos con piso de margen | `test_margen.py`; [replay del kit](escenarios/margen/evaluacion-kit.json) y semilla 123 del generador | Puente contable no causal; recuperación a volumen constante con banda de elasticidad declarada |
 | Obligatorio: investigación y evidencia | Reto | Consultas acotadas, anexo con entidad/corte, verificador de celda/unidad | Grafo, verificador y regresión de fechas serializables | Verificación numérica no acredita causalidad ni comprensión semántica completa |
 | Obligatorio: propuestas y decisión humana | Reto | 1–3 alternativas; composición determinista; pausa humana | Grafo y plan combinado con aprobación y tareas | Sin resultados causales para estimar probabilidades o beneficios |
 | Diseño: oferta concreta y autoridades separadas | Políticas + plan de la rama | Precio/costo al corte, SKU/cantidad, margen, descuento, stock, contado/crédito, autorizaciones explícitas | Oferta con excepción comercial, nueva versión y rechazo de aprobación obsoleta | Foto final de cupo; stock no reservado; venta bajo costo no habilitada |
-| Diseño: editar implica nueva aprobación | Plan de la rama | Parámetros guardados, versión y actor; no acepta modificaciones dentro de aprobar | `test_retencion.py`, `test_cumplimiento_kit.py` | Identidad declarada, no autenticada |
+| Diseño: editar implica nueva aprobación | Diseño de demo | Parámetros guardados, versión y actor; no acepta modificaciones dentro de aprobar | `test_retencion.py`, `test_cumplimiento_kit.py` | Identidad declarada; la protección por corte/huella depende de `data_version`, ausente en las alertas SQL de cartera |
 | Diseño: ejecución sandbox, tareas y cierre | Plan de la rama | Artefactos idempotentes, dependencias, fecha/resultado por tarea; cierre con motivo/evidencia | Plan combinado, recurrencia mora, cierre por recompra | No hay conectores de escritura ERP/CRM |
-| Diseño: seguimiento 7/30/60 días | Plan de la rama | Desde el primer contacto registrado; ventas, margen y recompra | Horizonte fuera del dataset devuelve `no_observable`, importes nulos | Una recompra cierra ausencia, no demuestra recuperación sostenida |
+| Diseño: seguimiento 7/30/60 días | Diseño de demo | Monitor desde la ejecución sandbox: recompra y señal apagada en churn; ≥90% recuperado y disparador apagado en cartera. Contactos en registro separado | `test_cumplimiento_kit.py`, `test_api.py`, `test_vigia_db.py` | Fuera del dataset no se crea revisión; la interfaz indica «no observable». Resultado observado no demuestra causalidad |
 | Obligatorio: chat | Reto | `POST /chat` SSE, `/chat` en interfaz, contexto opcional y consultas adjuntas | Preguntas con fuente, fechas futuras, inyección y fuera de catálogo | Cada pregunta es independiente; modo local acotado cuando no hay modelo |
 | Obligatorio: bitácora | Reto | Decisiones, modelos, consultas, ejecución y tareas en cadena de huellas | Tests de API/almacén/PostgreSQL | No equivale a auditoría certificada o inviolable ante administradores |
 | Diseño: configuración mínima | Plan de la rama | `/config`: perfil oficial, reglas, responsables, autonomía `Propone` | API y build frontend | Umbrales oficiales no editables; experimentos separados |
@@ -30,7 +31,9 @@ El intervalo oficial es `(última fecha − primera fecha) / (número de pedidos
 
 La variante por días distintos reduce sensibilidad a pedidos fraccionados, pero **no es la regla oficial**. Se conserva como métrica descriptiva. Adoptarla requiere contrastar ambas definiciones en varios cortes, segmentos y semillas; revisar pedidos legítimos del mismo día, medir alertas añadidas/omitidas y validarlas con responsables comerciales antes de cambiar el perfil evaluado. Deterioro parcial y cohortes son señales exploratorias separadas.
 
-## Validación ejecutada
+## Validaciones históricas registradas
+
+Los resultados siguientes se conservan de la revisión de `feat/churn-e2e`; no son una ejecución nueva sobre `908ef09`:
 
 - Suite sin inventario: **197 aprobadas, 12 omitidas**. Las omisiones corresponden a integraciones optativas; no se cuentan como éxitos.
 - PostgreSQL 18 local aislado: **4 pruebas de consultas** con el kit y rol de lectura; **2 pruebas de persistencia** con bases desechables y checkpointer real.
@@ -39,7 +42,17 @@ La variante por días distintos reduce sensibilidad a pedidos fraccionados, pero
 - [Evaluación](evaluacion-kit.json): cortes 2026-06-30, 2026-08-31 y 2026-09-30; kit oficial y semillas 17/29 en directorios temporales aislados. Las etiquetas del generador se leen después de la detección para medir por separado hallazgo del escenario sembrado. Su sección de mora mide el detector de snapshot, que ya no corre en la API; la del Vigía SQL está en el [replay de mora](escenarios/mora/evaluacion-kit.json).
 - No se midió precisión comercial: faltan etiquetas revisadas de clientes reales y resultados de intervención. No se informa un porcentaje de avance ni de recuperación estimada.
 
-La suite completa se intentó y quedó bloqueada al importar LightGBM: Windows Application Control rechazó su DLL (`WinError 4551`). No se cambió la política del equipo. Las pruebas de inventario quedan pendientes en un entorno compatible. No había claves `ANTHROPIC_API_KEY` ni `TYPESAFE_API_KEY` configuradas: la validación identificada con proveedores reales queda pendiente; los dobles no la sustituyen. Docker Desktop no estaba disponible; se usó PostgreSQL local y no se certificó Compose de extremo a extremo.
+En aquel entorno la suite completa quedó bloqueada al importar LightGBM (`WinError 4551` de Windows Application Control); no había claves de proveedores ni Docker Desktop. Esas condiciones históricas no describen automáticamente otro checkout.
+
+El [registro del merge `2a850a9`](merges/2026-10-03-churn-e2e-en-mora-vigia-ml.md) documenta una ejecución posterior: **231 aprobadas y 20 omitidas**, además de tipos/lint/build del frontend. Su comprobación PostgreSQL dio 11 aprobadas y una falla por una vista ausente, y registra correcciones posteriores de las migraciones. No se combina ese recuento con el anterior ni se atribuye a la revisión actual.
+
+## Revisión documental actual
+
+Se contrastaron los Markdown del repositorio con rutas FastAPI/Next.js, contratos Pydantic/OpenAPI, escenarios registrados, variables, comandos CLI, migraciones, pruebas e informes JSON. Se corrigieron las referencias a pantallas pendientes, la detección SQL de cartera, el monitor desde la ejecución y la búsqueda vectorial existente.
+
+Comprobaciones estáticas de esta revisión: **31 Markdown revisados**, **164 enlaces locales válidos**, **28 rutas de negocio** coincidentes entre código, OpenAPI y tabla de API, **10 pantallas** documentadas y **21 referencias de comandos Python** con módulos/opciones existentes. Se conservó el bloque generado de instrucciones Next.js y `git diff --check` no reportó errores de espacios. Esto verifica coherencia documental, no ejecución funcional.
+
+Este checkout no incluye kit, entornos de dependencias ni modelos entrenados. No se ejecutaron pytest, build, proveedores externos ni replays nuevos durante esta actualización; los informes JSON y los resultados históricos se conservaron. Los límites comprobados por lectura de código están en [estado y pendientes](estado-y-pendientes.md).
 
 ## Reproducción y demo
 

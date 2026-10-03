@@ -1,5 +1,7 @@
 # Ventas bajo costo: aviso al gerente
 
+Revisión del 2026-10-03 contra `main` (`908ef09`): detector, API, trabajos, informe y revisión en el detalle. La prueba con el kit que sigue es una referencia histórica, no una ejecución nueva en este checkout.
+
 Sexto problema de negocio. Cada línea **facturada** cuyo neto es menor que `cantidad × costo_unitario` genera un aviso al gerente. Se suman solo las pérdidas de esas líneas, sin compensarlas con productos rentables del mismo pedido. Se excluyen pedidos cancelados, pendientes, cantidades no positivas y fechas posteriores al corte. El costo es el registrado en la línea de venta, no un costo futuro del catálogo. Los importes se presentan en COP, redondeados al peso como el resto de la Bandeja.
 
 ## Flujo disponible
@@ -19,7 +21,7 @@ No existe conexión automática a un ERP ni un consumidor de eventos de facturac
 - **Posible causa:** precio inferior a la lista, descuento que supera el tope aplicable, lista que no cubre el costo o causa por verificar cuando faltan datos. Un precio compartido con otros vendedores se señala como posible error de carga. El registro de vendedor no prueba responsabilidad personal.
 - **Política:** COM-POL-002 exige aprobación escrita de Gerencia General para vender bajo costo. La marca de aprobación de descuento no demuestra esa autorización. Antes de la vigencia de la política se detecta la pérdida sin citarla como obligación vigente.
 
-Las cifras se calculan en Python. Claude recibe los hechos del vendedor y un borrador, sin filas de importes de otros vendedores; se contrastan las cifras y los IDs mencionados. El titular conserva siempre vendedor, fecha y pérdida calculados. Esta validación numérica no demuestra que toda interpretación del modelo sea correcta; la revisión sigue siendo del gerente. El modelo configurado en `agentes/modelos.py` es `claude-opus-5-5`, a través del cliente Anthropic compartido ([modelos oficiales](https://platform.claude.com/docs/en/models/overview)).
+Las cifras se calculan en Python. Claude recibe los hechos del vendedor y un borrador, sin filas de importes de otros vendedores; se contrastan las cifras y los IDs mencionados. El titular conserva siempre vendedor, fecha y pérdida calculados. Esta validación numérica no demuestra que toda interpretación sea correcta; la revisión sigue siendo del gerente. `MODELO_INFORME` está fijado a `claude-opus-5-5` en la [configuración local](../../../backend/agentes/modelos.py), mediante el cliente Anthropic compartido. El nombre es configuración del repositorio, no una comprobación de disponibilidad o precio del proveedor.
 
 ## Repeticiones y revisión
 

@@ -1,20 +1,26 @@
 # Estado del proyecto y pendientes
 
-Revisión del 2026-10-03 en `feat/churn-e2e`. La [matriz de cumplimiento](cumplimiento-kit.md) es la referencia de requisito, fuente, implementación y prueba. [Autoridades y planes](autoridad-y-planes-demo.md) define el alcance simulado.
+Revisión documental del 2026-10-03 contra `main` (`908ef09`). La [matriz de cumplimiento](cumplimiento-kit.md) distingue implementación, pruebas disponibles y resultados históricos. [Autoridades y planes](autoridad-y-planes-demo.md) define el alcance simulado.
 
 ## Cobertura disponible
 
 Churn, mora, descuentos, margen y quiebre de stock tienen detección automática, evidencia al corte, propuestas, decisión humana y ejecución sandbox. Margen vigila las alzas de costo con su plazo hábil de OPE-POL-007, los precios bajo la lista y la caída del margen por línea, y atribuye cada caída a una causa ya detectada con un puente contable para no duplicar expedientes. Churn usa la fórmula oficial por pedidos y conserva deterioro/cohortes como exploración. Hay planes combinados, ofertas con validación determinista, versiones, tareas con dependencias, seguimiento 7/30/60 y cierre explícito. Chat entrega evidencia por SSE y no dispone de herramientas de escritura. Configuración muestra reglas, responsables y autonomía fija en Propone.
 
-La interfaz permite revisar cambios guardados y artefactos. Las políticas admiten catálogo o recuperación vectorial con embeddings locales y pgvector. Pricing e inventario conservan sus servicios ML separados: no reemplazan los detectores del MVP ni reciben aprobación automática por este flujo.
+La interfaz incluye Cartera, Descuentos, Margen con simulador de pricing, Inventario con riesgo de quiebre, Chat y Configuración, además de Bandeja/Detalle y Bitácora. Ventas bajo costo genera informe al gerente y acuse de revisión, sin grafo ni JEV. El monitor de churn/cartera parte de la ejecución, mientras `/seguimientos` conserva contactos y observaciones. El cierre manual de episodios está limitado a churn/mora creciente.
+
+Las políticas admiten catálogo o recuperación vectorial con embeddings locales y pgvector, con el límite de cobertura indicado abajo. Pricing e inventario conservan sus servicios analíticos; sus resultados también alimentan los escenarios de margen y quiebre.
 
 ## Pendientes identificados
 
 | Área | Pendiente concreto |
 |---|---|
-| Proveedores reales | Validar los tres escenarios y el selector de chat con Claude/JEV y registrar fecha, modelo, resultado y costo; no había claves configuradas |
-| Entorno de inventario | Ejecutar su suite en un entorno que permita cargar LightGBM; Windows Application Control bloqueó la DLL local |
-| Infraestructura | Validar Compose completo y pgvector real; esta revisión usó PostgreSQL 18 local aislado |
+| Proveedores reales | Validar los nueve tipos registrados en el grafo, el selector de chat y el informe de bajo costo con sus proveedores; registrar fecha, modelo, resultado y costo |
+| Validación del checkout | Preparar dependencias y kit y ejecutar suites/build sobre `908ef09`; los resultados archivados corresponden a revisiones anteriores |
+| Infraestructura | Revalidar Compose completo y pgvector real; se corrigieron migraciones `02`/`03` y ubicación de la extensión `vector` después del merge documentado |
+| Políticas vectoriales de cartera | `agentes/recuperacion_politicas.py` solo mapea `mora_creciente`; faltan `cartera_vencida`, `sobrecupo` y `concentracion_cartera`. Usar modo `catalogo` para cubrir todos los tipos |
+| Vigencia de propuestas SQL | Las alertas de cartera SQL no llevan `data_version`; falta aplicarles la misma invalidación por corte/huella y exigencia de versión que a las de snapshot |
+| Política financiera y configuración | El Vigía SQL usa constantes de umbrales y no filtra por vigencia documental; el replay incluye alertas en 2025 aunque FIN-POL-004 comienza en 2026. El resumen de mora en `/config` aún describe la regla OR de snapshot, no todo el triage SQL |
+| Pagos parciales | Saldo/antigüedad descuentan importes pagados, pero tendencia SQL, riesgo ML y monitor de recuperación presuponen pagos completos del kit; adaptar antes de usar pagos parciales reales |
 | Evaluación comercial | Calibrar señales exploratorias y revisar falsos positivos/negativos con expertos; cumplimiento de fórmula no mide precisión |
 | Producción | Validar autoridad organizacional, delegaciones, excepciones, separación de funciones, autenticación, integraciones y criterios económicos |
 | Ampliaciones | Aprobación del plan mensual de inventario y fraccionamiento de pedidos |
@@ -24,6 +30,6 @@ La interfaz permite revisar cambios guardados y artefactos. Las políticas admit
 
 ## Evidencia y límites
 
-La [evaluación multisemilla](evaluacion-kit.json) contrasta churn con un oráculo independiente en tres cortes del kit y dos semillas aisladas. Las pruebas con PostgreSQL verifican consultas y reinicios del flujo. Frontend pasó tipos, lint y build. Los comandos, resultados y exclusiones están en [cumplimiento](cumplimiento-kit.md).
+La [evaluación multisemilla](evaluacion-kit.json) archiva el contraste de churn con un oráculo independiente en tres cortes y semillas 17/29; su mora es el detector de snapshot. El [replay SQL financiero](escenarios/mora/evaluacion-kit.json) evalúa kit y semillas 7/17/29/123. Los informes anteriores registran comprobaciones PostgreSQL y frontend. Esta revisión contrastó documentación con código, esquemas e informes, sin volver a ejecutar esas pruebas. Los comandos y la procedencia están en [cumplimiento](cumplimiento-kit.md).
 
 No existen resultados causales de retención, motivos de abandono ni historial completo de acuerdos/reclamos. Un ciclo anual no certifica estacionalidad. Cupo, cancelaciones y atributos de catálogo son fotos finales. La memoria de rechazos no reentrena modelos. Estas limitaciones deben seguir visibles en la demo y en cualquier ampliación.

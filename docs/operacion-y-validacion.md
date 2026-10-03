@@ -4,14 +4,14 @@ Guía revisada el 2026-10-03. Los comandos PowerShell parten de la raíz salvo i
 
 ## Rutas y variables
 
-El ejemplo común de estas guías sitúa el kit en `data/Kit_Equipos`. En este workspace está descomprimido en `Kit_Equipos-20261002T150609Z-1-001/Kit_Equipos`; cualquiera sirve si ajustas las rutas. El kit no se versiona.
+El ejemplo común de estas guías sitúa el kit en `data/Kit_Equipos`. El kit no se versiona y no está incluido en este checkout: descomprímelo allí o ajusta las rutas a su ubicación real. Los comandos no presuponen las carpetas usadas en revisiones anteriores.
 
 `KIT_DIR` en Compose es relativo a la raíz del proyecto. En un proceso Python, las rutas relativas son relativas a su directorio de ejecución. Por eso `./data/Kit_Equipos` en el `.env` de Compose no equivale a la misma ruta al ejecutar desde `backend/`. Para procesos locales, una ruta absoluta evita esa diferencia.
 
 | Variable | Uso real |
 |---|---|
-| `KIT_DIR` | Montaje del kit en Compose; raíz del kit para churn/pricing CSV |
-| `CENTINELA_DATOS=csv` | Selecciona CSV para churn/pricing; necesita `KIT_DIR` |
+| `KIT_DIR` | Montaje en Compose; raíz CSV de los snapshots comerciales y pricing; respaldo de `INVENTARIO_KIT_DIR` |
+| `CENTINELA_DATOS=csv` | Selecciona CSV para snapshots y pricing; necesita `KIT_DIR`. No desactiva el Vigía SQL si `DATABASE_URL` sigue definida |
 | `DATABASE_URL` | Lectura analítica con `centinela_ro`; necesaria para mora SQL |
 | `APP_DATABASE_URL` | Persistencia y checkpoints; vacía/ausente deja estado en memoria |
 | `MIGRATION_DATABASE_URL` | DDL del esquema de aplicación, vistas recientes y checkpoints |
@@ -24,8 +24,16 @@ El ejemplo común de estas guías sitúa el kit en `data/Kit_Equipos`. En este w
 | `INVENTARIO_MODELO_DIR` | Artefacto LightGBM o una carpeta por corte (`<AAAA-MM-DD>/`); se usa el último entrenado hasta el corte. Por defecto `backend/artifacts/inventario` |
 | `CORS_ORIGINS` | Orígenes permitidos por la API; predeterminado `http://localhost:3000` |
 | `API_URL`, `NEXT_PUBLIC_API_URL` | URL servidor/navegador del frontend; la segunda se fija al compilar |
+| `MARGEN_SIMULACION_PRICING` | `0` desactiva el anexo CatBoost del análisis de margen; no desactiva el simulador independiente |
+| `POLITICAS_DIR` | Catálogo JSONL; vacío usa `knowledge/Vectorizable`. Debe ser válido al importar los agentes |
+| `POLITICAS_BUSQUEDA` | `catalogo` por defecto; `pgvector` requiere modelo local, migración e índice preparado |
+| `POLITICAS_MODELO_CACHE` | Caché del modelo de embeddings; por defecto `backend/artifacts/politicas/modelo` |
+| `POLITICAS_DATABASE_URL` | Lectura del índice; vacío reutiliza `DATABASE_URL` |
+| `POLITICAS_INDEX_DATABASE_URL` | Escritura del índice por CLI; vacío reutiliza `APP_DATABASE_URL` |
 
 Compose configura explícitamente las URL internas, rutas del kit y modelos. No pasa automáticamente todas las variables de `.env` a la API. Para probar CSV usa el proceso local descrito abajo. Usa claves URL-encoded en las URL de conexión locales.
+
+La [guía de políticas](../knowledge/README.md) detalla la preparación vectorial. Mantén `POLITICAS_BUSQUEDA=catalogo` para el recorrido completo de cartera: faltan los mapeos vectoriales de `cartera_vencida`, `sobrecupo` y `concentracion_cartera`.
 
 ## Docker Compose
 
@@ -86,22 +94,25 @@ uv sync --locked
 $env:CENTINELA_DATOS='csv'
 $env:KIT_DIR=(Resolve-Path '../data/Kit_Equipos').Path
 $env:INVENTARIO_KIT_DIR=$env:KIT_DIR
+$env:DATABASE_URL=''
 $env:APP_DATABASE_URL=''
 $env:ANTHROPIC_API_KEY=''
+$env:TYPESAFE_API_KEY=''
+$env:POLITICAS_BUSQUEDA='catalogo'
 uv run uvicorn plataforma.app:app --reload --port 8000
 ```
 
-Este comando no carga `.env`. Para la ubicación real de este workspace cambia el argumento de `Resolve-Path` por `../Kit_Equipos-20261002T150609Z-1-001/Kit_Equipos`. El detector funciona sin LLM; `analizar` responde 503 sin clave. Los endpoints ML necesitan además sus artefactos.
+Este comando no carga `.env` y limpia las conexiones/claves que podrían heredarse del proceso. Cambia `Resolve-Path` si el kit está en otra carpeta. Los detectores de snapshot funcionan sin LLM; `analizar` responde 503 sin clave. Cartera no se detecta en este modo y `/cartera/control` devuelve 503 `sin_base`. Pricing y el plan de inventario necesitan artefactos; el control de quiebre puede usar un promedio histórico cuando no tiene modelo compatible.
 
 ## Recorrido y modelos
 
 1. Consulta `GET /simulacion`. En una instalación con fuente y sin estado previo se inicia en 2025-10-01.
-2. Para replay en otra fecha, `POST /simulacion/reiniciar?dia=2026-09-30` reinicia el estado de la simulación; después `POST /simulacion/evaluar` detecta churn en ese corte. Reiniciar no barre por sí solo.
+2. Para replay en otra fecha, `POST /simulacion/reiniciar?dia=2026-09-30` reinicia el estado; después `POST /simulacion/evaluar` barre churn, descuentos, margen, quiebre y ventas bajo costo al corte. Reiniciar no barre por sí solo. Para incluir cartera al cierre, reinicia en 2026-09-29 y avanza un día con PostgreSQL disponible.
 3. `POST /simulacion/avanzar?dias=1` avanza y barre; `GET /alertas` muestra Bandeja/Digest. Con orquestador, las nuevas alertas de Bandeja pueden generar llamadas de modelos automáticamente.
-4. El detalle permite analizar, decidir y consultar evidencia. Churn añade seguimiento a 7/30/60 días. Revisa [contratos y API](contratos-y-api.md).
+4. El detalle permite analizar, decidir y consultar evidencia. Churn y cartera verifican resultados a 7/30/60 días desde la ejecución; los contactos comerciales se registran aparte. Revisa [contratos y API](contratos-y-api.md).
 5. Entrena y simula [pricing](escenarios/pricing/README.md), y entrena/consulta [inventario](escenarios/inventario/README.md), siguiendo los cortes de sus artefactos.
 
-Con fuente, mora genera episodios `M-…` automáticamente mediante evaluar/avanzar. A-0001 queda solo como muestra sin fuente. Los tres detectores usan CSV o vistas PostgreSQL. Siga la [demo integrada](demo-cinco-minutos.md) y la [matriz de pruebas](cumplimiento-kit.md).
+El Vigía SQL crea IDs `A-…` al avanzar; no asumas un número fijo: consulta tipo y cliente en la respuesta. `M-…` corresponde al detector de mora por snapshot usado fuera de línea. Al avanzar varios días, cartera se evalúa solo en el último, mientras los snapshots se barren día a día. Para reproducir la fecha exacta de la primera alerta financiera avanza de a un día. Sigue la [demo integrada](demo-cinco-minutos.md).
 
 ## Comprobaciones
 
@@ -113,11 +124,11 @@ uv lock --check
 uv run python -m herramientas.evaluar_churn --kit ../data/Kit_Equipos --corte 2026-09-30
 ```
 
-Para ejecutar las pruebas de PostgreSQL, carga el kit/vistas y usa `uv run --env-file ../.env pytest -q -m db`. No tener conexión provoca omisiones, no validación de esa integración.
+Para ejecutar las pruebas de PostgreSQL, carga kit/vistas en una instancia de pruebas y configura su `DATABASE_URL`. El comando `uv run --env-file ../.env pytest -q -m db` solo corresponde si ese `.env` apunta al entorno de pruebas: `conftest.py` reinicia el almacén y no debe tomar `APP_DATABASE_URL` del estado que quieras conservar. Las pruebas de persistencia usan además `TEST_APP_ADMIN_URL` con bases desechables; las vectoriales, `POLITICAS_TEST_DATABASE_URL` en una base dedicada. La falta de esas conexiones produce omisiones, no validación de integración.
 
 Desde `frontend/`, ejecuta `corepack pnpm typecheck`, `corepack pnpm lint` y, para validar el empaquetado, `corepack pnpm build`. El build usa fuentes de Google a través de `next/font` y puede necesitar acceso de red.
 
-Los resultados actuales, exclusiones y comandos de PostgreSQL aislado están en [cumplimiento del kit](cumplimiento-kit.md). La suite de inventario quedó bloqueada por la DLL de LightGBM en Windows; no se relajó la política del equipo. No había claves de proveedores reales configuradas.
+La [matriz de cumplimiento](cumplimiento-kit.md) conserva resultados de ejecuciones anteriores y sus exclusiones. La revisión documental de `908ef09` no ejecutó pytest, entrenamiento, build ni proveedores externos: este checkout no tiene el kit, `backend/.venv`, `frontend/node_modules` ni artefactos ML instalados. Los bloqueos de DLL y las comprobaciones PostgreSQL/Compose de informes anteriores describen esos entornos, no una comprobación del equipo actual.
 
 ## Diagnóstico habitual
 
@@ -127,6 +138,8 @@ Los resultados actuales, exclusiones y comandos de PostgreSQL aislado están en 
 | Pricing/inventario responde 503 | Entrenar modelo y comprobar rutas/montajes; no basta con tener los CSV |
 | Pricing responde 409 | `fecha_corte` debe coincidir con el reloj |
 | Inventario rechaza un corte anterior | Entrenar un modelo para ese replay; no usar etiquetas del futuro |
-| Mora no tiene datos en modo CSV | Verifique KIT_DIR y archivos de facturas/pagos al corte; PostgreSQL es opcional |
+| No aparecen alertas de cartera al evaluar CSV | La detección financiera en vivo requiere `DATABASE_URL` y avanzar el reloj; CSV solo aporta evidencia de respaldo y evaluación fuera de línea |
+| La API no arranca con un catálogo alternativo | Valida `POLITICAS_DIR` antes del arranque; los agentes cargan políticas durante la importación |
+| Error al analizar cartera con pgvector | Usa `POLITICAS_BUSQUEDA=catalogo`; los tres tipos adicionales de cartera aún no tienen mapeo vectorial |
 | Modelo incompatible | El esquema de features o la huella no coincide; reentrenar con la versión actual |
 | API local no encuentra kit/modelo | Las rutas se resuelven desde el proceso, no desde el archivo `.env` |

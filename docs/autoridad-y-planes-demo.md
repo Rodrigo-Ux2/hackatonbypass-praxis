@@ -1,14 +1,14 @@
 # Autoridad y planes de demostración
 
-`gerencia` representa al **CFO simulado**. La interfaz firma como `cfo.demo`. Usuario y rol llegan declarados en la solicitud: no constituyen autenticación empresarial. No se ha validado una estructura organizacional real ni límites monetarios adicionales.
+Revisión del 2026-10-03 contra `main` (`908ef09`). `gerencia` representa al **CFO simulado**. La interfaz firma como `cfo.demo`. Usuario y rol llegan declarados en la solicitud: no constituyen autenticación empresarial. No se ha validado una estructura organizacional real ni límites monetarios adicionales.
 
 ## Matriz de permisos
 
 | Personaje o autoridad | Alcance en esta demo | Límite |
 |---|---|---|
-| CFO simulado (`gerencia`) | Aprobar, editar o rechazar planes; registrar resultados y cierre | Solo sandbox; no concede excepciones implícitas |
+| CFO simulado (`gerencia`) | Aprobar, editar o rechazar planes; registrar tareas, cerrar episodios de churn/mora creciente y revisar informes de bajo costo | Solo sandbox; no concede excepciones implícitas |
 | Comercial (`comercial`) | Planes de churn y cierre comercial; tareas de su ámbito | No modifica crédito ni levanta mora |
-| Cartera (`cartera`) | Planes y cierre de mora; tareas de su ámbito | No concede un cupo nuevo al aprobar el plan |
+| Cartera (`cartera`) | Planes financieros, cierre manual de `mora_creciente` y tareas de su ámbito | El cierre manual no acepta los otros tres tipos financieros; aprobar no concede un cupo nuevo |
 | Compras (`compras`) | Registrar tareas asignadas a Compras | No aprueba planes comerciales o financieros |
 | Gerencia Comercial (`gerencia_comercial`) | Autorización simulada explícita de descuento dentro del máximo especial de COM-POL-002 | Registro separado con usuario y motivo; sigue exigiendo margen y stock |
 | Dirección Financiera (`direccion_financiera`) | Autorización simulada expresa cuando saldo + oferta con IVA excede cupo | No levanta bloqueos por mora ni sustituye las condiciones de contado |
@@ -29,11 +29,11 @@ Una oferta usa precios y costos vigentes observados, calcula venta neta, margen 
 ## Versiones, aprobación y resultados
 
 - Guardar una nota/plazo o añadir/reemplazar la oferta crea una nueva versión. La interfaz muestra lo guardado y exige aprobar esa versión.
-- `aprobar` no acepta parámetros distintos de los guardados. Cambios de fecha, datos o versión invalidan la aprobación. Editar nunca crea artefactos.
+- `aprobar` no acepta parámetros distintos de los guardados. Las alertas con `data_version` exigen versión, fecha y huella vigentes. Las de cartera SQL carecen de esa huella: la interfaz envía versión, pero falta equiparar la invalidación automática por fecha/datos. Editar nunca crea artefactos.
 - La ejecución guarda versión, actor, parámetros y artefactos. Repetirla no los duplica. Una tarea dependiente requiere que los pasos previos estén realizados en orden cronológico.
-- Aprobar, preparar un borrador y realizar un contacto son hechos diferentes. El seguimiento comienza con un contacto registrado, no con la firma.
-- Se observan recompra, ventas y margen a 7/30/60 días. Fuera del dataset el horizonte es `no_observable`, sin convertir ausencia de observación en cero.
-- Recompra cierra la ausencia, sin demostrar recuperación sostenida o efecto de la intervención. El deterioro parcial requiere cierre revisado con motivo y consulta actual de la entidad.
+- Aprobar, generar artefactos y realizar un contacto son hechos diferentes. `/seguimientos` guarda contactos/observaciones; el monitor de resultados comienza con la fecha de ejecución sandbox.
+- Churn observa recompra, ventas y margen a 7/30/60 días; cartera observa recuperación y persistencia del disparador. Fuera del dataset no se crea revisión y la interfaz indica «no observable». No hay un resultado `no_observable` en el contrato.
+- Recompra cierra el episodio de ausencia, sin demostrar recuperación sostenida o efecto de la intervención. En planes ejecutados, el monitor solo resuelve si hay recompra y la señal se apagó; esto incluye deterioro parcial. `estado_episodio` y `estado` del flujo son campos distintos; el cierre manual exige motivo y evidencia actual.
 
 La bitácora conserva decisiones y resultados observados. La memoria de rechazo da contexto a análisis posteriores; no reentrena modelos ni aprende efectos causales. La revisión humana sigue siendo necesaria aunque el decisor asigne confianza alta.
 
