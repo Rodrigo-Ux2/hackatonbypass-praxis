@@ -12,7 +12,8 @@ export default async function LayoutBandeja({ children }: LayoutProps<"/bandeja"
     <div className="lg:grid lg:grid-cols-[400px_minmax(0,1fr)]">
       <PanelLista>
         <ListaExpedientes
-          bandeja={bandeja.alertas.filter((a) => !esDeCartera(a))}
+          bandeja={bandeja.alertas}
+          // Cartera rutinaria solo en su pestaña; las de cartera que piden decisión sí están en la Bandeja.
           digest={digest.alertas.filter((a) => !esDeCartera(a))}
         />
       </PanelLista>

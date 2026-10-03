@@ -14,17 +14,14 @@ export default async function MemorandoDelDia() {
   ]);
   const rutinarios = agruparDigest(digest.alertas.filter((a) => porDecidir(a.estado) && !esDeCartera(a)));
   const vencidoRutinario = rutinarios.reduce((total, g) => total + (g.vencido ?? 0), 0);
-  const abiertas = lista.alertas.filter((a) => porDecidir(a.estado) && !a.cerrada_por_recompra);
-  const pendientes = abiertas.filter((a) => !esDeCartera(a));
-  // Cartera tiene su pestaña; aquí solo el aviso, con un monto por cliente para no sumar dos veces su vencido.
-  const cartera = abiertas.filter(esDeCartera);
-  const vencidoCartera = [
-    ...cartera.reduce((m, a) => m.set(a.entidad.entidad_id, Math.max(m.get(a.entidad.entidad_id) ?? 0, a.impacto.monto_cop ?? 0)),
-      new Map<string, number>()).values(),
-  ].reduce((total, monto) => total + monto, 0);
+  const pendientes = lista.alertas.filter((a) => porDecidir(a.estado) && !a.cerrada_por_recompra);
+  // La cartera rutinaria solo vive en su pestaña: aquí el aviso, con el vencido contado una vez por cliente.
+  const carteraRutinaria = agruparDigest(digest.alertas.filter((a) => porDecidir(a.estado) && esDeCartera(a)));
+  const vencidoCartera = carteraRutinaria.reduce((total, g) => total + (g.vencido ?? 0), 0);
   const exposiciones = new Map<string, number>();
   pendientes.forEach((a) => {
-    const clave = a.impacto.exposicion_id ?? a.alert_id;
+    // Las alertas de cartera no traen exposicion_id: el vencido de un cliente se cuenta una sola vez.
+    const clave = a.impacto.exposicion_id ?? (esDeCartera(a) ? `cartera:${a.entidad.entidad_id}` : a.alert_id);
     exposiciones.set(clave, Math.max(exposiciones.get(clave) ?? 0, a.impacto.monto_cop ?? 0));
   });
   const enRiesgo = [...exposiciones.values()].reduce((total, monto) => total + monto, 0);
@@ -51,10 +48,11 @@ export default async function MemorandoDelDia() {
           </>
         )}
       </h1>
-      {cartera.length > 0 && (
+      {carteraRutinaria.length > 0 && (
         <p className="mt-3 text-[16px] text-pretty">
-          Cartera: {cartera.length} {cartera.length === 1 ? "expediente espera" : "expedientes esperan"} decisión, con{" "}
-          <span className="cifra whitespace-nowrap">{formatoPesos(vencidoCartera)}</span> vencidos.{" "}
+          Cartera: además, {carteraRutinaria.length}{" "}
+          {carteraRutinaria.length === 1 ? "cliente tiene" : "clientes tienen"} avisos rutinarios con{" "}
+          <span className="cifra whitespace-nowrap">{formatoPesos(vencidoCartera)}</span> vencidos según el último aviso.{" "}
           <Link href="/cartera" className="text-sello underline underline-offset-2">
             Revisarlos en Cartera
           </Link>
