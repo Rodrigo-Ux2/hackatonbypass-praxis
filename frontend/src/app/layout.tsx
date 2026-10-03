@@ -48,6 +48,9 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
               <Link href="/bitacora" className="text-tinta-2 hover:text-tinta">
                 Bitácora
               </Link>
+              <Link href="/cartera" className="text-tinta-2 hover:text-tinta">
+                Cartera
+              </Link>
               <Link href="/inventario" className="text-tinta-2 hover:text-tinta">
                 Inventario
               </Link>

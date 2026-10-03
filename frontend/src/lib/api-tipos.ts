@@ -180,6 +180,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/cartera/control": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Control Cartera
+         * @description Antigüedad, cupo, concentración y tendencia de pago al día simulado, con los expedientes de cada cliente.
+         */
+        get: operations["control_cartera_cartera_control_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/inventario/riesgo": {
         parameters: {
             query?: never;
@@ -728,6 +748,48 @@ export interface components {
              */
             rol: "gerencia" | "comercial" | "cartera";
         };
+        /** ClienteCartera */
+        ClienteCartera: {
+            /** Cliente Id */
+            cliente_id: string;
+            /** Segmento */
+            segmento: string;
+            /** Saldo Abierto Cop */
+            saldo_abierto_cop: number;
+            /** Saldo Vencido Cop */
+            saldo_vencido_cop: number;
+            /**
+             * Max Dias Vencido
+             * @description Días de la factura abierta más atrasada; negativo si ninguna vence
+             */
+            max_dias_vencido: number | null;
+            /**
+             * Tramo
+             * @enum {string}
+             */
+            tramo: "al_dia" | "1_15" | "16_30" | "31_60" | "mas_60";
+            /** Cupo Cop */
+            cupo_cop: number;
+            /** Sobre Cupo */
+            sobre_cupo: boolean;
+            /** Pct Vencido Total */
+            pct_vencido_total: number | null;
+            /** Mediana Dias Pago Historica */
+            mediana_dias_pago_historica?: number | null;
+            /** Mediana Dias Pago Reciente */
+            mediana_dias_pago_reciente?: number | null;
+            /**
+             * Tendencia
+             * @description La mediana reciente supera 1,5 veces la histórica (FIN-POL-004 sección 5)
+             * @default false
+             */
+            tendencia: boolean;
+            /**
+             * Alert Ids
+             * @default []
+             */
+            alert_ids: string[];
+        };
         /** CoincidenciaPolitica */
         CoincidenciaPolitica: {
             fragmento: components["schemas"]["FragmentoPolitica"];
@@ -874,6 +936,37 @@ export interface components {
             modelo_entrenado_hasta: string | null;
             /** Filas */
             filas: components["schemas"]["FilaAbastecimiento"][];
+        };
+        /** ControlCartera */
+        ControlCartera: {
+            /**
+             * Fecha Corte
+             * Format: date
+             */
+            fecha_corte: string;
+            /** Vencido Total Cop */
+            vencido_total_cop: number;
+            /**
+             * Clientes Mas 15
+             * @description Clientes con una factura de más de 15 días vencida
+             */
+            clientes_mas_15: number;
+            /** Clientes Sobre Cupo */
+            clientes_sobre_cupo: number;
+            /**
+             * Clientes Concentracion
+             * @description Clientes con más del 10% del vencido total
+             */
+            clientes_concentracion: number;
+            /** Clientes Tendencia */
+            clientes_tendencia: number;
+            /** Tramos */
+            tramos: components["schemas"]["TramoCartera"][];
+            /**
+             * Clientes
+             * @description Clientes con al menos un disparador de FIN-POL-004 o una alerta de cartera, de mayor a menor vencido
+             */
+            clientes: components["schemas"]["ClienteCartera"][];
         };
         /** ControlMargen */
         ControlMargen: {
@@ -2266,6 +2359,23 @@ export interface components {
          * @enum {string}
          */
         TipoImpacto: "en_riesgo" | "recuperable" | "capital_inmovilizado";
+        /** TramoCartera */
+        TramoCartera: {
+            /**
+             * Tramo
+             * @enum {string}
+             */
+            tramo: "al_dia" | "1_15" | "16_30" | "31_60" | "mas_60";
+            /**
+             * Saldo Cop
+             * @description Saldo abierto de las facturas en el tramo; al_dia aún no vence
+             */
+            saldo_cop: number;
+            /** Facturas */
+            facturas: number;
+            /** Clientes */
+            clientes: number;
+        };
         /** Trazas */
         Trazas: {
             /** Trace Id */
@@ -2681,6 +2791,62 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ControlMargen"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    control_cartera_cartera_control_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControlCartera"];
                 };
             };
             /** @description Not Found */

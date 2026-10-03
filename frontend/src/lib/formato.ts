@@ -45,6 +45,10 @@ export const ETIQUETA_TIPO: Record<string, string> = {
   anomalia_estadistica: "Anomalía",
 };
 
+/** Alertas de FIN-POL-004: viven en la pestaña Cartera, no en la Bandeja. */
+export const TIPOS_CARTERA = new Set(["mora_creciente", "cartera_vencida", "sobrecupo", "concentracion_cartera"]);
+export const esDeCartera = (alerta: { tipo: string }) => TIPOS_CARTERA.has(alerta.tipo);
+
 export const ETIQUETA_IMPACTO: Record<string, string> = {
   en_riesgo: "en riesgo",
   recuperable: "recuperables",

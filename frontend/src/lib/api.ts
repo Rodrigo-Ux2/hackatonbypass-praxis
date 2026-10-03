@@ -14,6 +14,7 @@ export type VerificacionResultado = components["schemas"]["VerificacionResultado
 export type PlanInventario = components["schemas"]["PlanInventario"];
 export type ControlSemanal = components["schemas"]["ControlSemanal"];
 export type ControlMargen = components["schemas"]["ControlMargen"];
+export type ControlCartera = components["schemas"]["ControlCartera"];
 export type ControlAbastecimiento = components["schemas"]["ControlAbastecimiento"];
 
 export const API_URL = process.env.API_URL ?? "http://localhost:8000";

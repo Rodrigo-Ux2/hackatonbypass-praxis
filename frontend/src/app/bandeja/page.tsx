@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Severidad } from "@/componentes/etiquetas";
 import { api, type EstadoSimulacion, type ListaAlertas } from "@/lib/api";
 import { agruparDigest } from "@/lib/digest";
-import { formatoFechaLarga, formatoPesos, porDecidir } from "@/lib/formato";
+import { esDeCartera, formatoFechaLarga, formatoPesos, porDecidir } from "@/lib/formato";
 
 /** Memorando del día: el dinero en riesgo y las tres decisiones clave, en lenguaje de negocio. */
 export default async function MemorandoDelDia() {
@@ -12,9 +12,16 @@ export default async function MemorandoDelDia() {
     api<ListaAlertas>("/alertas?bandeja=digest"),
     api<EstadoSimulacion>("/simulacion"),
   ]);
-  const rutinarios = agruparDigest(digest.alertas.filter((a) => porDecidir(a.estado)));
+  const rutinarios = agruparDigest(digest.alertas.filter((a) => porDecidir(a.estado) && !esDeCartera(a)));
   const vencidoRutinario = rutinarios.reduce((total, g) => total + (g.vencido ?? 0), 0);
-  const pendientes = lista.alertas.filter((a) => porDecidir(a.estado) && !a.cerrada_por_recompra);
+  const abiertas = lista.alertas.filter((a) => porDecidir(a.estado) && !a.cerrada_por_recompra);
+  const pendientes = abiertas.filter((a) => !esDeCartera(a));
+  // Cartera tiene su pestaña; aquí solo el aviso, con un monto por cliente para no sumar dos veces su vencido.
+  const cartera = abiertas.filter(esDeCartera);
+  const vencidoCartera = [
+    ...cartera.reduce((m, a) => m.set(a.entidad.entidad_id, Math.max(m.get(a.entidad.entidad_id) ?? 0, a.impacto.monto_cop ?? 0)),
+      new Map<string, number>()).values(),
+  ].reduce((total, monto) => total + monto, 0);
   const exposiciones = new Map<string, number>();
   pendientes.forEach((a) => {
     const clave = a.impacto.exposicion_id ?? a.alert_id;
@@ -44,6 +51,15 @@ export default async function MemorandoDelDia() {
           </>
         )}
       </h1>
+      {cartera.length > 0 && (
+        <p className="mt-3 text-[16px] text-pretty">
+          Cartera: {cartera.length} {cartera.length === 1 ? "expediente espera" : "expedientes esperan"} decisión, con{" "}
+          <span className="cifra whitespace-nowrap">{formatoPesos(vencidoCartera)}</span> vencidos.{" "}
+          <Link href="/cartera" className="text-sello underline underline-offset-2">
+            Revisarlos en Cartera
+          </Link>
+        </p>
+      )}
       {rutinarios.length > 0 && (
         <p className="mt-3 text-[16px] text-tinta-2 text-pretty">
           Además, {rutinarios.length} {rutinarios.length === 1 ? "cliente tiene" : "clientes tienen"} incumplimientos
