@@ -1,9 +1,10 @@
 """Detectores de cartera de FIN-POL-004 además de la tendencia de pago (spec 2026-10-02-mora-vigia-ml, sección 3c).
 
-- Vencido por tramo (sección 4): al Digest cuando el cliente entra a un tramo de más de 15 días.
+- Vencido por tramo (sección 4): al Digest cuando el cliente entra a un tramo de más de 15 días. El tramo de más de
+  60 días con vencido material va a la Bandeja: la política manda bloquear despachos y escalar, es una decisión.
 - Sobre cupo (sección 3): al Digest si además tiene facturas con más de 15 días de vencidas.
-- Concentración (sección 5): más del 10% del vencido total; se suma a la alerta de mora abierta del cliente o va a
-  la Bandeja.
+- Concentración (sección 5): más del 10% del vencido total con vencido material; se suma a la alerta de mora abierta
+  del cliente o va a la Bandeja.
 
 Un solo barrido por día para todos los clientes. La fila de cada cliente se registra como evidencia con su
 cliente_id: el filtro solo actúa en el SELECT final, así que es el mismo resultado que ejecutarla para ese cliente.
@@ -36,6 +37,9 @@ NOMBRE_TRAMO = {"16_30": "16 a 30 días", "31_60": "31 a 60 días", "mas_60": "m
 class UmbralesCartera:
     dias_vencido_alerta: int = 15  # metricas.yaml: max_dias_vencido > 15
     pct_concentracion: float = 10  # FIN-POL-004 sección 5
+    # Calibración del equipo, no de la política: con poca cartera vencida total, montos de miles de pesos pasaban del
+    # 10%. En el año del kit, 5 millones deja 3 de 8 concentraciones y escala 5 de 48 casos de más de 60 días.
+    monto_material_cop: int = 5_000_000
 
 
 UMBRALES = UmbralesCartera()
@@ -90,13 +94,14 @@ def _concentracion(fila: dict[str, Any], consulta: ConsultaRegistrada) -> Metric
                    umbral="> 10% del vencido total (FIN-POL-004 sección 5)", query_id=consulta.query_id)
 
 
-def alerta_vencida(alert_id: str, corte: date, fila: dict[str, Any], tramo: str, consulta: ConsultaRegistrada) -> Alerta:
+def alerta_vencida(alert_id: str, corte: date, fila: dict[str, Any], tramo: str, consulta: ConsultaRegistrada,
+                   clave_causa: str, bandeja: Bandeja) -> Alerta:
     return Alerta(
         **_base(alert_id, corte, fila, consulta),
-        tipo=TipoAlerta.cartera_vencida, clave_causa=f"cliente:{fila['cliente_id']}:tramo:{tramo}",
+        tipo=TipoAlerta.cartera_vencida, clave_causa=clave_causa,
         titulo=(f"{fila['cliente_id']} tiene {pesos(fila['saldo_vencido_cop'])} vencidos y su factura más "
                 f"atrasada lleva {fila['max_dias_vencido']} días"),
-        severidad=TRAMOS_DIGEST[tramo], bandeja=Bandeja.digest,
+        severidad=TRAMOS_DIGEST[tramo], bandeja=bandeja,
         impacto=Impacto(monto_cop=fila["saldo_vencido_cop"], tipo_impacto=TipoImpacto.en_riesgo,
                         formula_id="saldo_vencido", query_ids=[consulta.query_id]),
         metricas=[_max_dias(fila, consulta),
@@ -144,7 +149,9 @@ def detectar_cartera(conexion: psycopg.Connection, corte: date, umbrales: Umbral
     for crudo in cursor.fetchall():
         fila = dict(zip(columnas, crudo))
         vencido = (fila["max_dias_vencido"] or 0) > umbrales.dias_vencido_alerta
-        concentra = fila["pct_vencido_total"] is not None and fila["pct_vencido_total"] > umbrales.pct_concentracion
+        material = fila["saldo_vencido_cop"] >= umbrales.monto_material_cop
+        concentra = (material and fila["pct_vencido_total"] is not None
+                     and fila["pct_vencido_total"] > umbrales.pct_concentracion)
         sobre_cupo = vencido and fila["saldo_abierto_cop"] > fila["cupo_cop"]
         if not (vencido or concentra):
             continue
@@ -155,9 +162,13 @@ def detectar_cartera(conexion: psycopg.Connection, corte: date, umbrales: Umbral
         cubierta = (TipoAlerta.mora_creciente, cliente)
         if vencido:
             tramo = tramo_mora(fila["max_dias_vencido"])
+            # Clave propia al escalar: un caso que ya estaba en el Digest por debajo del monto también llega a la Bandeja.
+            escala = tramo == "mas_60" and material
+            clave = f"{cliente}:tramo:{tramo}" + (":escalado" if escala else "")
             detecciones.append(Deteccion(
-                tipo=TipoAlerta.cartera_vencida, clave_causa=f"{cliente}:tramo:{tramo}", consultas=[consulta],
-                armar=partial(alerta_vencida, corte=corte, fila=fila, tramo=tramo, consulta=consulta),
+                tipo=TipoAlerta.cartera_vencida, clave_causa=clave, consultas=[consulta],
+                armar=partial(alerta_vencida, corte=corte, fila=fila, tramo=tramo, consulta=consulta, clave_causa=clave,
+                              bandeja=Bandeja.bandeja if escala else Bandeja.digest),
                 suprimida_por=cubierta))
         if sobre_cupo:
             detecciones.append(Deteccion(

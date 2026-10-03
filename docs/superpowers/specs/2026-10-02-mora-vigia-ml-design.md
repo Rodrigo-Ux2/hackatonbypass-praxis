@@ -52,9 +52,9 @@ Agregados después, a pedido del responsable: la tendencia no es el único caso 
 
 | Disparador | Regla | Tipo y destino |
 |---|---|---|
-| Vencido por tramo | Factura más atrasada con más de 15 días (umbral de `metricas.yaml`); sección 4 | `cartera_vencida`, Digest. Una alerta por cliente y tramo (16 a 30, 31 a 60, más de 60): entrar a un tramo más alto crea otra |
+| Vencido por tramo | Factura más atrasada con más de 15 días (umbral de `metricas.yaml`); sección 4 | `cartera_vencida`, Digest. Una alerta por cliente y tramo (16 a 30, 31 a 60, más de 60): entrar a un tramo más alto crea otra. Más de 60 días con vencido material (5 millones) va a la Bandeja con su propia clave: la política manda bloquear despachos y escalar, es una decisión |
 | Sobre cupo | Saldo abierto mayor al cupo y más de 15 días vencido; sección 3 | `sobrecupo` (tipo nuevo, cambio compatible del contrato), Digest. Impacto: exceso sobre el cupo |
-| Concentración | Más del 10% del vencido total; sección 5 | `concentracion_cartera`. Se suma a la alerta de tendencia abierta del cliente (sube a crítica, agrega la métrica y su consulta); si no hay, va a la Bandeja |
+| Concentración | Más del 10% del vencido total y vencido material (5 millones); sección 5 | `concentracion_cartera`. Se suma a la alerta de tendencia abierta del cliente (sube a crítica, agrega la métrica y su consulta); si no hay, va a la Bandeja |
 
 - **Por qué el tramo de 1 a 15 días no alerta.** Al 2026-07-09 hay 91 clientes ahí; es el recordatorio rutinario de la política y `metricas.yaml` fija el umbral en más de 15.
 - **Por qué sobrecupo exige vencido.** Solo, marca entre 51 y 70 clientes: el cupo equivale a dos meses de compras y superarlo es común. Con vencido de más de 15 días quedan entre 12 y 17.

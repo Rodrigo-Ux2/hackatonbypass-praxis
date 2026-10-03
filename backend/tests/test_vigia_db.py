@@ -89,7 +89,9 @@ def test_tramos_y_sobrecupo_solo_con_mas_de_15_dias_vencido():
     for d in detecciones["cartera_vencida"] + detecciones["sobrecupo"]:
         alerta = d.armar("A-0100")
         assert {m.nombre: m.valor for m in alerta.metricas}["max_dias_vencido"] > 15
-        assert alerta.bandeja == "digest" and d.suprimida_por == ("mora_creciente", d.clave_causa.split(":tramo")[0])
+        escalada = d.clave_causa.endswith(":escalado")
+        assert alerta.bandeja == ("bandeja" if escalada else "digest")
+        assert d.suprimida_por == ("mora_creciente", d.clave_causa.split(":tramo")[0])
     assert all(d.armar("A-0100").impacto.monto_cop > 0 for d in detecciones["sobrecupo"])
 
 
@@ -99,3 +101,19 @@ def test_seguimiento_de_un_caso_de_digest():
         seguimiento, consultas = revisar_cartera(conexion, deteccion.armar("A-0100"), date(2026, 7, 9), 60)
     assert seguimiento.resultado in ("resuelta", "sin_resolver")
     assert {m.query_id for m in seguimiento.metricas} <= {c.query_id for c in consultas}
+
+
+def test_concentracion_exige_vencido_material():
+    # 2025-11-01: la cartera vencida total es pequeña y clientes con menos de un millón vencido pasaban del 10%.
+    assert "concentracion_cartera" not in _por_tipo(date(2025, 11, 1))
+    (concentracion,) = _por_tipo(date(2025, 12, 11))["concentracion_cartera"]
+    assert concentracion.clave_causa == "cliente:C0416" and concentracion.armar("A-0100").impacto.monto_cop >= 5_000_000
+
+
+def test_mas_de_60_dias_material_escala_a_la_bandeja():
+    detecciones = _por_tipo(date(2026, 2, 21))["cartera_vencida"]
+    alertas = {d.clave_causa: d.armar("A-0100") for d in detecciones}
+    escalada = alertas["cliente:C0406:tramo:mas_60:escalado"]
+    assert escalada.bandeja == "bandeja" and escalada.severidad == "alta" and escalada.impacto.monto_cop == 22_920_580
+    pequenas = [a for c, a in alertas.items() if c.endswith(":tramo:mas_60")]
+    assert pequenas and all(a.bandeja == "digest" and a.impacto.monto_cop < 5_000_000 for a in pequenas)
