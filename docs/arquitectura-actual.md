@@ -45,6 +45,7 @@ La Bandeja reserva el caso comercial de cadencia regular y alto interés; el det
 
 | Tema | Estado verificable |
 |---|---|
+| Forecasting y planificación de inventario | LightGBM global, backtest temporal, compras y reajustes de OC, API `/inventario` y pantalla propia. Lee CSV; independiente del Vigía de quiebres y del análisis JEV de proveedores. [Detalle](escenarios/inventario/README.md). |
 | Churn | Detector, evidencia individual y colectiva, consultas adicionales, alternativas diagnósticas y seguimiento implementados. [Detalle](escenarios/churn/README.md). |
 | Mora | Alerta y paquete de ejemplo, consultas SQL reales, alternativas por tramo y flujo de agentes implementados. Falta Vigía automático propio. [Detalle](escenarios/mora/README.md). |
 | Pricing por alza de costo | Modelo global CatBoost de demanda, optimizador con margen mínimo y `POST /pricing/simular`. Es una simulación sin alerta ni agentes; su confianza es baja por la poca variación histórica de precios. [Detalle](escenarios/pricing/README.md). |

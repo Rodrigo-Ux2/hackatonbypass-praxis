@@ -4,6 +4,40 @@
  */
 
 export interface paths {
+    "/inventario/modelo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Estado Modelo */
+        get: operations["estado_modelo_inventario_modelo_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inventario/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Obtener Plan */
+        get: operations["obtener_plan_inventario_plan_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/simulacion": {
         parameters: {
             query?: never;
@@ -737,6 +771,53 @@ export interface components {
             /** Alertas */
             alertas: components["schemas"]["Alerta"][];
         };
+        /** MesInventario */
+        MesInventario: {
+            /** Mes */
+            mes: string;
+            /**
+             * Inicio
+             * Format: date
+             */
+            inicio: string;
+            /**
+             * Fin
+             * Format: date
+             */
+            fin: string;
+            /** Periodo Parcial */
+            periodo_parcial: boolean;
+            /** Demanda Pronosticada */
+            demanda_pronosticada: number;
+            /** Demanda Planificada Unidades */
+            demanda_planificada_unidades: number;
+            /** Metodo */
+            metodo: string;
+            /** Inventario Actual */
+            inventario_actual: number;
+            /** Inventario Inicial Proyectado */
+            inventario_inicial_proyectado: number;
+            /** Ordenes Pendientes */
+            ordenes_pendientes: number;
+            /** Dias Stock Seguridad */
+            dias_stock_seguridad: number;
+            /** Stock Seguridad */
+            stock_seguridad: number;
+            /** Necesidad Neta Unidades */
+            necesidad_neta_unidades: number;
+            /** Cantidad Recomendada A Comprar */
+            cantidad_recomendada_a_comprar: number;
+            /** Cantidad Orden Nueva */
+            cantidad_orden_nueva: number;
+            /** Cantidad Total A Recibir Recomendada */
+            cantidad_total_a_recibir_recomendada: number;
+            /** Inventario Final Proyectado */
+            inventario_final_proyectado: number;
+            /** Reajustes Ordenes */
+            reajustes_ordenes: components["schemas"]["ReajusteOrden"][];
+            /** Advertencias */
+            advertencias: string[];
+        };
         /** Metrica */
         Metrica: {
             /** Nombre */
@@ -772,6 +853,70 @@ export interface components {
              * @default []
              */
             depende_de: string[];
+        };
+        /** PlanInventario */
+        PlanInventario: {
+            /**
+             * Version
+             * @default 1.0
+             */
+            version: string;
+            /**
+             * Fecha Corte
+             * Format: date
+             */
+            fecha_corte: string;
+            /** Objetivo Demanda */
+            objetivo_demanda: string;
+            /**
+             * Modelo Entrenado Hasta
+             * Format: date
+             */
+            modelo_entrenado_hasta: string;
+            /** Meses Solicitados */
+            meses_solicitados: number;
+            /** Politica Cobertura */
+            politica_cobertura: {
+                [key: string]: number;
+            };
+            /**
+             * Evaluacion Proveedores Aplicada
+             * @default false
+             */
+            evaluacion_proveedores_aplicada: boolean;
+            /** Contexto Proveedores */
+            contexto_proveedores: {
+                [key: string]: unknown;
+            }[];
+            /** Validacion Modelo */
+            validacion_modelo: {
+                [key: string]: unknown;
+            };
+            /** Advertencias */
+            advertencias: string[];
+            /** Resultados */
+            resultados: components["schemas"]["PlanSkuBodega"][];
+        };
+        /** PlanSkuBodega */
+        PlanSkuBodega: {
+            /** Sku */
+            sku: string;
+            /** Bodega Id */
+            bodega_id: string;
+            /** Clase Abc */
+            clase_abc: string;
+            /** Fuente Clase Abc */
+            fuente_clase_abc: string;
+            /** Inventario Actual */
+            inventario_actual: number;
+            /** Ordenes Pendientes Total */
+            ordenes_pendientes_total: number;
+            /** Ordenes Retrasadas Unidades */
+            ordenes_retrasadas_unidades: number;
+            /** Meses */
+            meses: components["schemas"]["MesInventario"][];
+            /** Ordenes Fuera Plan */
+            ordenes_fuera_plan: components["schemas"]["ReajusteOrden"][];
         };
         /** PoliticaAplicable */
         PoliticaAplicable: {
@@ -824,6 +969,35 @@ export interface components {
          * @enum {string}
          */
         ProveedorDecisor: "jev" | "alternativa";
+        /** ReajusteOrden */
+        ReajusteOrden: {
+            /** Oc Id */
+            oc_id: string;
+            /** Sku */
+            sku: string;
+            /** Bodega Id */
+            bodega_id: string;
+            /** Proveedor Id */
+            proveedor_id: string;
+            /**
+             * Fecha Esperada
+             * Format: date
+             */
+            fecha_esperada: string;
+            /**
+             * Accion
+             * @enum {string}
+             */
+            accion: "mantener" | "aumentar" | "reducir" | "cancelar";
+            /** Cantidad Actual */
+            cantidad_actual: number;
+            /** Cantidad Recomendada */
+            cantidad_recomendada: number;
+            /** Diferencia Unidades */
+            diferencia_unidades: number;
+            /** Motivo */
+            motivo: string;
+        };
         /** RechazoPrevio */
         RechazoPrevio: {
             /** Alert Id */
@@ -1160,6 +1334,60 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    estado_modelo_inventario_modelo_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    obtener_plan_inventario_plan_get: {
+        parameters: {
+            query: {
+                corte: string;
+                meses?: number;
+                sku?: string | null;
+                bodega_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanInventario"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     estado_simulacion_simulacion_get: {
         parameters: {
             query?: never;

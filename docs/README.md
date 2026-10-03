@@ -11,6 +11,7 @@ Esta es la entrada para entender el proyecto tal como está implementado. Centin
 | Conocer el caso comercial de churn | [Escenario churn](escenarios/churn/README.md) |
 | Conocer el caso financiero de mora creciente | [Escenario mora](escenarios/mora/README.md) |
 | Simular el precio ante un alza de costo del proveedor | [Escenario pricing](escenarios/pricing/README.md) |
+| Entrenar demanda mensual y planificar compras por SKU/bodega | [Inventario y forecasting](escenarios/inventario/README.md) |
 | Agregar un caso al registro de agentes | [Guía para agregar un escenario](guia-agregar-escenario.md) |
 
 ## Documentos de referencia

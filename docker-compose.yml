@@ -39,7 +39,10 @@ services:
       JEV_MODEL: ${JEV_MODEL:-jev-1.13.0}
       CORS_ORIGINS: http://localhost:3000
       PRICING_MODEL_DIR: /app/artifacts/pricing
+      INVENTARIO_KIT_DIR: /kit
+      INVENTARIO_MODELO_DIR: /app/artifacts/inventario
     volumes:
+      - ${KIT_DIR:-./data/Kit_Equipos}:/kit:ro
       - ./backend/artifacts:/app/artifacts:ro
     ports:
       - "8000:8000"
