@@ -4,12 +4,14 @@ import os
 from collections.abc import AsyncIterable
 from datetime import date
 
-from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi import BackgroundTasks, FastAPI, HTTPException, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.sse import EventSourceResponse, ServerSentEvent
 
+from agentes.ejecutor import AccionNoPermitida
+from agentes.orquestador import crear_orquestador
 from contratos.alerta import Alerta, Bandeja, EstadoAlerta, Severidad, TipoAlerta
 from contratos.api import Bitacora, DetalleAlerta, Error, EstadoSimulacion, ListaAlertas, ResultadoAvance
 from contratos.paquete import DecisionHumana
@@ -23,8 +25,9 @@ app.add_middleware(
     allow_headers=["*"],
 )
 almacen = Almacen()
+orquestador = crear_orquestador(almacen)
 
-RESPUESTAS_ERROR = {codigo: {"model": Error} for codigo in (404, 409, 422)}
+RESPUESTAS_ERROR = {codigo: {"model": Error} for codigo in (404, 409, 422, 503)}
 
 
 def _error(status: int, codigo: str, mensaje: str, detalle=None) -> JSONResponse:
@@ -68,6 +71,8 @@ def avanzar(dias: int = Query(1, ge=1, le=31)) -> ResultadoAvance:
 def reiniciar(dia: date | None = None) -> EstadoSimulacion:
     if dia and not FECHA_INICIO <= dia <= FECHA_FIN:
         raise HTTPException(422, ("fuera_de_rango", f"El día debe estar entre {FECHA_INICIO} y {FECHA_FIN}"))
+    if orquestador is not None:
+        orquestador.reiniciar()
     almacen.reiniciar(dia)
     return _estado_simulacion()
 
@@ -100,16 +105,39 @@ def detalle_alerta(alert_id: str) -> DetalleAlerta:
     return DetalleAlerta(alerta=alerta, paquete=paquete, consultas=consultas)
 
 
+@app.post("/alertas/{alert_id}/analizar", status_code=202, response_model=Alerta, responses=RESPUESTAS_ERROR)
+def analizar(alert_id: str, tareas: BackgroundTasks) -> Alerta:
+    alerta = _alerta_o_404(alert_id)
+    if orquestador is None:
+        raise HTTPException(503, ("sin_credenciales", "Falta ANTHROPIC_API_KEY o DATABASE_URL en el entorno de la API"))
+    if not orquestador.soporta(alerta):
+        raise HTTPException(409, ("tipo_no_soportado", f"Todavía no hay agentes para alertas de tipo {alerta.tipo}"))
+    if alerta.estado not in (EstadoAlerta.nueva, EstadoAlerta.error):
+        raise HTTPException(409, ("transicion_invalida", f"No se puede analizar una alerta en estado {alerta.estado}"))
+    almacen.cambiar_estado(alert_id, EstadoAlerta.en_analisis, "orquestador")
+    tareas.add_task(orquestador.analizar, alert_id)
+    return alerta
+
+
 @app.post("/alertas/{alert_id}/decision", response_model=Alerta, responses=RESPUESTAS_ERROR)
-def decidir(alert_id: str, decision: DecisionHumana) -> Alerta:
+def decidir(alert_id: str, decision: DecisionHumana, tareas: BackgroundTasks) -> Alerta:
     _alerta_o_404(alert_id)
     paquete = almacen.paquetes.get(alert_id)
     if decision.accion_id and paquete and decision.accion_id not in {a.accion_id for a in paquete.alternativas}:
         raise HTTPException(409, ("accion_no_permitida", f"La acción {decision.accion_id} no está entre las alternativas"))
+    reanudar = orquestador is not None and orquestador.en_pausa(alert_id)
+    if reanudar:
+        try:
+            orquestador.validar_decision(alert_id, decision)
+        except AccionNoPermitida as exc:
+            raise HTTPException(409, ("accion_no_permitida", str(exc))) from exc
     try:
-        return almacen.decidir(alert_id, decision)
+        alerta = almacen.decidir(alert_id, decision)
     except TransicionInvalida as exc:
         raise HTTPException(409, ("transicion_invalida", str(exc))) from exc
+    if reanudar:
+        tareas.add_task(orquestador.reanudar, alert_id, decision)
+    return alerta
 
 
 @app.get("/bitacora", response_model=Bitacora)

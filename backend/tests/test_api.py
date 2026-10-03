@@ -1,7 +1,10 @@
 from fastapi.testclient import TestClient
 
+from agentes.orquestador import Orquestador
 from contratos.alerta import EstadoAlerta, transicion_valida
+from plataforma import app as aplicacion
 from plataforma.app import almacen, app
+from tests.falsos import ClaudeFalso, guion_ok
 
 cliente = TestClient(app)
 USUARIO = {"usuario": "gerente", "rol": "gerencia"}
@@ -78,3 +81,55 @@ def test_ciclo_de_vida():
     assert transicion_valida(EstadoAlerta.propuesta, EstadoAlerta.aprobada)
     assert not transicion_valida(EstadoAlerta.nueva, EstadoAlerta.aprobada)
     assert transicion_valida(EstadoAlerta.resuelta, EstadoAlerta.error)
+
+
+
+def _con_orquestador_falso(monkeypatch):
+    def evidencia(alerta, escenario):
+        return [almacen.consultas[q] for q in ("Q-0001", "Q-0002", "Q-0003")]
+    monkeypatch.setattr(aplicacion, "orquestador", Orquestador(ClaudeFalso(guion_ok()), almacen, evidencia))
+
+
+def test_analizar_sin_credenciales_responde_503(monkeypatch):
+    monkeypatch.setattr(aplicacion, "orquestador", None)
+    r = cliente.post("/alertas/A-0001/analizar")
+    assert r.status_code == 503 and r.json()["codigo"] == "sin_credenciales"
+
+
+def test_analizar_tipo_no_soportado_es_conflicto(monkeypatch):
+    _con_orquestador_falso(monkeypatch)
+    r = cliente.post("/alertas/A-0003/analizar")
+    assert r.status_code == 409 and r.json()["codigo"] == "tipo_no_soportado"
+
+
+def test_analizar_y_aprobar_extremo_a_extremo(monkeypatch):
+    _con_orquestador_falso(monkeypatch)
+    assert cliente.post("/alertas/A-0001/analizar").status_code == 202
+    detalle = cliente.get("/alertas/A-0001").json()
+    assert detalle["alerta"]["estado"] == "propuesta" and detalle["paquete"]["recomendacion"]["estratega_accion_id"]
+    r = cliente.post("/alertas/A-0001/decision", json={"decision": "aprobar", "accion_id": "pedidos_solo_contado", **USUARIO})
+    assert r.status_code == 200
+    assert cliente.get("/alertas/A-0001").json()["alerta"]["estado"] == "ejecutada"
+
+
+def test_analizar_dos_veces_es_conflicto(monkeypatch):
+    _con_orquestador_falso(monkeypatch)
+    cliente.post("/alertas/A-0001/analizar")
+    r = cliente.post("/alertas/A-0001/analizar")
+    assert r.status_code == 409 and r.json()["codigo"] == "transicion_invalida"
+
+
+def test_decision_durante_el_analisis_es_conflicto(monkeypatch):
+    _con_orquestador_falso(monkeypatch)
+    almacen.cambiar_estado("A-0001", EstadoAlerta.en_analisis, "prueba")
+    r = cliente.post("/alertas/A-0001/decision", json={"decision": "aprobar", "accion_id": "pedidos_solo_contado", **USUARIO})
+    assert r.status_code == 409 and r.json()["codigo"] == "transicion_invalida"
+
+
+def test_editar_con_parametros_no_permitidos_es_conflicto(monkeypatch):
+    _con_orquestador_falso(monkeypatch)
+    cliente.post("/alertas/A-0001/analizar")
+    r = cliente.post("/alertas/A-0001/decision", json={
+        "decision": "editar", "accion_id": "pedidos_solo_contado", "parametros": {"cliente_id": "C9999"}, **USUARIO})
+    assert r.status_code == 409 and r.json()["codigo"] == "accion_no_permitida"
+    assert cliente.get("/alertas/A-0001").json()["alerta"]["estado"] == "propuesta"
