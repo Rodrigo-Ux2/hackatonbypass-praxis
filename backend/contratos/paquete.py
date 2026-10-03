@@ -154,6 +154,23 @@ class EvaluacionBeneficio(BaseModel):
                     "la política; una comparación con pares no prueba que el descuento causara las ventas.")
 
 
+class EvaluacionOpcion(BaseModel):
+    accion_id: str
+    probabilidad_exito: float = Field(ge=0, le=1, description="Probabilidad de que la opción resuelva el caso a tiempo")
+    probabilidad_riesgo: float = Field(ge=0, le=1, description="Probabilidad de un riesgo material para el negocio")
+
+
+class EvaluacionOpciones(BaseModel):
+    """Juicio del evaluador (JEV o respaldo) sobre el peligro del caso y cada opción. No está calibrado."""
+    proveedor: ProveedorDecisor
+    modelo: str | None = None
+    probabilidad_peligro: float | None = Field(default=None, ge=0, le=1)
+    opciones: list[EvaluacionOpcion] = []
+    calibrado_en_dominio: bool = False
+    alcance: str = ("Probabilidades del evaluador sobre la evidencia calculada; no están calibradas con resultados de "
+                    "la empresa ni sustituyen las cifras de riesgo-beneficio de cada opción.")
+
+
 class DecisionPackage(BaseModel):
     version_schema: str = VERSION_PAQUETE
     alert_id: str
@@ -176,6 +193,7 @@ class DecisionPackage(BaseModel):
     data_version: str | None = None
     policy_version: str = "kit-3"
     evaluacion_beneficio: EvaluacionBeneficio | None = None
+    evaluacion_opciones: EvaluacionOpciones | None = None
 
     @model_validator(mode="after")
     def _recomendacion_en_alternativas(self) -> "DecisionPackage":

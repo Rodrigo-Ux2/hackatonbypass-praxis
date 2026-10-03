@@ -98,7 +98,7 @@ def test_analizar_sin_credenciales_responde_503(monkeypatch):
 
 def test_analizar_tipo_no_soportado_es_conflicto(monkeypatch):
     _con_orquestador_falso(monkeypatch)
-    r = cliente.post("/alertas/A-0003/analizar")
+    r = cliente.post("/alertas/A-0007/analizar")
     assert r.status_code == 409 and r.json()["codigo"] == "tipo_no_soportado"
 
 

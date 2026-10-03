@@ -718,3 +718,18 @@ def evidencia_episodio(snapshot, episodio: str) -> list:
     if clase in ('linea', 'minimo'):
         return evidencia_linea(snapshot, entidad)
     raise ValueError(f'Episodio de margen desconocido: {episodio}')
+
+
+# ---------------------------------------------------------------- consultas públicas para otros controles
+
+def costo_vigente(snapshot, sku: str, dia: date) -> float | None:
+    return _vigente(_costos(snapshot), 'costo_unitario', sku, dia)[0]
+
+
+def lista_vigente(snapshot, sku: str, dia: date) -> float | None:
+    return _vigente(_listas(snapshot), 'precio_lista', sku, dia)[0]
+
+
+def ritmo(snapshot, sku: str, corte: date) -> dict:
+    """Unidades y precio neto del SKU en los últimos 28 días, todas las bodegas."""
+    return _ritmo(snapshot, sku, corte)

@@ -111,7 +111,7 @@ def planificar(datos, pronostico, metadata, corte, *, dias_adicionales=None):
         'Las recomendaciones requieren aprobación; no modifican órdenes de compra.',
         'El inventario futuro supone aplicar los reajustes y recibir el suministro recomendado en su periodo.',
         'No se modelan lotes mínimos, capacidad, caducidad ni restricciones contractuales de cancelación.',
-        'Riesgo de proveedores pendiente de JEV; sus atributos no participan del forecasting.',
+        'El riesgo de proveedores lo evalúa JEV en cada caso de quiebre (/inventario/riesgo y Bandeja); no participa del forecasting.',
         'Las órdenes del kit se reciben completas; sin eventos de recepción parcial no se reconstruyen saldos parciales.',
         *metadata.get('limitaciones', [])]
     if validacion and not validacion.get('supera_baseline_mae'):

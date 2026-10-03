@@ -25,6 +25,7 @@ from contratos.alerta import Alerta, Confianza, EstadoAlerta
 from contratos.consulta import ConsultaRegistrada
 from contratos.paquete import (
     Afirmacion, Alternativa, Causa, ConfianzaGlobal, Decisor, DecisionHumana, DecisionPackage, EvaluacionBeneficio,
+    EvaluacionOpciones,
     PoliticaAplicable,
     Probabilidad, ProveedorDecisor, Recomendacion, ResultadoVerificacion, TipoDecision, Trazas, Verificacion,
 )
@@ -223,26 +224,42 @@ def crear_grafo(dep: Dependencias):
 
     def decisor(estado: EstadoGrafo) -> dict[str, Any]:
         alerta, alternativas = alerta_de(estado), alternativas_de(estado)
+        escenario = escenario_de(estado)
         eventos=[]
         motivo_fallback = None
+        contexto, preguntas = (escenario.preguntas_jev(alternativas, consultas_de(estado))
+                               if escenario.preguntas_jev else (None, None))
         if dep.jev:
             try:
-                datos = evaluar_propuesta(dep.jev, alerta, estado['analisis'], alternativas, escenario_de(estado).politicas)
+                datos = evaluar_propuesta(dep.jev, alerta, estado['analisis'], alternativas, escenario.politicas,
+                                          contexto, preguntas)
+                extra = datos.pop('respuestas_extra', {})
+                if preguntas:
+                    datos['evaluacion_opciones'] = {
+                        'proveedor': 'jev', 'modelo': datos['modelo'], 'probabilidad_peligro': extra.get('peligro'),
+                        'opciones': [{'accion_id': a.accion_id, 'probabilidad_exito': extra[f'exito:{a.accion_id}'],
+                                      'probabilidad_riesgo': extra[f'riesgo:{a.accion_id}']} for a in alternativas]}
                 return {'decisor': datos, 'uso': [datos['uso']], '_eventos':[('jev_evaluado',datos)]}
             except FalloAgente as fallo:
                 motivo_fallback = fallo.codigo
                 eventos.append(('jev_fallback',{'codigo':fallo.codigo}))
-        prompt = roles.prompt_decisor(alerta, escenario_de(estado), estado["analisis"], alternativas, estado["redaccion"])
+        prompt = roles.prompt_decisor(alerta, escenario, estado["analisis"], alternativas, estado["redaccion"],
+                                      contexto, preguntas)
         try:
             respuesta = dep.claude.estructurado(
                 modelo=MODELO_RAPIDO, sistema=roles.SISTEMA_DECISOR, mensajes=[{"role": "user", "content": prompt}],
-                esquema=roles.esquema_decisor([a.accion_id for a in alternativas]), max_tokens=2000)
+                esquema=roles.esquema_decisor([a.accion_id for a in alternativas], bool(preguntas)), max_tokens=2000)
         except FalloAgente as fallo:
             return {"decisor": None, '_eventos':[*eventos,('decisor_no_disponible',{'codigo':fallo.codigo,'mensaje':fallo.mensaje})]}
         datos = respuesta.datos.model_dump()
         datos['motivo_fallback'] = motivo_fallback
-        if not all(0 <= datos[p] <= 1 for p in PROBABILIDADES):
+        evaluadas = [datos.get('probabilidad_peligro', 0), *(x for o in datos.get('opciones', [])
+                                                            for x in (o['probabilidad_exito'], o['probabilidad_riesgo']))]
+        if not all(0 <= datos[p] <= 1 for p in PROBABILIDADES) or not all(0 <= x <= 1 for x in evaluadas):
             return {"decisor": None, "uso": [_uso(respuesta)], '_eventos':[*eventos,('decisor_no_disponible',{'codigo':'probabilidades_fuera_de_rango'})]}
+        if preguntas:
+            datos['evaluacion_opciones'] = {'proveedor': 'alternativa', 'modelo': respuesta.modelo,
+                                            'probabilidad_peligro': datos.pop('probabilidad_peligro'), 'opciones': datos.pop('opciones')}
         return {"decisor": datos, "uso": [_uso(respuesta)], '_eventos':eventos}
 
     def empaquetar(estado: EstadoGrafo) -> dict[str, Any]:
@@ -268,9 +285,12 @@ def crear_grafo(dep: Dependencias):
                                                   probabilidad=crudo["probabilidad_evidencia"]),
                 urgencia=crudo["urgencia"])
         recomendada = redaccion["accion_recomendada"]
+        evaluacion = EvaluacionOpciones(**crudo['evaluacion_opciones']) if crudo and crudo.get('evaluacion_opciones') else None
         discrepancia = respuesta_decisor is not None and (
             respuesta_decisor.accion_id != recomendada or respuesta_decisor.probabilidad < UMBRAL_DECISOR
-            or not respuesta_decisor.cumple_politica.valor or not respuesta_decisor.evidencia_suficiente.valor)
+            or not respuesta_decisor.cumple_politica.valor or not respuesta_decisor.evidencia_suficiente.valor
+            # El evaluador no confirma el peligro que señaló la regla: el gerente lo ve como discrepancia.
+            or (evaluacion is not None and evaluacion.probabilidad_peligro is not None and evaluacion.probabilidad_peligro < .5))
         nivel = analisis["causa"]["confianza"]
         nivel_global = BAJAR[nivel] if respuesta_decisor is None or discrepancia else nivel
         uso = estado.get("uso", [])
@@ -299,6 +319,7 @@ def crear_grafo(dep: Dependencias):
                                         confianza_global=ConfianzaGlobal(valor=None if alerta.tipo=='cliente_en_fuga' else VALOR_NIVEL[nivel_global], nivel=nivel_global)),
             riesgos_y_supuestos=[*analisis["riesgos_y_supuestos"], *redaccion["riesgos"]],
             memoria_aplicada=dep.almacen.rechazos(alerta),
+            evaluacion_opciones=evaluacion,
             evaluacion_beneficio=EvaluacionBeneficio(**analisis["evaluacion_beneficio"])
                 if analisis.get("evaluacion_beneficio") else None,
             verificacion=Verificacion(cifras_verificadas=cifras, resultado=ResultadoVerificacion.ok),

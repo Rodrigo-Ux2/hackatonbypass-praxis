@@ -548,6 +548,65 @@
         }
       }
     },
+    "/inventario/riesgo": {
+      "get": {
+        "summary": "Riesgo Abastecimiento",
+        "description": "SKU y bodegas bajo la cobertura mínima o con órdenes vencidas al día simulado, con su proyección.",
+        "operationId": "riesgo_abastecimiento_inventario_riesgo_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ControlAbastecimiento"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/simulacion/avanzar": {
       "post": {
         "summary": "Avanzar",
@@ -2151,7 +2210,8 @@
               "descuento_fuera_politica",
               "mora_creciente",
               "margen_erosion",
-              "precio_fuera_lista"
+              "precio_fuera_lista",
+              "quiebre_stock"
             ]
           },
           "reglas": {
@@ -2259,6 +2319,62 @@
           "ejecutada_en"
         ],
         "title": "ConsultaRegistrada"
+      },
+      "ControlAbastecimiento": {
+        "properties": {
+          "fecha_corte": {
+            "type": "string",
+            "format": "date",
+            "title": "Fecha Corte"
+          },
+          "politica": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Politica"
+          },
+          "coberturas": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Coberturas"
+          },
+          "horizonte_dias": {
+            "type": "integer",
+            "title": "Horizonte Dias"
+          },
+          "modelo_entrenado_hasta": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Modelo Entrenado Hasta",
+            "description": "Modelo LightGBM usado para la demanda; nulo si se usó el promedio de 30 días"
+          },
+          "filas": {
+            "items": {
+              "$ref": "#/components/schemas/FilaAbastecimiento"
+            },
+            "type": "array",
+            "title": "Filas"
+          }
+        },
+        "type": "object",
+        "required": [
+          "fecha_corte",
+          "politica",
+          "coberturas",
+          "horizonte_dias",
+          "modelo_entrenado_hasta",
+          "filas"
+        ],
+        "title": "ControlAbastecimiento"
       },
       "ControlMargen": {
         "properties": {
@@ -2779,6 +2895,16 @@
                 "type": "null"
               }
             ]
+          },
+          "evaluacion_opciones": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EvaluacionOpciones"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -3282,6 +3408,90 @@
         "title": "EvaluacionBeneficio",
         "description": "Juicio del Analista sobre si una práctica fuera de política trajo beneficio. Es contexto, no dictamen."
       },
+      "EvaluacionOpcion": {
+        "properties": {
+          "accion_id": {
+            "type": "string",
+            "title": "Accion Id"
+          },
+          "probabilidad_exito": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Probabilidad Exito",
+            "description": "Probabilidad de que la opción resuelva el caso a tiempo"
+          },
+          "probabilidad_riesgo": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Probabilidad Riesgo",
+            "description": "Probabilidad de un riesgo material para el negocio"
+          }
+        },
+        "type": "object",
+        "required": [
+          "accion_id",
+          "probabilidad_exito",
+          "probabilidad_riesgo"
+        ],
+        "title": "EvaluacionOpcion"
+      },
+      "EvaluacionOpciones": {
+        "properties": {
+          "proveedor": {
+            "$ref": "#/components/schemas/ProveedorDecisor"
+          },
+          "modelo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Modelo"
+          },
+          "probabilidad_peligro": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Probabilidad Peligro"
+          },
+          "opciones": {
+            "items": {
+              "$ref": "#/components/schemas/EvaluacionOpcion"
+            },
+            "type": "array",
+            "title": "Opciones",
+            "default": []
+          },
+          "calibrado_en_dominio": {
+            "type": "boolean",
+            "title": "Calibrado En Dominio",
+            "default": false
+          },
+          "alcance": {
+            "type": "string",
+            "title": "Alcance",
+            "default": "Probabilidades del evaluador sobre la evidencia calculada; no están calibradas con resultados de la empresa ni sustituyen las cifras de riesgo-beneficio de cada opción."
+          }
+        },
+        "type": "object",
+        "required": [
+          "proveedor"
+        ],
+        "title": "EvaluacionOpciones",
+        "description": "Juicio del evaluador (JEV o respaldo) sobre el peligro del caso y cada opción. No está calibrado."
+      },
       "EventoBitacora": {
         "properties": {
           "secuencia": {
@@ -3333,6 +3543,249 @@
           "huella"
         ],
         "title": "EventoBitacora"
+      },
+      "FilaAbastecimiento": {
+        "properties": {
+          "sku": {
+            "type": "string",
+            "title": "Sku"
+          },
+          "bodega_id": {
+            "type": "string",
+            "title": "Bodega Id"
+          },
+          "linea": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Linea"
+          },
+          "clase_abc": {
+            "type": "string",
+            "title": "Clase Abc"
+          },
+          "proveedor_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proveedor Id"
+          },
+          "estado": {
+            "type": "string",
+            "enum": [
+              "critico",
+              "en_peligro",
+              "oc_retrasada",
+              "bajo_minimo"
+            ],
+            "title": "Estado"
+          },
+          "existencia": {
+            "type": "number",
+            "title": "Existencia"
+          },
+          "demanda_30d": {
+            "type": "number",
+            "title": "Demanda 30D"
+          },
+          "cobertura_dias": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cobertura Dias"
+          },
+          "cobertura_minima_dias": {
+            "type": "integer",
+            "title": "Cobertura Minima Dias"
+          },
+          "pendientes_despacho_unidades": {
+            "type": "integer",
+            "title": "Pendientes Despacho Unidades"
+          },
+          "demanda_diaria_proyectada": {
+            "type": "number",
+            "title": "Demanda Diaria Proyectada"
+          },
+          "metodo_demanda": {
+            "type": "string",
+            "enum": [
+              "lightgbm",
+              "promedio_salidas_30d"
+            ],
+            "title": "Metodo Demanda"
+          },
+          "dias_hasta_quiebre": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dias Hasta Quiebre"
+          },
+          "fecha_quiebre_estimada": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fecha Quiebre Estimada"
+          },
+          "ocs_vencidas": {
+            "type": "integer",
+            "title": "Ocs Vencidas"
+          },
+          "oc_vencida": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Oc Vencida"
+          },
+          "oc_vencida_proveedor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Oc Vencida Proveedor"
+          },
+          "oc_vencida_fecha_esperada": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Oc Vencida Fecha Esperada"
+          },
+          "oc_vencida_unidades": {
+            "type": "integer",
+            "title": "Oc Vencida Unidades"
+          },
+          "proxima_llegada": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proxima Llegada"
+          },
+          "proxima_llegada_unidades": {
+            "type": "integer",
+            "title": "Proxima Llegada Unidades"
+          },
+          "dias_sin_stock_sin_accion": {
+            "type": "integer",
+            "title": "Dias Sin Stock Sin Accion"
+          },
+          "ventas_en_riesgo_cop": {
+            "type": "integer",
+            "title": "Ventas En Riesgo Cop"
+          },
+          "margen_en_riesgo_cop": {
+            "type": "integer",
+            "title": "Margen En Riesgo Cop"
+          },
+          "cantidad_recomendada_ml": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cantidad Recomendada Ml"
+          },
+          "alert_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alert Id"
+          },
+          "bandeja": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bandeja"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sku",
+          "bodega_id",
+          "linea",
+          "clase_abc",
+          "proveedor_id",
+          "estado",
+          "existencia",
+          "demanda_30d",
+          "cobertura_dias",
+          "cobertura_minima_dias",
+          "pendientes_despacho_unidades",
+          "demanda_diaria_proyectada",
+          "metodo_demanda",
+          "dias_hasta_quiebre",
+          "fecha_quiebre_estimada",
+          "ocs_vencidas",
+          "oc_vencida",
+          "oc_vencida_proveedor",
+          "oc_vencida_fecha_esperada",
+          "oc_vencida_unidades",
+          "proxima_llegada",
+          "proxima_llegada_unidades",
+          "dias_sin_stock_sin_accion",
+          "ventas_en_riesgo_cop",
+          "margen_en_riesgo_cop",
+          "cantidad_recomendada_ml"
+        ],
+        "title": "FilaAbastecimiento"
       },
       "FragmentoPolitica": {
         "properties": {

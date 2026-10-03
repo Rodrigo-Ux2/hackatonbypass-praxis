@@ -28,7 +28,7 @@ class ConfiguracionDemo(BaseModel):
     perfil: str = 'kit_oficial'
     autonomia: Literal['Propone'] = 'Propone'
     identidad: str = 'Identidades y autoridades simuladas; sin autenticación empresarial.'
-    detectores: list[str] = ['cliente_en_fuga','descuento_fuera_politica','mora_creciente','margen_erosion','precio_fuera_lista']
+    detectores: list[str] = ['cliente_en_fuga','descuento_fuera_politica','mora_creciente','margen_erosion','precio_fuera_lista','quiebre_stock']
     reglas: dict[str,str]
     autoridades: dict[str,str]
     limitaciones: list[str]

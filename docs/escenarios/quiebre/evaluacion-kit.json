@@ -1,0 +1,375 @@
+{
+  "desde": "2026-06-01",
+  "hasta": "2026-09-30",
+  "formula_version": "control-abastecimiento-1",
+  "detector": {
+    "detector_id": "control_abastecimiento",
+    "detector_version": "1.0"
+  },
+  "dias_por_modelo": {
+    "promedio_30d": 60,
+    "2026-07-31": 61,
+    "2026-09-30": 1
+  },
+  "bandeja": [
+    {
+      "creada": "2026-08-27",
+      "alert_id": "QS-8b4527c883d0",
+      "entidad": "P0119:BOD-MDE",
+      "titulo_final": "P0119 en Medellín: cobertura de 3,5 días con 70 unidades pendientes de despacho; caso crítico de OPE-POL-007",
+      "severidad_final": "critica",
+      "monto_inicial_cop": 7788096,
+      "estado_episodio_final": "activo",
+      "al_crear": {
+        "fila": {
+          "sku": "P0119",
+          "bodega_id": "BOD-MDE",
+          "linea": "Bebidas",
+          "clase_abc": "A",
+          "proveedor_id": "PR23",
+          "existencia": 711.0,
+          "demanda_30d": 40.13,
+          "cobertura_dias": 17.7,
+          "cobertura_minima_dias": 10,
+          "pendientes_despacho_unidades": 0,
+          "demanda_diaria_proyectada": 40.55,
+          "metodo_demanda": "lightgbm",
+          "dias_hasta_quiebre": 17.5,
+          "fecha_quiebre_estimada": "2026-09-13",
+          "ocs_vencidas": 1,
+          "oc_vencida": "OC-003421",
+          "oc_vencida_proveedor": "PR23",
+          "oc_vencida_fecha_esperada": "2026-08-27",
+          "oc_vencida_unidades": 1518,
+          "proxima_llegada": null,
+          "proxima_llegada_unidades": 0,
+          "dias_sin_stock_sin_accion": 13,
+          "precio_neto_cop": 14774.26,
+          "costo_vigente_cop": 11855.0,
+          "ventas_en_riesgo_cop": 7788096,
+          "margen_en_riesgo_cop": 1538857,
+          "cantidad_recomendada_ml": 0,
+          "cantidad_total_ml": 0,
+          "estado": "en_peligro"
+        },
+        "proveedores": [
+          {
+            "proveedor_id": "PR04",
+            "es_actual": false,
+            "pais": "Colombia",
+            "lead_time_dias": 5,
+            "llegada_estimada": "2026-09-01",
+            "ordenes_vencidas_al_corte": 191,
+            "entregadas_a_tiempo": 191,
+            "cumplimiento_pct": 100.0,
+            "ordenes_retrasadas_abiertas": 0,
+            "ha_suministrado_sku": false,
+            "costo_unitario_cop": 11735,
+            "costo_min_cop": 11639,
+            "costo_max_cop": 12334,
+            "base_costo": "relación costo/lista de 12 SKU del proveedor en la línea (mediana; rango intercuartil)",
+            "diferencia_costo_pct": -1.0
+          },
+          {
+            "proveedor_id": "PR16",
+            "es_actual": false,
+            "pais": "Colombia",
+            "lead_time_dias": 8,
+            "llegada_estimada": "2026-09-04",
+            "ordenes_vencidas_al_corte": 202,
+            "entregadas_a_tiempo": 202,
+            "cumplimiento_pct": 100.0,
+            "ordenes_retrasadas_abiertas": 0,
+            "ha_suministrado_sku": false,
+            "costo_unitario_cop": 11308,
+            "costo_min_cop": 11086,
+            "costo_max_cop": 11865,
+            "base_costo": "relación costo/lista de 12 SKU del proveedor en la línea (mediana; rango intercuartil)",
+            "diferencia_costo_pct": -4.6
+          },
+          {
+            "proveedor_id": "PR23",
+            "es_actual": true,
+            "pais": "Colombia",
+            "lead_time_dias": 8,
+            "llegada_estimada": "2026-09-04",
+            "ordenes_vencidas_al_corte": 186,
+            "entregadas_a_tiempo": 185,
+            "cumplimiento_pct": 99.5,
+            "ordenes_retrasadas_abiertas": 1,
+            "ha_suministrado_sku": true,
+            "costo_unitario_cop": 11855.0,
+            "costo_min_cop": 11855.0,
+            "costo_max_cop": 11855.0,
+            "base_costo": "costo vigente del SKU",
+            "diferencia_costo_pct": 0.0
+          }
+        ],
+        "opciones": [
+          {
+            "opcion": "expeditar_proveedor_actual",
+            "proveedor_id": "PR23",
+            "descripcion": "Pedir a PR23 una entrega urgente de 730 unidades y confirmar la orden vencida",
+            "cantidad": 730,
+            "llegada_estimada": "2026-09-04",
+            "llega_antes_del_quiebre": true,
+            "dias_sin_stock_con_opcion": 0,
+            "dias_sin_stock_sin_accion": 13,
+            "unidades_protegidas": 527.1,
+            "ventas_protegidas_cop": 7788251,
+            "margen_protegido_cop": 1538888,
+            "costo_unitario_cop": 11855.0,
+            "diferencia_costo_total_cop": 0,
+            "diferencia_costo_peor_caso_cop": 0,
+            "margen_unitario_pct": 19.8,
+            "margen_unitario_actual_pct": 19.8,
+            "margen_minimo_pct": 18.0,
+            "cumple_margen_minimo": true,
+            "beneficio_neto_cop": 1538888,
+            "beneficio_neto_peor_caso_cop": 1538888,
+            "cumplimiento_pct": 99.5,
+            "ordenes_retrasadas_abiertas": 1,
+            "ha_suministrado_sku": true,
+            "lead_time_dias": 8,
+            "base_costo": "costo vigente del SKU"
+          },
+          {
+            "opcion": "cambiar_proveedor",
+            "proveedor_id": "PR16",
+            "descripcion": "Comprar 1518 unidades a PR16 en reemplazo del abastecimiento de PR23",
+            "cantidad": 1518,
+            "llegada_estimada": "2026-09-04",
+            "llega_antes_del_quiebre": true,
+            "dias_sin_stock_con_opcion": 0,
+            "dias_sin_stock_sin_accion": 13,
+            "unidades_protegidas": 527.1,
+            "ventas_protegidas_cop": 7788251,
+            "margen_protegido_cop": 1538888,
+            "costo_unitario_cop": 11308,
+            "diferencia_costo_total_cop": -830346,
+            "diferencia_costo_peor_caso_cop": 15180,
+            "margen_unitario_pct": 23.5,
+            "margen_unitario_actual_pct": 19.8,
+            "margen_minimo_pct": 18.0,
+            "cumple_margen_minimo": true,
+            "beneficio_neto_cop": 2369234,
+            "beneficio_neto_peor_caso_cop": 1523708,
+            "cumplimiento_pct": 100.0,
+            "ordenes_retrasadas_abiertas": 0,
+            "ha_suministrado_sku": false,
+            "lead_time_dias": 8,
+            "base_costo": "relación costo/lista de 12 SKU del proveedor en la línea (mediana; rango intercuartil)"
+          },
+          {
+            "opcion": "puente_proveedor_alterno",
+            "proveedor_id": "PR16",
+            "descripcion": "Cubrir el hueco con 730 unidades de PR16 y mantener la orden de PR23",
+            "cantidad": 730,
+            "llegada_estimada": "2026-09-04",
+            "llega_antes_del_quiebre": true,
+            "dias_sin_stock_con_opcion": 0,
+            "dias_sin_stock_sin_accion": 13,
+            "unidades_protegidas": 527.1,
+            "ventas_protegidas_cop": 7788251,
+            "margen_protegido_cop": 1538888,
+            "costo_unitario_cop": 11308,
+            "diferencia_costo_total_cop": -399310,
+            "diferencia_costo_peor_caso_cop": 7300,
+            "margen_unitario_pct": 23.5,
+            "margen_unitario_actual_pct": 19.8,
+            "margen_minimo_pct": 18.0,
+            "cumple_margen_minimo": true,
+            "beneficio_neto_cop": 1938198,
+            "beneficio_neto_peor_caso_cop": 1531588,
+            "cumplimiento_pct": 100.0,
+            "ordenes_retrasadas_abiertas": 0,
+            "ha_suministrado_sku": false,
+            "lead_time_dias": 8,
+            "base_costo": "relación costo/lista de 12 SKU del proveedor en la línea (mediana; rango intercuartil)"
+          }
+        ],
+        "salvable": "salvable"
+      }
+    }
+  ],
+  "digest": {
+    "total": 26,
+    "por_clase": {
+      "B": 11,
+      "A": 15
+    }
+  },
+  "eventos": [
+    {
+      "tipo": "abastecimiento_normalizado",
+      "alert_id": "QS-b4a90bd47e03",
+      "fecha": "2026-06-02"
+    },
+    {
+      "tipo": "estado_abastecimiento_cambio",
+      "alert_id": "QS-a4a04c0a5f2d",
+      "desde": "alta",
+      "hacia": "baja",
+      "estado": "bajo_minimo",
+      "fecha": "2026-06-10"
+    },
+    {
+      "tipo": "abastecimiento_normalizado",
+      "alert_id": "QS-a4a04c0a5f2d",
+      "fecha": "2026-06-11"
+    },
+    {
+      "tipo": "abastecimiento_normalizado",
+      "alert_id": "QS-4fa9e0b88c88",
+      "fecha": "2026-06-14"
+    },
+    {
+      "tipo": "abastecimiento_normalizado",
+      "alert_id": "QS-dec72fd6ad31",
+      "fecha": "2026-06-19"
+    },
+    {
+      "tipo": "abastecimiento_normalizado",
+      "alert_id": "QS-0f43e3bf7f41",
+      "fecha": "2026-06-21"
+    },
+    {
+      "tipo": "abastecimiento_normalizado",
+      "alert_id": "QS-5321f9261813",
+      "fecha": "2026-06-29"
+    },
+    {
+      "tipo": "abastecimiento_normalizado",
+      "alert_id": "QS-95ca3aa37ca0",
+      "fecha": "2026-06-30"
+    },
+    {
+      "tipo": "abastecimiento_normalizado",
+      "alert_id": "QS-08d56049d315",
+      "fecha": "2026-07-04"
+    },
+    {
+      "tipo": "abastecimiento_normalizado",
+      "alert_id": "QS-6eb79f6a39ce",
+      "fecha": "2026-07-08"
+    },
+    {
+      "tipo": "abastecimiento_normalizado",
+      "alert_id": "QS-82b3ee3be550",
+      "fecha": "2026-07-10"
+    },
+    {
+      "tipo": "abastecimiento_normalizado",
+      "alert_id": "QS-c5755adc438b",
+      "fecha": "2026-07-10"
+    },
+    {
+      "tipo": "abastecimiento_normalizado",
+      "alert_id": "QS-d0c7749d1815",
+      "fecha": "2026-07-11"
+    },
+    {
+      "tipo": "abastecimiento_normalizado",
+      "alert_id": "QS-36aa93c264b4",
+      "fecha": "2026-07-11"
+    },
+    {
+      "tipo": "abastecimiento_normalizado",
+      "alert_id": "QS-a3fd654ee5e7",
+      "fecha": "2026-07-15"
+    },
+    {
+      "tipo": "abastecimiento_normalizado",
+      "alert_id": "QS-5da2bedafe85",
+      "fecha": "2026-07-18"
+    },
+    {
+      "tipo": "abastecimiento_normalizado",
+      "alert_id": "QS-a4787955f3c0",
+      "fecha": "2026-07-22"
+    },
+    {
+      "tipo": "abastecimiento_normalizado",
+      "alert_id": "QS-bad0fe0d81dd",
+      "fecha": "2026-08-18"
+    },
+    {
+      "tipo": "abastecimiento_normalizado",
+      "alert_id": "QS-6d99e7c3fb8b",
+      "fecha": "2026-08-20"
+    },
+    {
+      "tipo": "abastecimiento_normalizado",
+      "alert_id": "QS-71f8d09723c7",
+      "fecha": "2026-08-21"
+    },
+    {
+      "tipo": "estado_abastecimiento_cambio",
+      "alert_id": "QS-8b4527c883d0",
+      "desde": "alta",
+      "hacia": "media",
+      "estado": "oc_retrasada",
+      "fecha": "2026-09-01"
+    },
+    {
+      "tipo": "abastecimiento_normalizado",
+      "alert_id": "QS-ba025cbeed36",
+      "fecha": "2026-09-02"
+    },
+    {
+      "tipo": "estado_abastecimiento_cambio",
+      "alert_id": "QS-8b4527c883d0",
+      "desde": "media",
+      "hacia": "alta",
+      "estado": "en_peligro",
+      "fecha": "2026-09-07"
+    },
+    {
+      "tipo": "estado_abastecimiento_cambio",
+      "alert_id": "QS-2844386dd5ea",
+      "desde": "alta",
+      "hacia": "baja",
+      "estado": "bajo_minimo",
+      "fecha": "2026-09-08"
+    },
+    {
+      "tipo": "abastecimiento_normalizado",
+      "alert_id": "QS-2844386dd5ea",
+      "fecha": "2026-09-09"
+    },
+    {
+      "tipo": "abastecimiento_normalizado",
+      "alert_id": "QS-9a3c4485f320",
+      "fecha": "2026-09-09"
+    },
+    {
+      "tipo": "abastecimiento_normalizado",
+      "alert_id": "QS-3ef8e3cfaf54",
+      "fecha": "2026-09-10"
+    },
+    {
+      "tipo": "abastecimiento_normalizado",
+      "alert_id": "QS-6cd51d418e37",
+      "fecha": "2026-09-13"
+    },
+    {
+      "tipo": "abastecimiento_normalizado",
+      "alert_id": "QS-321d0d935a33",
+      "fecha": "2026-09-23"
+    },
+    {
+      "tipo": "estado_abastecimiento_cambio",
+      "alert_id": "QS-8b4527c883d0",
+      "desde": "alta",
+      "hacia": "critica",
+      "estado": "critico",
+      "fecha": "2026-09-29"
+    },
+    {
+      "tipo": "abastecimiento_normalizado",
+      "alert_id": "QS-f8916c50b090",
+      "fecha": "2026-09-29"
+    }
+  ],
+  "interpretacion": "Reglas de OPE-POL-007 sobre datos sintéticos. La fecha de quiebre depende de la demanda proyectada; el costo de un proveedor alterno es una estimación, no una cotización. La probabilidad de éxito de cada opción la da JEV en el análisis, no este replay."
+}
