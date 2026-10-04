@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Form from "next/form";
 
 import { AvisoError, BOTON_PRIMARIO, CAMPO, CabeceraControl, Cifra, Dato, Indicadores, Lectura } from "@/componentes/control";
 import { Nota } from "@/componentes/etiquetas";
@@ -55,7 +56,7 @@ export default async function Inventario({ searchParams }: PageProps<"/inventari
 
   return (
     <main className="mx-auto max-w-[1440px] space-y-8 px-4 py-8 lg:px-8">
-      <CabeceraControl titulo="Quiebre de stock" politicas={["OPE-POL-007"]}
+      <CabeceraControl area="/inventario" titulo="Quiebre de stock" politicas={["OPE-POL-007"]}
         nota="Riesgo de quiebre al día y plan de compras por producto y bodega. Las recomendaciones quedan pendientes de revisión; las órdenes existentes conservan sus cantidades." />
 
       {riesgo && (
@@ -95,7 +96,7 @@ export default async function Inventario({ searchParams }: PageProps<"/inventari
 
       <RiesgoQuiebre control={riesgo} error={errorRiesgo} />
 
-      <form action="/inventario" method="get" className="flex flex-wrap items-end gap-4 rounded-doc border border-linea bg-papel p-4">
+      <Form action="/inventario" scroll={false} className="superficie flex flex-wrap items-end gap-4 p-4">
         <label className="text-sm font-semibold">Fecha de corte
           <input className={CAMPO} type="date" name="corte" required defaultValue={corte} />
         </label>
@@ -111,7 +112,7 @@ export default async function Inventario({ searchParams }: PageProps<"/inventari
           <input className={`${CAMPO} w-40`} name="bodega_id" placeholder="Todas" defaultValue={bodega} />
         </label>
         <button className={BOTON_PRIMARIO} type="submit">Consultar plan</button>
-      </form>
+      </Form>
 
       {error && <AvisoError>{error}</AvisoError>}
       {plan && <>

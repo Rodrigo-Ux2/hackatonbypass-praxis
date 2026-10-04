@@ -27,8 +27,6 @@ const ETIQUETA_BENEFICIO: Record<string, string> = {
   no_concluyente: "No concluyente",
 };
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
-
 async function cargar(id: string): Promise<DetalleAlerta> {
   try {
     return await api<DetalleAlerta>(`/alertas/${encodeURIComponent(id)}`);
@@ -130,7 +128,7 @@ export default async function Expediente({ params }: PageProps<"/bandeja/[id]">)
             {paqueteAnterior && (
               <div className="rounded-doc border border-ambar bg-ambar-suave p-4">
                 <p>Versión anterior: el reanálisis aún no produce una propuesta aprobable.</p>
-                {abierto && <AnalisisAgentes alertId={id} estado={alerta.estado} apiUrl={API_URL} />}
+                {abierto && <AnalisisAgentes alertId={id} estado={alerta.estado} />}
               </div>
             )}
             {paquete ? (
@@ -229,7 +227,7 @@ export default async function Expediente({ params }: PageProps<"/bandeja/[id]">)
               ) : (
                 <>
                   <p className="mt-2 text-[15px] text-tinta-2">Sin opciones todavía.</p>
-                  {abierto && <div className="mt-auto pt-4"><AnalisisAgentes alertId={alerta.alert_id} estado={alerta.estado} apiUrl={API_URL} /></div>}
+                  {abierto && <div className="mt-auto pt-4"><AnalisisAgentes alertId={alerta.alert_id} estado={alerta.estado} /></div>}
                 </>
               )}
             </div>
@@ -247,7 +245,7 @@ export default async function Expediente({ params }: PageProps<"/bandeja/[id]">)
             <PrepararOferta key={`oferta:${paquete.version_paquete}`} alertId={id} version={paquete.version_paquete}
               alternativas={paquete.alternativas.filter((a) => !!a.pasos?.length)} />
           )}
-          {decidible && <AnalisisAgentes alertId={alerta.alert_id} estado="nueva" apiUrl={API_URL} />}
+          {decidible && <AnalisisAgentes alertId={alerta.alert_id} estado="nueva" />}
           {seguimiento && <SeguimientoCliente alertId={alerta.alert_id} fecha={reloj.fecha_simulada} datos={seguimiento} />}
           <EjecucionPlan alertId={id} fecha={reloj.fecha_simulada} ejecuciones={ejecuciones ?? []} />
           {abierto && (comercial || alerta.tipo === "mora_creciente") && !["en_analisis", "aprobada"].includes(alerta.estado) && (

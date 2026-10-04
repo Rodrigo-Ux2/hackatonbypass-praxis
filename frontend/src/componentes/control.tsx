@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 
 import { Nota } from "@/componentes/etiquetas";
+import { Icono } from "@/componentes/icono";
+import { MODULOS } from "@/lib/secciones";
 
 /** Contenedor de tabla: desplaza en horizontal dentro de sí mismo, nunca la página. */
 export const MARCO_TABLA = "overflow-x-auto rounded-doc border border-linea bg-papel";
@@ -9,10 +11,12 @@ export const CAMPO = "mt-1 block min-h-11 rounded-doc border border-linea bg-pap
 export const BOTON_PRIMARIO =
   "min-h-11 rounded-doc bg-marino px-5 font-semibold text-papel transition-[background-color,transform] duration-150 ease-[var(--ease-salida)] hover:bg-marino-2 active:scale-[0.98]";
 
-export function CabeceraControl({ titulo, politicas, nota }: { titulo: string; politicas: string[]; nota?: string }) {
+export function CabeceraControl({ titulo, politicas, nota, area }: { titulo: string; politicas: string[]; nota?: string; area?: string }) {
+  const modulo = MODULOS.find((m) => m.href === area);
   return (
     <header className="flex flex-wrap items-start gap-x-4 gap-y-3">
-      <div className="min-w-0 flex-1"><p className="eyebrow">Monitoreo del negocio</p><h1 className="mt-1.5 font-display text-[30px] leading-tight font-semibold tracking-[-0.04em] sm:text-[34px]">{titulo}</h1>
+      {modulo && <span className={`grid size-12 shrink-0 place-items-center rounded-2xl color-${modulo.color}`}><Icono nombre={modulo.icono} size={25} /></span>}
+      <div className="min-w-0 flex-1 basis-56"><p className="eyebrow">{modulo?.etiqueta ?? "Espacio de trabajo"}</p><h1 className="mt-1.5 font-display text-[30px] leading-tight font-semibold tracking-[-0.04em] sm:text-[34px]">{titulo}</h1>
       {nota && <p className="mt-2 max-w-3xl text-[14px] leading-relaxed text-tinta-3">{nota}</p>}</div>
       <p className="flex flex-wrap gap-2 sm:ml-auto">
         {politicas.map((p) => (

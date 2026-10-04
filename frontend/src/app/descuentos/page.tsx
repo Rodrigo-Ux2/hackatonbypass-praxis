@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Form from "next/form";
 
 import { AvisoError, BOTON_PRIMARIO, CABECERA_TABLA, CAMPO, CabeceraControl, Cifra, Dato, Indicadores, Lectura, MARCO_TABLA, Reglas } from "@/componentes/control";
 import { api, FalloApi, type ControlSemanal } from "@/lib/api";
@@ -31,15 +32,15 @@ export default async function Descuentos({ searchParams }: PageProps<"/descuento
 
   return (
     <main className="mx-auto max-w-[1440px] space-y-8 px-4 py-8 lg:px-8">
-      <CabeceraControl titulo="Descuentos fuera de política" politicas={["COM-POL-002"]}
+      <CabeceraControl area="/descuentos" titulo="Descuentos fuera de política" politicas={["COM-POL-002"]}
         nota="Cada semana se compara cada línea vendida con el tope de su segmento. Quien lo supera sin aprobación no pasa y llega a la Bandeja; el Analista evalúa si hubo beneficio, sin cambiar el resultado ni las medidas." />
 
-      <form action="/descuentos" method="get" className="flex flex-wrap items-end gap-4 rounded-doc border border-linea bg-papel p-4">
+      <Form action="/descuentos" scroll={false} className="superficie flex flex-wrap items-end gap-4 p-4">
         <label className="text-sm font-semibold">Semana que termina el
           <input className={CAMPO} type="date" name="semana_fin" required defaultValue={control?.semana_fin ?? semana} />
         </label>
         <button className={BOTON_PRIMARIO} type="submit">Consultar semana</button>
-      </form>
+      </Form>
 
       {error && <AvisoError>{error}</AvisoError>}
       {control && <>

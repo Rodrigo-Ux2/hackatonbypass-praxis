@@ -65,7 +65,7 @@ export default async function Margen({ searchParams }: PageProps<"/margen">) {
 
   return (
     <main className="mx-auto max-w-[1440px] space-y-8 px-4 py-8 lg:px-8">
-      <CabeceraControl titulo="Erosión del margen" politicas={["OPE-POL-007", "COM-POL-002"]}
+      <CabeceraControl area="/margen" titulo="Erosión del margen" politicas={["OPE-POL-007", "COM-POL-002"]}
         nota={`Un alza de costo de más de ${control ? pct(control.umbral_alza_pct, 0) : "5%"} exige revisar el precio en ${control?.plazo_dias_habiles ?? 10} días hábiles; ninguna línea debe quedar bajo su margen mínimo y no se vende bajo costo sin aprobación escrita. Si una causa ya detectada explica la caída, no se abre otro expediente.`} />
 
       {error && <AvisoError>{error}</AvisoError>}

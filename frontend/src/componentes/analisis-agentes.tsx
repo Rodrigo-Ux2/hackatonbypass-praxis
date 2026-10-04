@@ -25,13 +25,13 @@ function lectura(paso: Paso): string {
 }
 
 /** Dispara el análisis de los agentes y muestra cada paso a medida que ocurre. */
-export function AnalisisAgentes({ alertId, estado, apiUrl }: { alertId: string; estado: string; apiUrl: string }) {
+export function AnalisisAgentes({ alertId, estado }: { alertId: string; estado: string }) {
   const [pasos, setPasos] = useState<Paso[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [pendiente, iniciar] = useTransition();
 
   useEffect(() => {
-    const fuente = new EventSource(`${apiUrl}/eventos`);
+    const fuente = new EventSource("/api/eventos");
     fuente.addEventListener("paso_agente", (evento) => {
       const datos = JSON.parse((evento as MessageEvent<string>).data) as Paso & { alert_id: string };
       if (datos.alert_id !== alertId) return;
@@ -42,7 +42,7 @@ export function AnalisisAgentes({ alertId, estado, apiUrl }: { alertId: string; 
       });
     });
     return () => fuente.close();
-  }, [alertId, apiUrl]);
+  }, [alertId]);
 
   const puedeAnalizar = estado === "nueva" || estado === "error";
 

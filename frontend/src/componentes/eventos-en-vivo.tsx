@@ -13,7 +13,7 @@ const CLAVE = "centinela:notificaciones-leidas:v1";
 const EVENTOS = ["alerta_creada", "alerta_estado", "alerta_fusionada", "resultado_verificado", "informe_actualizado", "notificacion_revisada", "consumo_ia"];
 const claveAviso = (a: Aviso) => `${a.id}:${a.version}`;
 
-export function EventosEnVivo({ apiUrl, iniciales, disponibles }: { apiUrl: string; iniciales: Aviso[]; disponibles: boolean }) {
+export function EventosEnVivo({ iniciales, disponibles }: { iniciales: Aviso[]; disponibles: boolean }) {
   const router = useRouter();
   const ruta = usePathname();
   const [conectado, setConectado] = useState(false);
@@ -57,7 +57,7 @@ export function EventosEnVivo({ apiUrl, iniciales, disponibles }: { apiUrl: stri
   }, []);
 
   useEffect(() => {
-    const fuente = new EventSource(`${apiUrl}/eventos`);
+    const fuente = new EventSource("/api/eventos");
     let refresco: ReturnType<typeof setTimeout> | undefined;
     const refrescar = () => {
       clearTimeout(refresco);
@@ -68,7 +68,7 @@ export function EventosEnVivo({ apiUrl, iniciales, disponibles }: { apiUrl: stri
     EVENTOS.forEach((evento) => fuente.addEventListener(evento, refrescar));
     fuente.addEventListener("notificacion", refrescar);
     return () => { clearTimeout(refresco); fuente.close(); };
-  }, [apiUrl, router]);
+  }, [router]);
 
   useEffect(() => {
     const abrir = (event: Event) => {
@@ -82,7 +82,16 @@ export function EventosEnVivo({ apiUrl, iniciales, disponibles }: { apiUrl: stri
   }, []);
 
   useEffect(() => {
-    if (panel) (panel === "chat" ? cerrarChat : cerrarAvisos).current?.focus();
+    if (!panel) return;
+    (panel === "chat" ? cerrarChat : cerrarAvisos).current?.focus();
+    const teclado = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      event.preventDefault();
+      setPanel(null);
+      (panel === "chat" ? chatBoton : avisosBoton).current?.focus();
+    };
+    window.addEventListener("keydown", teclado);
+    return () => window.removeEventListener("keydown", teclado);
   }, [panel]);
 
   function alternarChat() {
@@ -96,7 +105,7 @@ export function EventosEnVivo({ apiUrl, iniciales, disponibles }: { apiUrl: stri
 
   return <>
     <p className="flex items-center gap-2 text-[12px] text-tinta-3" role="status"><span aria-hidden className={`size-1.5 rounded-full ${conectado ? "bg-acento" : "bg-tinta-3"}`} />{conectado ? "En vivo" : "Reconectando"}</p>
-    {montado && createPortal(<div className="fixed right-4 bottom-[max(16px,env(safe-area-inset-bottom))] z-50 flex flex-col items-end gap-3 sm:right-6 sm:bottom-6" onKeyDown={(e) => { if (e.key === "Escape" && panel) { e.stopPropagation(); cerrar(); } }}>
+    {montado && createPortal(<div className="fixed right-4 bottom-[max(16px,env(safe-area-inset-bottom))] z-50 flex flex-col items-end gap-3 sm:right-6 sm:bottom-6">
       <section id="asistente-flotante" role="dialog" aria-label="Asistente Centinela" hidden={panel !== "chat"} className={`panel-flotante aparecer flex-col ${panel === "chat" ? "flex" : "hidden"}`}>
         <header className="flex shrink-0 items-center gap-3 border-b border-linea-suave p-4">
           <span className="grid size-10 place-items-center rounded-xl bg-acento-suave text-acento"><Icono nombre="chispa" size={23} /></span>
@@ -104,7 +113,7 @@ export function EventosEnVivo({ apiUrl, iniciales, disponibles }: { apiUrl: stri
           <button ref={cerrarChat} type="button" onClick={cerrar} aria-label="Minimizar chat" className="boton-util"><Icono nombre="abajo" size={19} /></button>
         </header>
         {contexto && <div className="flex items-center gap-2 bg-acento-suave px-4 py-2 text-[12px] text-acento"><span className="min-w-0 flex-1 truncate">Expediente {contexto}</span><button type="button" className="min-h-8 underline" onClick={() => setContexto(undefined)}>Quitar contexto</button></div>}
-        <Chat compacto alertId={contexto} />
+        <Chat compacto visible={panel === "chat"} alertId={contexto} />
       </section>
       <section id="notificaciones-flotantes" role="dialog" aria-label="Notificaciones" hidden={panel !== "avisos"} className={`panel-flotante aparecer flex-col ${panel === "avisos" ? "flex" : "hidden"}`}>
         <header className="flex shrink-0 items-center gap-3 border-b border-linea-suave p-4"><span className="grid size-10 place-items-center rounded-xl bg-escritorio text-tinta-2"><Icono nombre="campana" /></span><div className="flex-1"><h2 className="font-display text-[16px] font-semibold">Notificaciones</h2><p className="text-[12px] text-tinta-3">{pendientes} sin leer</p></div><button ref={cerrarAvisos} type="button" onClick={cerrar} aria-label="Contraer notificaciones" className="boton-util"><Icono nombre="abajo" /></button></header>

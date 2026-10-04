@@ -23,7 +23,7 @@ Interfaz Next.js 16.3.8 (App Router) con React 19.2.8, Tailwind 4 y Recharts, se
 
 La navegación principal tiene ocho secciones: Dashboard, Fuga de clientes, Mora y cartera, Descuentos, Ventas bajo costo, Erosión del margen, Quiebre de stock y Consumo de IA. Bitácora y Configuración tienen accesos auxiliares en la cabecera. La ruta `/inventario` conserva el control de quiebre y la planificación de compras. Los expedientes siguen en `/bandeja/[id]` y resaltan el área a la que pertenecen.
 
-El asistente y las notificaciones se despliegan desde dos botones fijos en la esquina inferior derecha. Solo un panel está abierto a la vez; se cierran con el botón, minimizar o Escape. El chat conserva conversación y borrador durante la navegación y al minimizarlo. El enlace del expediente permite elegir su contexto. Los avisos muestran las alertas pendientes y se refrescan por SSE; el contador indica las no leídas. Leer un aviso es una preferencia local del navegador y no cambia el estado del expediente ni sustituye el acuse de gerencia.
+El asistente y las notificaciones se despliegan desde dos botones fijos en la esquina inferior derecha. Solo un panel está abierto a la vez; se cierran con el botón, minimizar o Escape, incluso con el foco fuera del panel. El chat conserva conversación y borrador durante la navegación, al minimizarlo y al consultar los filtros de Descuentos e Inventario mediante `next/form`. El mensaje enviado aparece mientras llega la respuesta; si falla, conserva la pregunta para reintentar. El enlace del expediente permite elegir su contexto y cada respuesta identifica el contexto con el que se envió. Los avisos muestran las alertas pendientes y se refrescan por SSE; el contador indica las no leídas. Leer un aviso es una preferencia local del navegador y no cambia el estado del expediente ni sustituye el acuse de gerencia.
 
 Los avisos rutinarios de cartera viven en Cartera; los que requieren decisión aparecen también en Bandeja. El expediente permite revisar versiones y ofertas comerciales, aprobar artefactos sandbox y registrar tareas. El cierre manual con evidencia está limitado a churn/mora creciente; las notificaciones de bajo costo tienen acuse de revisión. Pricing está integrado en Margen, sin ruta `/pricing` propia. El plan de inventario necesita artefacto; el control de quiebre puede recurrir al promedio histórico y lo declara.
 
@@ -31,7 +31,7 @@ Los avisos rutinarios de cartera viven en Cartera; los que requieren decisión a
 
 `GET /consumo-ia` agrega eventos `consumo_ia` registrados una vez por respuesta de los clientes Claude y JEV. Incluye chat, informes y el grafo; también respuestas rechazadas o incompletas cuando el proveedor informa uso. No suma nuevamente trazas de paquetes ni informes. Los datos previos a la instrumentación y fallos sin uso informado no se reconstruyen. Con PostgreSQL, el registro comparte la persistencia de la bitácora; sin base se pierde al reiniciar API o simulación.
 
-Los importes son estimaciones con las tarifas configuradas en el backend. Los modelos desconocidos y el uso de caché de Claude sin tarifa definida conservan sus tokens y se señalan como costo pendiente. Se preservan decimales suficientes para mostrar importes pequeños de JEV. Las fechas son reales, independientes del reloj del kit. El frontend requiere desplegar también el backend actualizado.
+Los importes son estimaciones con las tarifas configuradas en el backend. Los modelos desconocidos y el uso de caché de Claude sin tarifa definida conservan sus tokens y se señalan como costo pendiente. Cuando ninguna llamada tiene tarifa, el total y la tarjeta del proveedor muestran «Por calcular»; cuando solo parte tiene tarifa, muestran el costo parcial. Se preservan decimales suficientes para mostrar importes pequeños de JEV. Las fechas son reales, independientes del reloj del kit. El frontend requiere desplegar también el backend actualizado.
 
 ## Ejecutar y verificar
 
@@ -45,13 +45,22 @@ corepack pnpm lint
 corepack pnpm build
 ```
 
-El servidor de desarrollo se abre en `http://localhost:3000`. La API debe estar levantada para cargar datos. El build usa `next/font/google` para Source Sans 3 y Courier Prime y puede requerir red.
+El servidor de desarrollo se abre en `http://localhost:3000`. La API debe estar levantada para cargar datos. El build usa `next/font/google` para Source Sans 3 y Space Grotesk y puede requerir red.
+
+Las pruebas de interfaz usan Playwright en escritorio y móvil con una API local determinista, sin credenciales ni llamadas a proveedores de IA. Con el servidor de desarrollo detenido, ejecuta:
+
+```powershell
+corepack pnpm exec playwright install chromium
+corepack pnpm test:e2e
+```
+
+El comando levanta la API de prueba en `127.0.0.1:8011` y Next en `127.0.0.1:3100`. Comprueba las ocho secciones, el chat persistente al navegar y filtrar, notificaciones y SSE, enlaces anteriores, costos pequeños de JEV, tarifas pendientes y estados de error. Las capturas quedan en `test-results/`. Los datos de control de estas pruebas no sustituyen una validación de las consultas PostgreSQL ni de los modelos de inventario.
 
 ## Conexión y contratos
 
 - `API_URL`: peticiones desde el servidor Next; por defecto `http://localhost:8000`.
-- `NEXT_PUBLIC_API_URL`: navegador, principalmente SSE; se fija al compilar.
-- Compose configura `API_URL=http://api:8000` y la URL pública `http://localhost:8000`.
+- El navegador usa `/api/chat` y `/api/eventos` en el mismo origen. Next retransmite ambos flujos a `API_URL`; no necesita CORS ni una URL de backend accesible desde el dispositivo del usuario.
+- Compose configura `API_URL=http://api:8000`. La variable anterior `NEXT_PUBLIC_API_URL` ya no se utiliza en el frontend.
 - `corepack pnpm gen:api` genera `src/lib/api-tipos.ts` desde `../backend/openapi.json`. No editar ese archivo manualmente.
 
 Las mutaciones del flujo de alertas pasan por acciones de servidor en `src/app/acciones.ts`; SSE actualiza pasos/estado y avisos de bajo costo. Inventario usa un formulario GET con su propio corte, inicializado desde el reloj. Su sección de riesgo usa siempre el reloj. El simulador de Margen también exige el corte del reloj.
@@ -62,4 +71,4 @@ Las mutaciones del flujo de alertas pasan por acciones de servidor en `src/app/a
 
 [PRODUCT.md](../PRODUCT.md) describe usuarios y límites actuales. Los tokens están en `src/app/globals.css`; el contrato visual de la Bandeja vive en [la guía de superficie](../.impeccable/surfaces/frontend-src-app-bandeja-page-tsx.md). El diseño de expediente aplica a alertas; inventario conserva sus tokens con una estructura de planificación.
 
-Los informes históricos registran tipos, lint y build aprobados en sus respectivas revisiones. No se ejecutaron de nuevo en esta actualización documental: `node_modules` no está instalado en el checkout. Consulta [cumplimiento](../docs/cumplimiento-kit.md) para la procedencia y [operación](../docs/operacion-y-validacion.md) para reproducirlos. No hay auditoría completa de accesibilidad.
+Consulta [cumplimiento](../docs/cumplimiento-kit.md) para los informes históricos y [operación](../docs/operacion-y-validacion.md) para reproducir la validación del backend. La suite de interfaz verifica escritorio y móvil, teclado, conservación del chat y eventos. No sustituye una auditoría completa de accesibilidad.

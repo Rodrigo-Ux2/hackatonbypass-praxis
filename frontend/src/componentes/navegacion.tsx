@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Icono } from "@/componentes/icono";
 import { SECCIONES, moduloDe } from "@/lib/secciones";
 
@@ -17,14 +17,17 @@ function seccionActual(pathname: string, alertas: Referencia[]) {
 export function Navegacion({ alertas = [], conteos = {} }: { alertas?: Referencia[]; conteos?: Record<string, number> }) {
   const pathname = usePathname();
   const [abierta, setAbierta] = useState(false);
+  const menuBoton = useRef<HTMLButtonElement>(null);
   const actual = seccionActual(pathname, alertas);
-  return <aside className="barra-lateral text-white lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col">
+  return <aside className="barra-lateral text-white lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col" onKeyDown={(event) => {
+    if (event.key === "Escape" && abierta) { event.preventDefault(); setAbierta(false); menuBoton.current?.focus(); }
+  }}>
     <div className="flex items-center justify-between px-5 py-4 lg:px-6 lg:pt-8 lg:pb-9">
       <Link href="/dashboard" className="flex items-center gap-3 no-underline" aria-label="Centinela, ir al dashboard">
         <span className="grid size-10 place-items-center rounded-xl bg-acento text-white shadow-lg shadow-black/10"><Icono nombre="escudo" size={24} /></span>
         <span><span className="block font-display text-[21px] font-semibold tracking-[-0.04em]">centinela<span className="text-[#70e2c1]">.</span></span><span className="block text-[10px] font-semibold tracking-[0.16em] text-slate-400 uppercase">Inteligencia de negocio</span></span>
       </Link>
-      <button type="button" aria-expanded={abierta} aria-controls="menu-secciones" aria-label={abierta ? "Cerrar menú" : "Abrir menú"} onClick={() => setAbierta(!abierta)} className="grid size-11 place-items-center rounded-xl hover:bg-white/10 lg:hidden"><Icono nombre={abierta ? "cerrar" : "menu"} /></button>
+      <button ref={menuBoton} type="button" aria-expanded={abierta} aria-controls="menu-secciones" aria-label={abierta ? "Cerrar menú" : "Abrir menú"} onClick={() => setAbierta(!abierta)} className="grid size-11 place-items-center rounded-xl hover:bg-white/10 lg:hidden"><Icono nombre={abierta ? "cerrar" : "menu"} /></button>
     </div>
     <nav id="menu-secciones" aria-label="Secciones principales" className={`${abierta ? "block" : "hidden"} min-h-0 flex-1 overflow-y-auto px-3 pb-5 lg:block`}>
       <p className="px-4 pb-3 text-[10px] font-semibold tracking-[0.15em] text-slate-400 uppercase">Espacio de trabajo</p>

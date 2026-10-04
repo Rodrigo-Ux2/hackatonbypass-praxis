@@ -49,7 +49,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           <header className="flex min-h-[76px] flex-wrap items-center gap-x-6 gap-y-3 border-b border-linea bg-papel px-4 py-3 lg:px-8">
             <TituloSeccion alertas={referencias} />
             <div className="ml-auto flex flex-wrap items-center gap-x-4 gap-y-2">
-              <EventosEnVivo apiUrl={process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000"} iniciales={avisos} disponibles={lista !== null} />
+              <EventosEnVivo iniciales={avisos} disponibles={lista !== null} />
               {simulacion ? (
                 <>
                   <p className="flex min-h-10 items-center gap-2 rounded-doc border border-linea px-3 text-[12px]">

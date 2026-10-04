@@ -115,7 +115,7 @@ button:not(:disabled), summary, select { cursor: pointer; }
 button:disabled { cursor: not-allowed; }
 .barra-lateral { background: #14262c; }
 .barra-lateral :focus-visible { outline-color: #70e2c1; }
-.enlace-seccion { display: flex; align-items: center; gap: 12px; min-height: 46px; padding: 10px 14px; border-radius: 9px; color: #b8c7cc; font-size: 13px; text-decoration: none; transition: color 160ms, background 160ms; }
+.enlace-seccion { display: flex; align-items: center; gap: 12px; min-height: 46px; padding: 10px 14px; border-radius: 9px; color: #b8c7cc; font-size: 14px; text-decoration: none; transition: color 160ms, background 160ms; }
 .enlace-seccion:hover { color: #fff; background: #ffffff09; }
 .enlace-seccion.seleccionada { background: #214038; color: #a1f0d6; font-weight: 600; box-shadow: inset 3px 0 0 #70e2c1; }
 .superficie { border: 1px solid var(--linea); border-radius: 16px; background: var(--papel); box-shadow: 0 2px 3px #13283002; }
@@ -126,9 +126,13 @@ button:disabled { cursor: not-allowed; }
 .color-rosa { color: #ba4960; background: #fff0f2; }
 .color-verde { color: #087f6a; background: #e9f6f1; }
 .color-cian { color: #227d93; background: #eaf7fa; }
-.boton-util { display: inline-flex; min-height: 40px; min-width: 40px; align-items: center; justify-content: center; gap: 8px; border-radius: 10px; color: var(--tinta-2); transition: background 160ms; }
+.boton-util { display: inline-flex; min-height: 44px; min-width: 44px; align-items: center; justify-content: center; gap: 8px; border-radius: 10px; color: var(--tinta-2); transition: background 160ms; }
 .boton-util:hover { background: var(--escritorio); color: var(--tinta); }
 .panel-flotante { width: min(410px, calc(100vw - 32px)); height: min(640px, calc(100dvh - 116px)); border: 1px solid var(--linea); border-radius: 20px; background: var(--papel); box-shadow: 0 24px 80px -16px #14262c45, 0 4px 20px #14262c0c; overflow: hidden; }
 .burbuja { display: inline-flex; height: 54px; min-width: 54px; align-items: center; justify-content: center; gap: 10px; border-radius: 18px; border: 1px solid var(--linea); box-shadow: 0 6px 20px #14262c18; transition: transform 160ms, background 160ms; }
 .burbuja:hover { transform: translateY(-2px); }
+.panel-flotante { transform-origin: bottom right; }
+@media (max-width: 639px) {
+  .panel-flotante { height: min(640px, calc(100dvh - 102px - env(safe-area-inset-bottom))); }
+}
 @media (min-width: 1024px) { #contenido > main { padding-top: 32px; } }
