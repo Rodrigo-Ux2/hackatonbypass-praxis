@@ -2,7 +2,7 @@
 
 from datetime import date, datetime
 from enum import StrEnum
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field, model_validator
 
@@ -144,6 +144,38 @@ class RechazoPrevio(BaseModel):
     decidido_en: datetime
 
 
+MotivoRechazo = Literal['dato_incorrecto', 'accion_desproporcionada', 'ya_gestionado', 'politica_no_aplica',
+                        'prefiere_otra_accion', 'otro']
+
+
+class Precedente(BaseModel):
+    """Decisión de la gerencia en un caso parecido y cómo terminó. Criterio para los agentes, no una regla."""
+    alert_id: str
+    tipo: str
+    entidad: str
+    severidad: str
+    cercania: Literal['mismo_caso', 'misma_entidad', 'mismo_tipo']
+    fecha_corte: date
+    accion_recomendada: str | None = Field(None, description='Lo que recomendó el Estratega')
+    decision: Literal['aprobada', 'editada', 'rechazada']
+    accion_decidida: str | None = None
+    motivo_categoria: MotivoRechazo | None = None
+    motivo: str | None = None
+    cambios: str | None = Field(None, description='Qué cambió la gerencia al editar')
+    resultado: str | None = Field(None, description='Última verificación de resultado, si ya la hubo')
+
+
+class HistorialAccion(BaseModel):
+    """Qué pasó con una acción cuando el Estratega la recomendó en alertas del mismo tipo."""
+    accion_id: str
+    recomendada: int = 0
+    aprobada: int = 0
+    editada: int = 0
+    rechazada: int = 0
+    resuelta: int = Field(0, description='Aprobadas cuya verificación terminó resuelta')
+    sin_resolver: int = 0
+
+
 class EvaluacionBeneficio(BaseModel):
     """Juicio del Analista sobre si una práctica fuera de política trajo beneficio. Es contexto, no dictamen."""
     clasificacion: str = Field(description="solo_mala_practica, beneficio_aparente o no_concluyente")
@@ -184,6 +216,8 @@ class DecisionPackage(BaseModel):
     recomendacion: Recomendacion
     riesgos_y_supuestos: list[str]
     memoria_aplicada: list[RechazoPrevio] = []
+    precedentes: list[Precedente] = Field(default=[], description='Casos parecidos que vieron el Analista y el Estratega')
+    historial_acciones: list[HistorialAccion] = []
     verificacion: Verificacion
     trazas: Trazas | None = Field(default=None, description="Vacío en datos de ejemplo sin modelo")
     creado_en: datetime
@@ -214,6 +248,7 @@ class DecisionHumana(BaseModel):
     accion_id: str | None = None
     parametros: dict[str, Any] | None = None
     motivo: str | None = None
+    motivo_categoria: MotivoRechazo | None = Field(None, description='Clasificación del rechazo; sin ella se registra como otro')
     usuario: str = Field(min_length=1)
     rol: str = Field(min_length=1)
     version_paquete: int | None = Field(default=None, ge=1)

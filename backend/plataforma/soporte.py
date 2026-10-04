@@ -1,15 +1,17 @@
 """Endpoints de soporte; importar la aplicación dentro del handler evita estado duplicado."""
+import logging
 import os
 from fastapi import APIRouter, HTTPException
 from fastapi.sse import EventSourceResponse, ServerSentEvent
 
-from agentes.chat import seleccionar, consultar
+from agentes.asistente import Contexto, responder, responder_basico
 from agentes.modelos import ClaudeAnthropic
 from agentes.errores import FalloAgente
 from contratos.chat import SolicitudChat, ConfiguracionDemo, RespuestaChat
 from contratos.consumo import ConsumoIA
 
 router=APIRouter()
+log=logging.getLogger(__name__)
 
 
 @router.get('/consumo-ia', response_model=ConsumoIA)
@@ -56,26 +58,51 @@ def chat(solicitud:SolicitudChat):
         cid=contexto.entidad.entidad_id if contexto and contexto.entidad.tipo_entidad=='cliente' else None
     if api.fuente is None:
         raise HTTPException(503,('sin_fuente','Configure una fuente para consultar datos'))
+    ctx=Contexto(corte=corte,snapshot=api.fuente,alertas=api.listar_alertas,control=_control,alerta=contexto)
     def eventos():
         yield ServerSentEvent(event='estado',data={'mensaje':'Consultando evidencia de solo lectura'})
         try:
-            modelo=ClaudeAnthropic(registrar_uso=api.almacen.registrar_uso_ia) if os.getenv('ANTHROPIC_API_KEY') else None
-            plan=seleccionar(solicitud.pregunta,cid,modelo)
-            if plan.hasta and plan.hasta>corte:
-                raise ValueError('No se permiten consultas posteriores a la fecha de corte')
-            snapshot=api.fuente(plan.hasta or corte)
-            respuesta=consultar(plan,snapshot)
+            respuesta,motivo=None,'El asistente con IA no está configurado; respondo con la consulta más cercana del catálogo.'
+            if os.getenv('ANTHROPIC_API_KEY'):
+                pasos=responder(solicitud.pregunta,solicitud.historial,ctx,
+                                ClaudeAnthropic(registrar_uso=api.almacen.registrar_uso_ia))
+                try:
+                    while True:
+                        yield ServerSentEvent(event='estado',data={'mensaje':next(pasos)})
+                except StopIteration as fin:
+                    respuesta=fin.value
+                except FalloAgente as fallo:
+                    # Sin modelo (clave, cuota, red) el chat sigue respondiendo con el catálogo local.
+                    log.warning('Asistente no disponible (%s): %s',fallo.codigo,fallo.mensaje)
+                    motivo='El asistente con IA no está disponible en este momento; respondo con la consulta más cercana del catálogo.'
+            if respuesta is None:
+                respuesta=responder_basico(solicitud.pregunta,cid,ctx,motivo)
             with api.almacen.transaccion():
                 if api.almacen.fecha_simulada!=corte:
                     raise ValueError('La fecha de corte cambió; repita la consulta')
                 for q in respuesta.consultas:api.almacen.consultas[q.query_id]=q
                 api.almacen.registrar('chat_consultado',solicitud.alert_id,
-                    {'consulta':plan.model_dump(mode='json'),'query_ids':[q.query_id for q in respuesta.consultas],
-                     'modo':'modelo_selector' if modelo else 'catalogo_local'})
+                    {'query_ids':[q.query_id for q in respuesta.consultas],'politicas':[p.id for p in respuesta.politicas],
+                     'herramientas':respuesta.herramientas,'modo':respuesta.modo,'categoria':respuesta.categoria})
             yield ServerSentEvent(event='respuesta',data=respuesta.model_dump(mode='json'))
         except (ValueError,FalloAgente) as exc:
             yield ServerSentEvent(event='error',data={'mensaje':str(exc)})
         except Exception:
+            log.exception('Chat no disponible')
             yield ServerSentEvent(event='error',data={'mensaje':'No se pudo consultar la fuente. Revise su disponibilidad.'})
         yield ServerSentEvent(event='fin',data={})
     return eventos()
+
+
+def _control(area):
+    """Mismo control que su pantalla; un error de disponibilidad vuelve al asistente como dato, no como fallo."""
+    import psycopg
+    from plataforma import app as api
+    funcion={'cartera':api.control_cartera,'margen':api.control_margen,'descuentos':api.control_descuentos,
+             'quiebre':api.riesgo_abastecimiento}[area]
+    try:
+        return funcion().model_dump(mode='json')
+    except HTTPException as exc:
+        raise ValueError(exc.detail[1] if isinstance(exc.detail,tuple) else str(exc.detail)) from exc
+    except psycopg.Error as exc:
+        raise ValueError('No se pudo consultar la base de datos para este control') from exc

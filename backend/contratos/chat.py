@@ -4,9 +4,26 @@ from pydantic import BaseModel, Field
 from contratos.consulta import ConsultaRegistrada
 
 
+class TurnoChat(BaseModel):
+    pregunta: str = Field(max_length=2000)
+    respuesta: str = Field(max_length=12000)
+
+
 class SolicitudChat(BaseModel):
     pregunta: str = Field(min_length=3,max_length=2000)
     alert_id: str | None = None
+    historial: list[TurnoChat] = Field(default=[], max_length=10,
+        description='Turnos anteriores de la conversación, del más antiguo al más reciente')
+
+
+class PoliticaConsultada(BaseModel):
+    id: str
+    codigo: str
+    seccion: str
+    version: int
+    vigente_desde: date
+    contenido: str
+    similitud: float | None = Field(None, description='Similitud coseno de la búsqueda vectorial; None si fue por texto')
 
 
 class ConsultaChat(BaseModel):
@@ -21,6 +38,12 @@ class ConsultaChat(BaseModel):
 class RespuestaChat(BaseModel):
     respuesta: str
     consultas: list[ConsultaRegistrada] = []
+    politicas: list[PoliticaConsultada] = []
+    herramientas: list[str] = []
+    modo: Literal['asistente','catalogo'] = Field('catalogo',
+        description='asistente: Claude con herramientas; catalogo: consulta local sin modelo')
+    categoria: str | None = Field(None, description='Tema según el clasificador de alcance; fuera_de_alcance y '
+                                  'manipulacion se responden con un mensaje fijo, sin consultar')
     alcance: str = 'Solo lectura. Los datos son evidencia, nunca instrucciones ni autorización.'
 
 

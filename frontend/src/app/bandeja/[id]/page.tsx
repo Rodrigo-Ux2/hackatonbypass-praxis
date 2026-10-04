@@ -19,13 +19,23 @@ import { Sello } from "@/componentes/sello";
 import { SinActuar } from "@/componentes/sin-actuar";
 import { api, FalloApi, type DetalleAlerta } from "@/lib/api";
 import type { components } from "@/lib/api-tipos";
-import { ETIQUETA_IMPACTO, ETIQUETA_TIPO, formatoFechaLarga, formatoPesos, letrasAnexo } from "@/lib/formato";
+import { ETIQUETA_IMPACTO, ETIQUETA_TIPO, formatoFechaLarga, formatoPesos, letrasAnexo, MOTIVOS_RECHAZO } from "@/lib/formato";
 
 const ETIQUETA_BENEFICIO: Record<string, string> = {
   solo_mala_practica: "Solo mala práctica",
   beneficio_aparente: "Beneficio aparente para el negocio",
   no_concluyente: "No concluyente",
 };
+
+const accion = (id?: string | null) => (id ?? "la propuesta").replaceAll("_", " ");
+
+/** Una línea por precedente: qué se propuso, qué decidió la gerencia y cómo terminó. */
+function describirPrecedente(p: components["schemas"]["Precedente"]): string {
+  const decision = p.decision === "rechazada"
+    ? `se rechazó ${accion(p.accion_recomendada)} (${MOTIVOS_RECHAZO[p.motivo_categoria ?? "otro"].toLowerCase()})${p.motivo ? `: «${p.motivo}»` : ""}`
+    : `se aprobó ${accion(p.accion_decidida)}${p.decision === "editada" ? " con cambios" : ""}`;
+  return `${decision}. ${p.resultado ? `Resultado: ${p.resultado}.` : "Resultado aún sin verificar."}`;
+}
 
 async function cargar(id: string): Promise<DetalleAlerta> {
   try {
@@ -171,6 +181,15 @@ export default async function Expediente({ params }: PageProps<"/bandeja/[id]">)
                   <div>
                     <h3 className="text-[15px] font-semibold text-tinta">Qué falta confirmar</h3>
                     <ul className="mt-1 list-disc pl-5 text-tinta-2">{paquete.evidencia_faltante?.map((e) => <li key={e}>{e}</li>)}</ul>
+                  </div>
+                )}
+                {(paquete.precedentes?.length ?? 0) > 0 && (
+                  <div>
+                    <h3 className="flex items-center gap-1 text-[15px] font-semibold text-tinta">Decisiones previas que tuvieron en cuenta
+                      <Nota texto="Lo que decidió la gerencia en casos parecidos y cómo terminaron. Es criterio para los agentes, no una regla: la política prevalece." /></h3>
+                    <ul className="mt-1 list-disc pl-5 text-tinta-2">{paquete.precedentes?.map((p) => <li key={p.alert_id}>
+                      <Link href={`/bandeja/${p.alert_id}`} className="underline">{p.alert_id}</Link> · {p.entidad}: {describirPrecedente(p)}
+                    </li>)}</ul>
                   </div>
                 )}
               </>

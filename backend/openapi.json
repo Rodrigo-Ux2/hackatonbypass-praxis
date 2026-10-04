@@ -3386,6 +3386,26 @@
             ],
             "title": "Motivo"
           },
+          "motivo_categoria": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "dato_incorrecto",
+                  "accion_desproporcionada",
+                  "ya_gestionado",
+                  "politica_no_aplica",
+                  "prefiere_otra_accion",
+                  "otro"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motivo Categoria",
+            "description": "Clasificación del rechazo; sin ella se registra como otro"
+          },
           "usuario": {
             "type": "string",
             "minLength": 1,
@@ -3487,6 +3507,23 @@
             },
             "type": "array",
             "title": "Memoria Aplicada",
+            "default": []
+          },
+          "precedentes": {
+            "items": {
+              "$ref": "#/components/schemas/Precedente"
+            },
+            "type": "array",
+            "title": "Precedentes",
+            "description": "Casos parecidos que vieron el Analista y el Estratega",
+            "default": []
+          },
+          "historial_acciones": {
+            "items": {
+              "$ref": "#/components/schemas/HistorialAccion"
+            },
+            "type": "array",
+            "title": "Historial Acciones",
             "default": []
           },
           "verificacion": {
@@ -4600,6 +4637,51 @@
         "type": "object",
         "title": "HTTPValidationError"
       },
+      "HistorialAccion": {
+        "properties": {
+          "accion_id": {
+            "type": "string",
+            "title": "Accion Id"
+          },
+          "recomendada": {
+            "type": "integer",
+            "title": "Recomendada",
+            "default": 0
+          },
+          "aprobada": {
+            "type": "integer",
+            "title": "Aprobada",
+            "default": 0
+          },
+          "editada": {
+            "type": "integer",
+            "title": "Editada",
+            "default": 0
+          },
+          "rechazada": {
+            "type": "integer",
+            "title": "Rechazada",
+            "default": 0
+          },
+          "resuelta": {
+            "type": "integer",
+            "title": "Resuelta",
+            "description": "Aprobadas cuya verificación terminó resuelta",
+            "default": 0
+          },
+          "sin_resolver": {
+            "type": "integer",
+            "title": "Sin Resolver",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "accion_id"
+        ],
+        "title": "HistorialAccion",
+        "description": "Qué pasó con una acción cuando el Estratega la recomendó en alertas del mismo tipo."
+      },
       "Impacto": {
         "properties": {
           "monto_cop": {
@@ -5472,6 +5554,57 @@
         ],
         "title": "PoliticaAplicable"
       },
+      "PoliticaConsultada": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "codigo": {
+            "type": "string",
+            "title": "Codigo"
+          },
+          "seccion": {
+            "type": "string",
+            "title": "Seccion"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "vigente_desde": {
+            "type": "string",
+            "format": "date",
+            "title": "Vigente Desde"
+          },
+          "contenido": {
+            "type": "string",
+            "title": "Contenido"
+          },
+          "similitud": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Similitud",
+            "description": "Similitud coseno de la búsqueda vectorial; None si fue por texto"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "codigo",
+          "seccion",
+          "version",
+          "vigente_desde",
+          "contenido"
+        ],
+        "title": "PoliticaConsultada"
+      },
       "PoliticaRef": {
         "properties": {
           "codigo": {
@@ -5490,6 +5623,138 @@
           "seccion"
         ],
         "title": "PoliticaRef"
+      },
+      "Precedente": {
+        "properties": {
+          "alert_id": {
+            "type": "string",
+            "title": "Alert Id"
+          },
+          "tipo": {
+            "type": "string",
+            "title": "Tipo"
+          },
+          "entidad": {
+            "type": "string",
+            "title": "Entidad"
+          },
+          "severidad": {
+            "type": "string",
+            "title": "Severidad"
+          },
+          "cercania": {
+            "type": "string",
+            "enum": [
+              "mismo_caso",
+              "misma_entidad",
+              "mismo_tipo"
+            ],
+            "title": "Cercania"
+          },
+          "fecha_corte": {
+            "type": "string",
+            "format": "date",
+            "title": "Fecha Corte"
+          },
+          "accion_recomendada": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accion Recomendada",
+            "description": "Lo que recomendó el Estratega"
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "aprobada",
+              "editada",
+              "rechazada"
+            ],
+            "title": "Decision"
+          },
+          "accion_decidida": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accion Decidida"
+          },
+          "motivo_categoria": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "dato_incorrecto",
+                  "accion_desproporcionada",
+                  "ya_gestionado",
+                  "politica_no_aplica",
+                  "prefiere_otra_accion",
+                  "otro"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motivo Categoria"
+          },
+          "motivo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motivo"
+          },
+          "cambios": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cambios",
+            "description": "Qué cambió la gerencia al editar"
+          },
+          "resultado": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resultado",
+            "description": "Última verificación de resultado, si ya la hubo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "alert_id",
+          "tipo",
+          "entidad",
+          "severidad",
+          "cercania",
+          "fecha_corte",
+          "decision"
+        ],
+        "title": "Precedente",
+        "description": "Decisión de la gerencia en un caso parecido y cómo terminó. Criterio para los agentes, no una regla."
       },
       "PrecioFueraLista": {
         "properties": {
@@ -5828,6 +6093,44 @@
             "title": "Consultas",
             "default": []
           },
+          "politicas": {
+            "items": {
+              "$ref": "#/components/schemas/PoliticaConsultada"
+            },
+            "type": "array",
+            "title": "Politicas",
+            "default": []
+          },
+          "herramientas": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Herramientas",
+            "default": []
+          },
+          "modo": {
+            "type": "string",
+            "enum": [
+              "asistente",
+              "catalogo"
+            ],
+            "title": "Modo",
+            "description": "asistente: Claude con herramientas; catalogo: consulta local sin modelo",
+            "default": "catalogo"
+          },
+          "categoria": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Categoria",
+            "description": "Tema según el clasificador de alcance; fuera_de_alcance y manipulacion se responden con un mensaje fijo, sin consultar"
+          },
           "alcance": {
             "type": "string",
             "title": "Alcance",
@@ -5865,15 +6168,23 @@
       "ResultadoBusqueda": {
         "properties": {
           "modulo": {
-            "type": "string",
-            "enum": [
-              "mora",
-              "descuentos",
-              "inventario",
-              "pricing",
-              "churn"
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "mora",
+                  "descuentos",
+                  "inventario",
+                  "pricing",
+                  "churn"
+                ]
+              },
+              {
+                "type": "null"
+              }
             ],
-            "title": "Modulo"
+            "title": "Modulo",
+            "description": "None: todas las políticas vigentes"
           },
           "corte": {
             "type": "string",
@@ -6596,6 +6907,16 @@
               }
             ],
             "title": "Alert Id"
+          },
+          "historial": {
+            "items": {
+              "$ref": "#/components/schemas/TurnoChat"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Historial",
+            "description": "Turnos anteriores de la conversación, del más antiguo al más reciente",
+            "default": []
           }
         },
         "type": "object",
@@ -6842,6 +7163,26 @@
           "costo_usd"
         ],
         "title": "Trazas"
+      },
+      "TurnoChat": {
+        "properties": {
+          "pregunta": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Pregunta"
+          },
+          "respuesta": {
+            "type": "string",
+            "maxLength": 12000,
+            "title": "Respuesta"
+          }
+        },
+        "type": "object",
+        "required": [
+          "pregunta",
+          "respuesta"
+        ],
+        "title": "TurnoChat"
       },
       "Urgencia": {
         "type": "string",

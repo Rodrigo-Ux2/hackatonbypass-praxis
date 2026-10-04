@@ -41,8 +41,9 @@ class ClienteJev:
                         and all(type(uso.get(k)) is int and uso[k] >= 0 for k in ('input_tokens', 'output_tokens'))):
                     self._registrar_uso({'proveedor': 'jev', 'modelo': respuesta['model'],
                         'tokens_entrada': uso['input_tokens'], 'tokens_salida': uso['output_tokens'],
+                        # TypeSafe cobra $0,042 por millón de tokens de entrada y no cobra la salida.
                         'costo_usd': uso['input_tokens'] * .042 / 1_000_000
-                            if respuesta['model'] == 'jev-1.13.0' else None})
+                            if respuesta['model'].startswith('jev-') else None})
                 self._validar(respuesta,preguntas)
                 return {**respuesta,'duracion_ms':round((time.perf_counter()-inicio)*1000)}
             except HTTPError as error:

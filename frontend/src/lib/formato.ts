@@ -68,3 +68,13 @@ export function letrasAnexo(queryIds: string[]): Map<string, string> {
 
 /** "1 cliente", "3 clientes": número con la palabra en singular o plural. */
 export const contar = (n: number, singular: string, plural = `${singular}s`) => `${formatoNumero(n)} ${n === 1 ? singular : plural}`;
+
+/** Clasificar el rechazo permite a los agentes aprender el criterio de la gerencia en casos parecidos. */
+export const MOTIVOS_RECHAZO = {
+  dato_incorrecto: "Los datos o el análisis son incorrectos",
+  accion_desproporcionada: "La acción es desproporcionada",
+  ya_gestionado: "El caso ya está gestionado",
+  politica_no_aplica: "La política no aplica a este caso",
+  prefiere_otra_accion: "Prefiero otra acción",
+  otro: "Otro motivo",
+} as const;

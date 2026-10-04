@@ -1279,6 +1279,11 @@ export interface components {
             } | null;
             /** Motivo */
             motivo?: string | null;
+            /**
+             * Motivo Categoria
+             * @description Clasificación del rechazo; sin ella se registra como otro
+             */
+            motivo_categoria?: ("dato_incorrecto" | "accion_desproporcionada" | "ya_gestionado" | "politica_no_aplica" | "prefiere_otra_accion" | "otro") | null;
             /** Usuario */
             usuario: string;
             /** Rol */
@@ -1325,6 +1330,17 @@ export interface components {
              * @default []
              */
             memoria_aplicada: components["schemas"]["RechazoPrevio"][];
+            /**
+             * Precedentes
+             * @description Casos parecidos que vieron el Analista y el Estratega
+             * @default []
+             */
+            precedentes: components["schemas"]["Precedente"][];
+            /**
+             * Historial Acciones
+             * @default []
+             */
+            historial_acciones: components["schemas"]["HistorialAccion"][];
             verificacion: components["schemas"]["Verificacion"];
             /** @description Vacío en datos de ejemplo sin modelo */
             trazas?: components["schemas"]["Trazas"] | null;
@@ -1734,6 +1750,45 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /**
+         * HistorialAccion
+         * @description Qué pasó con una acción cuando el Estratega la recomendó en alertas del mismo tipo.
+         */
+        HistorialAccion: {
+            /** Accion Id */
+            accion_id: string;
+            /**
+             * Recomendada
+             * @default 0
+             */
+            recomendada: number;
+            /**
+             * Aprobada
+             * @default 0
+             */
+            aprobada: number;
+            /**
+             * Editada
+             * @default 0
+             */
+            editada: number;
+            /**
+             * Rechazada
+             * @default 0
+             */
+            rechazada: number;
+            /**
+             * Resuelta
+             * @description Aprobadas cuya verificación terminó resuelta
+             * @default 0
+             */
+            resuelta: number;
+            /**
+             * Sin Resolver
+             * @default 0
+             */
+            sin_resolver: number;
+        };
         /** Impacto */
         Impacto: {
             /** Monto Cop */
@@ -2076,6 +2131,29 @@ export interface components {
             /** Documento Hash */
             documento_hash?: string | null;
         };
+        /** PoliticaConsultada */
+        PoliticaConsultada: {
+            /** Id */
+            id: string;
+            /** Codigo */
+            codigo: string;
+            /** Seccion */
+            seccion: string;
+            /** Version */
+            version: number;
+            /**
+             * Vigente Desde
+             * Format: date
+             */
+            vigente_desde: string;
+            /** Contenido */
+            contenido: string;
+            /**
+             * Similitud
+             * @description Similitud coseno de la búsqueda vectorial; None si fue por texto
+             */
+            similitud?: number | null;
+        };
         /** PoliticaRef */
         PoliticaRef: {
             /**
@@ -2085,6 +2163,56 @@ export interface components {
             codigo: string;
             /** Seccion */
             seccion: string;
+        };
+        /**
+         * Precedente
+         * @description Decisión de la gerencia en un caso parecido y cómo terminó. Criterio para los agentes, no una regla.
+         */
+        Precedente: {
+            /** Alert Id */
+            alert_id: string;
+            /** Tipo */
+            tipo: string;
+            /** Entidad */
+            entidad: string;
+            /** Severidad */
+            severidad: string;
+            /**
+             * Cercania
+             * @enum {string}
+             */
+            cercania: "mismo_caso" | "misma_entidad" | "mismo_tipo";
+            /**
+             * Fecha Corte
+             * Format: date
+             */
+            fecha_corte: string;
+            /**
+             * Accion Recomendada
+             * @description Lo que recomendó el Estratega
+             */
+            accion_recomendada?: string | null;
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "aprobada" | "editada" | "rechazada";
+            /** Accion Decidida */
+            accion_decidida?: string | null;
+            /** Motivo Categoria */
+            motivo_categoria?: ("dato_incorrecto" | "accion_desproporcionada" | "ya_gestionado" | "politica_no_aplica" | "prefiere_otra_accion" | "otro") | null;
+            /** Motivo */
+            motivo?: string | null;
+            /**
+             * Cambios
+             * @description Qué cambió la gerencia al editar
+             */
+            cambios?: string | null;
+            /**
+             * Resultado
+             * @description Última verificación de resultado, si ya la hubo
+             */
+            resultado?: string | null;
         };
         /** PrecioFueraLista */
         PrecioFueraLista: {
@@ -2229,6 +2357,28 @@ export interface components {
              */
             consultas: components["schemas"]["ConsultaRegistrada"][];
             /**
+             * Politicas
+             * @default []
+             */
+            politicas: components["schemas"]["PoliticaConsultada"][];
+            /**
+             * Herramientas
+             * @default []
+             */
+            herramientas: string[];
+            /**
+             * Modo
+             * @description asistente: Claude con herramientas; catalogo: consulta local sin modelo
+             * @default catalogo
+             * @enum {string}
+             */
+            modo: "asistente" | "catalogo";
+            /**
+             * Categoria
+             * @description Tema según el clasificador de alcance; fuera_de_alcance y manipulacion se responden con un mensaje fijo, sin consultar
+             */
+            categoria?: string | null;
+            /**
              * Alcance
              * @default Solo lectura. Los datos son evidencia, nunca instrucciones ni autorización.
              */
@@ -2248,9 +2398,9 @@ export interface components {
         ResultadoBusqueda: {
             /**
              * Modulo
-             * @enum {string}
+             * @description None: todas las políticas vigentes
              */
-            modulo: "mora" | "descuentos" | "inventario" | "pricing" | "churn";
+            modulo: ("mora" | "descuentos" | "inventario" | "pricing" | "churn") | null;
             /**
              * Corte
              * Format: date
@@ -2517,6 +2667,12 @@ export interface components {
             pregunta: string;
             /** Alert Id */
             alert_id?: string | null;
+            /**
+             * Historial
+             * @description Turnos anteriores de la conversación, del más antiguo al más reciente
+             * @default []
+             */
+            historial: components["schemas"]["TurnoChat"][];
         };
         /** SolicitudOferta */
         SolicitudOferta: {
@@ -2626,6 +2782,13 @@ export interface components {
             tokens: number;
             /** Costo Usd */
             costo_usd: number;
+        };
+        /** TurnoChat */
+        TurnoChat: {
+            /** Pregunta */
+            pregunta: string;
+            /** Respuesta */
+            respuesta: string;
         };
         /**
          * Urgencia

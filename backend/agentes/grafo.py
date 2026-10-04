@@ -19,6 +19,7 @@ from agentes.modelos import MODELO_RAPIDO, MODELO_RAZONAR, ClienteClaude, Respue
 from agentes.politicas import Extracto, tiene_instrucciones, vigentes
 from agentes.recuperacion_politicas import recuperar
 from agentes.jev import ClienteJev, Evaluador, evaluar_propuesta
+from agentes.memoria import memoria, texto as texto_memoria
 from agentes.verificador import permitidos_globales, verificar_analisis, verificar_textos
 from agentes.planes import componer
 from contratos.alerta import Alerta, Confianza, EstadoAlerta
@@ -148,7 +149,8 @@ def crear_grafo(dep: Dependencias):
     def analista(estado: EstadoGrafo) -> dict[str, Any]:
         alerta = alerta_de(estado)
         mensajes = estado.get("mensajes_analista") or [{"role": "user", "content": roles.prompt_analista(
-            alerta, escenario_de(estado), list(consultas_de(estado).values()), dep.almacen.rechazos(alerta))}]
+            alerta, escenario_de(estado), list(consultas_de(estado).values()), dep.almacen.rechazos(alerta),
+            texto_memoria(memoria(dep.almacen, alerta)[0]))}]
         if estado.get("fallas_analisis"):
             mensajes = roles.con_reintento(mensajes, estado.get("analisis"), estado["fallas_analisis"])
         base = {"mensajes_analista": mensajes, "intentos_analista": estado.get("intentos_analista", 0) + 1}
@@ -180,7 +182,8 @@ def crear_grafo(dep: Dependencias):
             return {"alternativas": [], "redaccion": None, "intentos_estratega": MAX_INTENTOS,
                     "fallas_estrategia": ["La política no permite acciones para este caso con la evidencia actual"]}
         mensajes = estado.get("mensajes_estratega") or [{"role": "user", "content": roles.prompt_estratega(
-            alerta, escenario, estado["analisis"], alternativas, dep.almacen.rechazos(alerta))}]
+            alerta, escenario, estado["analisis"], alternativas, dep.almacen.rechazos(alerta),
+            texto_memoria(*memoria(dep.almacen, alerta)))}]
         if estado.get("fallas_estrategia"):
             mensajes = roles.con_reintento(mensajes, estado.get("redaccion"), estado["fallas_estrategia"])
         base = {"alternativas": [a.model_dump(mode="json") for a in alternativas], "mensajes_estratega": mensajes,
@@ -188,7 +191,8 @@ def crear_grafo(dep: Dependencias):
         try:
             respuesta = dep.claude.estructurado(
                 modelo=MODELO_RAZONAR, sistema=roles.SISTEMA_ESTRATEGA, mensajes=mensajes,
-                esquema=roles.esquema_redaccion([a.accion_id for a in alternativas]))
+                esquema=roles.esquema_redaccion([a.accion_id for a in alternativas],
+                                               [a.accion_id for a in alternativas if a.pasos]))
         except FalloAgente as fallo:
             if fallo.codigo != "respuesta_invalida":
                 raise
@@ -211,8 +215,11 @@ def crear_grafo(dep: Dependencias):
             return {}
         permitidos = permitidos_globales(
             consultas_de(estado), [e.texto for e in escenario_de(estado).politicas],
-            extra=[a["impacto_esperado"]["monto_cop"] for a in estado["alternativas"]
-                   if a["impacto_esperado"]["monto_cop"] is not None])
+            extra=[*(a["impacto_esperado"]["monto_cop"] for a in estado["alternativas"]
+                     if a["impacto_esperado"]["monto_cop"] is not None),
+                   # Los conteos del historial de decisiones también los vio el Estratega.
+                   *(n for h in memoria(dep.almacen, alerta_de(estado))[1]
+                     for n in (h.recomendada, h.aprobada, h.editada, h.rechazada, h.resuelta, h.sin_resolver))])
         total, fallas = verificar_textos([redaccion["resumen"], *redaccion["riesgos"]], permitidos)
         return {"fallas_estrategia": [f"«{x}» no aparece en ninguna consulta, política ni impacto" for x in fallas],
                 "cifras_estrategia": total}
@@ -272,6 +279,7 @@ def crear_grafo(dep: Dependencias):
         if alerta.data_version and fuente and fuente(alerta.fecha_simulada).version != alerta.data_version:
             raise FalloAgente('contexto_obsoleto', 'Los datos cambiaron durante la investigación; vuelva a analizar')
         analisis, redaccion, crudo = estado["analisis"], estado["redaccion"], estado.get("decisor")
+        precedentes, historial = memoria(dep.almacen, alerta)
         sospechosos = set(crudo["extractos_con_instrucciones"]) if crudo else set()
         respuesta_decisor = None
         if crudo:
@@ -319,6 +327,7 @@ def crear_grafo(dep: Dependencias):
                                         confianza_global=ConfianzaGlobal(valor=None if alerta.tipo=='cliente_en_fuga' else VALOR_NIVEL[nivel_global], nivel=nivel_global)),
             riesgos_y_supuestos=[*analisis["riesgos_y_supuestos"], *redaccion["riesgos"]],
             memoria_aplicada=dep.almacen.rechazos(alerta),
+            precedentes=precedentes, historial_acciones=historial,
             evaluacion_opciones=evaluacion,
             evaluacion_beneficio=EvaluacionBeneficio(**analisis["evaluacion_beneficio"])
                 if analisis.get("evaluacion_beneficio") else None,

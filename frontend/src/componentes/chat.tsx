@@ -9,6 +9,9 @@ import type { components } from "@/lib/api-tipos";
 type Respuesta = components["schemas"]["RespuestaChat"];
 type Turno = { pregunta: string; respuesta: Respuesta; alertId?: string };
 
+/** Turnos previos que se envían para que el asistente recuerde la conversación. */
+const MEMORIA = 6;
+
 export function Chat({ alertId, compacto = false, visible = true }: { alertId?: string; compacto?: boolean; visible?: boolean }) {
   const inputId = useId();
   const fin = useRef<HTMLDivElement>(null);
@@ -33,7 +36,8 @@ export function Chat({ alertId, compacto = false, visible = true }: { alertId?: 
     setPendiente(true); setError(""); setEstado("Consultando…");
     try {
       const r = await fetch("/api/chat", { method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ pregunta: enviada, alert_id: contextoEnviado }) });
+        body: JSON.stringify({ pregunta: enviada, alert_id: contextoEnviado,
+          historial: turnos.slice(-MEMORIA).map((t) => ({ pregunta: t.pregunta, respuesta: t.respuesta.respuesta })) }) });
       if (!r.ok) throw new Error((await r.json()).mensaje ?? "No se pudo consultar.");
       if (!r.body) throw new Error("La respuesta no contiene datos.");
       const lector = r.body.pipeThrough(new TextDecoderStream()).getReader();
@@ -70,8 +74,8 @@ export function Chat({ alertId, compacto = false, visible = true }: { alertId?: 
   }
 
   const sugerencias = alertId
-    ? ["¿Cómo está la cartera del cliente?", "¿Qué compró en los últimos 90 días?", "¿Qué dice la política aplicable?"]
-    : ["Ventas entre 2026-08-01 y 2026-08-31", "Cartera del cliente C0061", "Margen por línea en septiembre", "Descuentos fuera de política esta semana"];
+    ? ["¿Cómo está la cartera del cliente?", "¿Qué compró en los últimos 90 días?", "¿Qué dice la política aplicable a este caso?"]
+    : ["¿Cuál es el tope de descuento para mayoristas?", "¿Cuánta cartera vencida hay y en qué tramos?", "¿Qué alertas críticas hay hoy?", "¿Cómo está el margen por línea?"];
 
   return <div className={compacto ? "flex min-h-0 flex-1 flex-col" : "mt-6 flex flex-col gap-6"}>
     <div className={compacto ? "min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain bg-escritorio/50 p-4" : "space-y-6"} role="log" aria-label="Conversación con Centinela" aria-live="polite">
@@ -95,6 +99,19 @@ export function Chat({ alertId, compacto = false, visible = true }: { alertId?: 
         <div className="max-w-[92%] rounded-doc border border-linea bg-papel px-4 py-3">
           <p className="whitespace-pre-wrap text-[15px] wrap-anywhere text-tinta">{t.respuesta.respuesta}</p>
           <p className="mt-2 text-[13px] text-tinta-3">{t.respuesta.alcance}</p>
+          {(t.respuesta.politicas?.length ?? 0) > 0 && (
+            <details className="group mt-3 border-t border-linea-suave pt-3">
+              <summary className="cursor-pointer text-[14px] font-semibold text-marino">
+                Ver {t.respuesta.politicas!.length === 1 ? "el fragmento de política consultado" : `los ${t.respuesta.politicas!.length} fragmentos de política consultados`}
+              </summary>
+              <ul className="mt-3 space-y-3">
+                {t.respuesta.politicas?.map((p) => <li key={p.id} className="rounded-doc bg-escritorio p-3">
+                  <p className="text-[12px] font-semibold text-tinta-2">{p.codigo} · {p.seccion} · versión {p.version}</p>
+                  <p className="mt-1 text-[14px] text-tinta">{p.contenido}</p>
+                </li>)}
+              </ul>
+            </details>
+          )}
           {(t.respuesta.consultas?.length ?? 0) > 0 && (
             <details className="group mt-3 border-t border-linea-suave pt-3">
               <summary className="cursor-pointer text-[14px] font-semibold text-marino">
@@ -124,7 +141,7 @@ export function Chat({ alertId, compacto = false, visible = true }: { alertId?: 
         placeholder={alertId ? "Pregunta sobre este expediente…" : "Escribe tu pregunta…"} />
       <div className="mt-2 flex flex-wrap items-center gap-3">
         <p className="flex flex-1 items-center gap-1 text-[13px] text-tinta-3">Enter para enviar
-          <Nota alinear="izquierda" texto="Sin modelo configurado, use fechas YYYY-MM-DD e identificadores como C0061. Cada pregunta es independiente." /></p>
+          <Nota alinear="izquierda" texto="Pregunte por políticas, clientes, ventas, margen, cartera, inventario o alertas. El asistente recuerda los últimos turnos de esta conversación y solo lee datos: no aprueba ni ejecuta acciones." /></p>
         <button disabled={pendiente || pregunta.trim().length < 3}
           className="flex min-h-10 items-center gap-2 rounded-doc bg-acento px-4 text-[13px] font-semibold text-papel transition-colors duration-150 hover:bg-acento/90 disabled:opacity-50">
           {pendiente ? "Consultando…" : "Enviar"}<Icono nombre="enviar" size={15} />

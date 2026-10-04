@@ -23,7 +23,7 @@ class CoincidenciaPolitica(BaseModel):
 
 
 class ResultadoBusqueda(BaseModel):
-    modulo: Modulo
+    modulo: Modulo | None = Field(description='None: todas las políticas vigentes')
     corte: date
     perfil: str
     catalogo_sha256: str
@@ -75,15 +75,15 @@ SQL_BUSQUEDA = '''
     SELECT f.fragmento, 1 - (f.embedding OPERATOR(public.<=>) %(vector)s::public.vector) AS similitud
     FROM centinela_conocimiento.fragmentos f
     JOIN versiones v ON v.codigo=f.codigo AND v.version=f.version
-    WHERE %(modulo)s = ANY(f.modulos) AND f.vigente_desde <= %(corte)s
+    WHERE (%(modulo)s::text IS NULL OR %(modulo)s::text = ANY(f.modulos)) AND f.vigente_desde <= %(corte)s
     ORDER BY f.embedding OPERATOR(public.<=>) %(vector)s::public.vector
     LIMIT %(limite)s
 '''
 
 
-def buscar(conexion, *, modulo: Modulo, corte: date, consulta: str, generador, catalogo_sha256: str,
+def buscar(conexion, *, modulo: Modulo | None, corte: date, consulta: str, generador, catalogo_sha256: str,
            limite=8, similitud_minima=0.0) -> ResultadoBusqueda:
-    if modulo not in MODULOS or not 1 <= limite <= 20 or not 0 <= similitud_minima <= 1:
+    if (modulo is not None and modulo not in MODULOS) or not 1 <= limite <= 20 or not 0 <= similitud_minima <= 1:
         raise ValueError('Módulo, límite o similitud mínima inválidos')
     if not consulta.strip() or len(consulta) > 2000:
         raise ValueError('La consulta debe tener entre 1 y 2000 caracteres')

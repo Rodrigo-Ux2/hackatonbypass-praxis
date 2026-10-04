@@ -351,8 +351,8 @@ def llamar(system: str, datos: dict, herramienta: dict, uso: Uso, error_previo: 
     if error_previo:
         contenido += f"\n\nTu respuesta anterior no pasó el verificador de cifras: {error_previo}. Corrígela."
     try:
-        import anthropic
-        r = anthropic.Anthropic().messages.create(
+        from agentes.modelos import cliente_anthropic
+        r = cliente_anthropic().messages.create(
             model=config.MODELO_RAZONAMIENTO, max_tokens=2000, temperature=0, system=system, tools=[herramienta],
             tool_choice={"type": "tool", "name": herramienta["name"]},
             messages=[{"role": "user", "content": contenido}])

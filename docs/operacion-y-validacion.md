@@ -17,7 +17,8 @@ El ejemplo común de estas guías sitúa el kit en `data/Kit_Equipos`. El kit no
 | `MIGRATION_DATABASE_URL` | DDL del esquema de aplicación, vistas recientes y checkpoints |
 | `POSTGRES_PASSWORD`, `CENTINELA_RO_PASSWORD`, `CENTINELA_APP_PASSWORD` | Credenciales distintas para administración, lectura y aplicación |
 | `DB_PORT` | Puerto del host; ajusta también las tres URL locales si lo cambias |
-| `ANTHROPIC_API_KEY` | Habilita agentes si hay una fuente; no hace falta para reglas, pricing o inventario |
+| `ANTHROPIC_API_KEY` | Habilita agentes y el asistente del chat si hay una fuente; no hace falta para reglas, pricing o inventario |
+| `ANTHROPIC_WORKSPACE_ID` | Obligatoria con claves de organización (`sk-ant-usr-…`), que exigen elegir workspace en cada solicitud; se envía como encabezado `anthropic-workspace-id` |
 | `TYPESAFE_API_KEY`, `JEV_MODEL` | Decisor JEV opcional; en quiebre de stock también valida el peligro y evalúa éxito/riesgo de cada opción. Sin clave responde el respaldo Claude y el expediente lo indica |
 | `PRICING_MODEL_DIR` | Raíz de artefactos por corte o un artefacto concreto; por defecto `backend/artifacts/pricing` |
 | `INVENTARIO_KIT_DIR` | Fuente CSV de inventario; prevalece sobre `KIT_DIR` |

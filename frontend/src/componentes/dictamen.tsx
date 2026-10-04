@@ -5,12 +5,14 @@ import { useState, useTransition, type ReactNode } from "react";
 import { decidir } from "@/app/acciones";
 import { MarcaAnexo, Nota } from "@/componentes/etiquetas";
 import type { components } from "@/lib/api-tipos";
-import { formatoPesos } from "@/lib/formato";
+import { formatoPesos, MOTIVOS_RECHAZO } from "@/lib/formato";
 
 type Alternativa = components["schemas"]["Alternativa"];
 type EvaluacionOpciones = components["schemas"]["EvaluacionOpciones"];
 
 const MOTIVO_MINIMO = 10;
+
+type CategoriaRechazo = keyof typeof MOTIVOS_RECHAZO;
 
 function Medidor({ nombre, valor, tono }: { nombre: string; valor: number; tono: "exito" | "rechazo" }) {
   const porcentaje = Math.round(valor * 100);
@@ -165,6 +167,7 @@ export function Dictamen({
   const [accion, setAccion] = useState(recomendada);
   const [rechazando, setRechazando] = useState(false);
   const [motivo, setMotivo] = useState("");
+  const [categoria, setCategoria] = useState<CategoriaRechazo | "">("");
   const [error, setError] = useState<string | null>(null);
   const [editando, setEditando] = useState(false);
   const [nota, setNota] = useState("");
@@ -179,7 +182,7 @@ export function Dictamen({
       const resultado = await decidir(
         alertId,
         decision === "rechazar"
-          ? { decision, motivo: motivo.trim(), version_paquete: version, ...firmante }
+          ? { decision, motivo: motivo.trim(), motivo_categoria: categoria || null, version_paquete: version, ...firmante }
           : { decision, accion_id: accion, version_paquete: version, ...firmante,
               ...(decision === "editar" ? { parametros: {
                 ...elegida.parametros, nota, plazo_dias: plazo,
@@ -190,7 +193,7 @@ export function Dictamen({
       if (resultado.ok) setEditando(false);
     });
 
-  const motivoValido = motivo.trim().length >= MOTIVO_MINIMO;
+  const motivoValido = motivo.trim().length >= MOTIVO_MINIMO && categoria !== "";
   const abrirTrazabilidad = () => {
     const evidencia = document.getElementById("evidencia");
     if (evidencia instanceof HTMLDetailsElement) evidencia.open = true;
@@ -281,8 +284,14 @@ export function Dictamen({
 
           {rechazando && (
             <div className="mb-4">
-              <label htmlFor="motivo" className="block text-[15px] font-semibold">Motivo del rechazo</label>
-              <p id="motivo-ayuda" className="text-[14px] text-tinta-3">Se recuerda en casos iguales.</p>
+              <label htmlFor="categoria-rechazo" className="block text-[15px] font-semibold">¿Por qué se rechaza?</label>
+              <select id="categoria-rechazo" value={categoria} onChange={(e) => setCategoria(e.target.value as CategoriaRechazo | "")}
+                className="mt-2 mb-3 w-full max-w-[65ch] rounded-doc border border-linea bg-papel px-3 py-2 text-[16px] focus-visible:border-marino">
+                <option value="" disabled>Elija una opción</option>
+                {Object.entries(MOTIVOS_RECHAZO).map(([valor, texto]) => <option key={valor} value={valor}>{texto}</option>)}
+              </select>
+              <label htmlFor="motivo" className="block text-[15px] font-semibold">Explique el motivo</label>
+              <p id="motivo-ayuda" className="text-[14px] text-tinta-3">Los agentes lo tendrán en cuenta en casos parecidos.</p>
               <textarea
                 id="motivo"
                 rows={3}
@@ -292,7 +301,7 @@ export function Dictamen({
                 aria-invalid={motivo.length > 0 && !motivoValido}
                 className="mt-2 w-full max-w-[65ch] rounded-doc border border-linea bg-papel px-3 py-2 text-[16px] focus-visible:border-marino"
               />
-              {motivo.length > 0 && !motivoValido && (
+              {motivo.length > 0 && motivo.trim().length < MOTIVO_MINIMO && (
                 <p className="text-[14px] text-rechazo">Escriba al menos una frase ({MOTIVO_MINIMO} caracteres).</p>
               )}
             </div>

@@ -302,6 +302,7 @@ class Almacen:
             self.registrar("decision_humana", alert_id, decision.model_dump(mode="json"))
             self.decisiones.append({'decision_id':uuid.uuid4().hex,'alert_id':alert_id,
                 'fecha_simulada':str(self.fecha_simulada),'version_paquete':paquete.version_paquete if paquete else None,
+                'accion_recomendada':paquete.recomendacion.estratega_accion_id if paquete else None,
                 **decision.model_dump(mode='json')})
             return alerta
 

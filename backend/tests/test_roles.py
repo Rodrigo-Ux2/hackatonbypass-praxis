@@ -38,3 +38,13 @@ def test_reintento_agrega_al_final_sin_editar_lo_anterior():
     assert originales == [{"role": "user", "content": "evidencia"}]
     assert [m["role"] for m in nuevos] == ["user", "assistant", "user"]
     assert "121%" in nuevos[-1]["content"]
+
+
+def test_sin_acciones_combinables_el_esquema_no_ofrece_planes():
+    sin_pasos = roles.esquema_redaccion(["pedidos_solo_contado", "revisar_cupo"], [])
+    assert "planes" not in sin_pasos.model_fields
+    con_pasos = roles.esquema_redaccion(["contacto", "oferta"], ["contacto"])
+    assert "planes" in con_pasos.model_fields
+    with pytest.raises(pydantic.ValidationError):  # solo combina las acciones con pasos
+        con_pasos.model_validate({"accion_recomendada": "oferta", "resumen": "x", "riesgos": [],
+                                  "planes": [{"acciones": ["oferta"]}]})

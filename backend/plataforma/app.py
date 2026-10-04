@@ -541,13 +541,15 @@ def decidir(alert_id: str, decision: DecisionHumana, tareas: BackgroundTasks) ->
             raise HTTPException(409, ("accion_no_permitida", str(exc))) from exc
     if decision.decision == 'editar':
         alternativa = next(a for a in paquete.alternativas if a.accion_id == decision.accion_id)
+        anteriores = alternativa.parametros
         alternativa.parametros = decision.parametros
         paquete.version_paquete += 1
         almacen.registrar('propuesta_editada', alert_id, {'version_paquete': paquete.version_paquete,
             'accion_id': decision.accion_id, 'parametros': decision.parametros, 'usuario': decision.usuario,
             'impacto': 'no_cuantificado; nota/plazo no modifica condiciones comerciales'})
         almacen.decisiones.append({'alert_id': alert_id, 'fecha_simulada': str(almacen.fecha_simulada),
-                                  **decision.model_dump(mode='json')})
+                                  'accion_recomendada': paquete.recomendacion.estratega_accion_id,
+                                  'parametros_anteriores': anteriores, **decision.model_dump(mode='json')})
         return alerta
     try:
         alerta = almacen.decidir(alert_id, decision)

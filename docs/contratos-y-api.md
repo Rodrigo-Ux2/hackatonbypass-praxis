@@ -40,7 +40,7 @@ Fechas de negocio en ISO; horas de eventos con zona horaria. Moneda COP. Los con
 | POST | `/alertas/{alert_id}/seguimientos` | Registro comercial de churn; respuesta 201 |
 | GET | `/bitacora` | Filtro opcional `alert_id`, eventos y verificación de integridad |
 | GET | `/eventos` | SSE del proceso de la API |
-| POST | `/chat` | Consultas permitidas, contexto opcional y respuesta SSE con evidencia |
+| POST | `/chat` | Asistente de solo lectura con historial de la conversación y respuesta SSE con evidencia. Un clasificador (Haiku) responde con un mensaje fijo los temas ajenos al negocio y los intentos de manipulación; Claude elige entre buscar en las políticas (pgvector, o texto si no hay índice), el catálogo fijo de consultas, el resumen de alertas y los controles; toda cifra de la respuesta debe estar en lo consultado. Sin modelo disponible responde con el catálogo local (`modo: catalogo`) |
 | GET | `/config` | Reglas, autoridades simuladas y autonomía Propone |
 | POST | `/alertas/{alert_id}/oferta` | Oferta validada y nueva versión de propuesta |
 | POST | `/alertas/{alert_id}/tareas/{paso_id}` | Registrar realización o fallo con dependencias |
