@@ -7,6 +7,7 @@ ponytail: todo vive en memoria y se pierde al reiniciar; Plataforma lo reemplaza
 import asyncio
 import hashlib
 import json
+import os
 import re
 import threading
 import uuid
@@ -27,7 +28,9 @@ from vigia.resultados import HORIZONTES, Revision
 
 Monitor = Callable[[Alerta, date, int], Revision | None]
 
-DATOS_EJEMPLO = Path(__file__).with_name("datos_ejemplo.json")
+# CENTINELA_DATOS_EJEMPLO carga otro archivo con el mismo formato (p. ej. herramientas/generar_datos_precios.py).
+# Es distinta de CENTINELA_DATOS, que elige la fuente (postgres o csv).
+DATOS_EJEMPLO = Path(os.environ.get("CENTINELA_DATOS_EJEMPLO") or Path(__file__).with_name("datos_ejemplo.json"))
 FECHA_INICIO = date(2025, 10, 1)
 FECHA_FIN = date(2026, 9, 30)
 HUELLA_INICIAL = "0" * 64

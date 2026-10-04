@@ -46,6 +46,7 @@ Para desarrollo local, modo CSV sin Postgres, variables y solución de errores, 
 | `backend/datos/`, `backend/vigia/` | Snapshots al corte, reglas de churn, cartera, descuentos, margen, quiebre y ventas bajo costo; verificación de resultados de churn/cartera |
 | `backend/agentes/` | Investigación, verificación, propuestas, JEV con respaldo y ejecución sandbox |
 | `backend/pricing/`, `backend/inventario/` | Modelos globales y cálculos de decisión determinísticos |
+| `backend/precios/` | Módulo independiente de precios y descuentos (detectores, modelo de precio, grafo de agentes y guardrails), todavía no conectado a la API; ver [docs/modulo-precios.md](docs/modulo-precios.md) |
 | `backend/contratos/` | Modelos Pydantic; fuente de los contratos publicados |
 | `backend/plataforma/` | FastAPI, reloj, persistencia opcional, trabajos, SSE y bitácora |
 | `backend/herramientas/` | Entrenamiento, simulación, replay, migración y exportación de OpenAPI |
