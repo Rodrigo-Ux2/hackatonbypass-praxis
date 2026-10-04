@@ -126,5 +126,6 @@ def crear_orquestador(almacen: Almacen) -> Orquestador | None:
         pool=ConnectionPool(os.environ['APP_DATABASE_URL'],min_size=1,max_size=3,
             kwargs={'autocommit':True,'prepare_threshold':0,'row_factory':dict_row,'options':'-c search_path=centinela_app'})
         saver=PostgresSaver(pool)
-    return Orquestador(ClaudeAnthropic(), almacen,
-        EvidenciaCliente(fuente,evidencia_postgres(url) if url else None), jev=ClienteJev(),checkpointer=saver)
+    return Orquestador(ClaudeAnthropic(registrar_uso=almacen.registrar_uso_ia), almacen,
+        EvidenciaCliente(fuente,evidencia_postgres(url) if url else None),
+        jev=ClienteJev(registrar_uso=almacen.registrar_uso_ia),checkpointer=saver)

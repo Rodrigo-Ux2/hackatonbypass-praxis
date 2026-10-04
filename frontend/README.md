@@ -6,7 +6,11 @@ Interfaz Next.js 16.3.8 (App Router) con React 19.2.8, Tailwind 4 y Recharts, se
 
 | Ruta | Función |
 |---|---|
-| `/` | Entrada que redirige a Bandeja |
+| `/` | Entrada que redirige a Dashboard |
+| `/dashboard` | Resumen básico, indicadores de alertas y accesos a las seis áreas |
+| `/churn` | Fuga de clientes: indicadores, búsqueda y filtros de expedientes activos e históricos |
+| `/ventas-bajo-costo` | Pérdidas facturadas: informes por revisar e historial de revisiones |
+| `/consumo-ia` | Llamadas, tokens de entrada/salida y costo estimado en USD por proveedor y modelo |
 | `/bandeja` | Memorando del día, tres decisiones de mayor valor y lista de expedientes; pérdidas facturadas separadas de exposición |
 | `/bandeja/[id]` | Evidencia, agentes, dictamen, ofertas/tareas; contactos de churn, resultados de churn/cartera e informe de bajo costo según tipo |
 | `/bitacora` | Eventos e integridad de la cadena |
@@ -14,10 +18,20 @@ Interfaz Next.js 16.3.8 (App Router) con React 19.2.8, Tailwind 4 y Recharts, se
 | `/inventario` | Riesgo de quiebre al reloj y plan mensual con filtros/reajustes de OC; 20 combinaciones por página |
 | `/descuentos` | Control semanal PASA/NO PASA por vendedor y enlace al expediente |
 | `/margen` | Control de margen, revisión de precios, puente contable y simulador de pricing |
-| `/chat` | Consultas de solo lectura con respuesta SSE y evidencia; proxy Next en `/api/chat` |
+| `/chat` | Compatibilidad con enlaces anteriores: abre el asistente flotante y vuelve al dashboard o expediente |
 | `/config` | Reglas de referencia, autoridades y autonomía Propone |
 
-La navegación incluye todas las pantallas anteriores. Los avisos rutinarios de cartera viven en Cartera; los que requieren decisión aparecen también en Bandeja. El expediente permite revisar versiones y ofertas comerciales, aprobar artefactos sandbox y registrar tareas. El cierre manual con evidencia está limitado a churn/mora creciente; las notificaciones de bajo costo tienen acuse de revisión. Pricing está integrado en Margen, sin ruta `/pricing` propia. El plan de inventario necesita artefacto; el control de quiebre puede recurrir al promedio histórico y lo declara.
+La navegación principal tiene ocho secciones: Dashboard, Fuga de clientes, Mora y cartera, Descuentos, Ventas bajo costo, Erosión del margen, Quiebre de stock y Consumo de IA. Bitácora y Configuración tienen accesos auxiliares en la cabecera. La ruta `/inventario` conserva el control de quiebre y la planificación de compras. Los expedientes siguen en `/bandeja/[id]` y resaltan el área a la que pertenecen.
+
+El asistente y las notificaciones se despliegan desde dos botones fijos en la esquina inferior derecha. Solo un panel está abierto a la vez; se cierran con el botón, minimizar o Escape. El chat conserva conversación y borrador durante la navegación y al minimizarlo. El enlace del expediente permite elegir su contexto. Los avisos muestran las alertas pendientes y se refrescan por SSE; el contador indica las no leídas. Leer un aviso es una preferencia local del navegador y no cambia el estado del expediente ni sustituye el acuse de gerencia.
+
+Los avisos rutinarios de cartera viven en Cartera; los que requieren decisión aparecen también en Bandeja. El expediente permite revisar versiones y ofertas comerciales, aprobar artefactos sandbox y registrar tareas. El cierre manual con evidencia está limitado a churn/mora creciente; las notificaciones de bajo costo tienen acuse de revisión. Pricing está integrado en Margen, sin ruta `/pricing` propia. El plan de inventario necesita artefacto; el control de quiebre puede recurrir al promedio histórico y lo declara.
+
+### Consumo de IA
+
+`GET /consumo-ia` agrega eventos `consumo_ia` registrados una vez por respuesta de los clientes Claude y JEV. Incluye chat, informes y el grafo; también respuestas rechazadas o incompletas cuando el proveedor informa uso. No suma nuevamente trazas de paquetes ni informes. Los datos previos a la instrumentación y fallos sin uso informado no se reconstruyen. Con PostgreSQL, el registro comparte la persistencia de la bitácora; sin base se pierde al reiniciar API o simulación.
+
+Los importes son estimaciones con las tarifas configuradas en el backend. Los modelos desconocidos y el uso de caché de Claude sin tarifa definida conservan sus tokens y se señalan como costo pendiente. Se preservan decimales suficientes para mostrar importes pequeños de JEV. Las fechas son reales, independientes del reloj del kit. El frontend requiere desplegar también el backend actualizado.
 
 ## Ejecutar y verificar
 

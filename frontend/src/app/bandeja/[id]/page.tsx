@@ -2,6 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { AnalisisAgentes } from "@/componentes/analisis-agentes";
+import { AbrirChat } from "@/componentes/abrir-chat";
+import { moduloDe } from "@/lib/secciones";
 import { Anexo } from "@/componentes/anexo";
 import { Dictamen } from "@/componentes/dictamen";
 import { CerrarEpisodio, EjecucionPlan } from "@/componentes/ejecucion-plan";
@@ -62,11 +64,11 @@ export default async function Expediente({ params }: PageProps<"/bandeja/[id]">)
 
   return (
     <article className="rounded-doc border border-linea bg-papel">
-      <Link href="/bandeja" className="mx-5 mt-4 inline-flex min-h-11 items-center gap-2 text-[15px] text-tinta-2 lg:hidden">
+      <Link href={moduloDe(alerta.tipo)?.href ?? "/bandeja"} className="mx-5 mt-4 inline-flex min-h-11 items-center gap-2 text-[15px] text-tinta-2">
         <svg aria-hidden width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
           <path d="M10 3 5 8l5 5" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
-        Bandeja
+        {moduloDe(alerta.tipo)?.nombre ?? "Bandeja"}
       </Link>
 
       <header className="px-5 pt-5 pb-6 sm:px-8 sm:pt-7">
@@ -111,9 +113,7 @@ export default async function Expediente({ params }: PageProps<"/bandeja/[id]">)
           <p className="mt-3 text-[15px] text-tinta-2">Cierre{alerta.cierre_fecha && ` el ${alerta.cierre_fecha}`}: {alerta.cierre_motivo}</p>
         )}
         <p className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-[15px]">
-          <Link href={`/chat?alerta=${encodeURIComponent(id)}`} className="inline-flex min-h-11 items-center text-marino underline">
-            Preguntar al chat
-          </Link>
+          <AbrirChat alertId={id} />
           {(alerta.relacionadas?.length ?? 0) > 0 && (
             <span className="inline-flex min-h-11 flex-wrap items-center gap-x-2 text-tinta-2">
               Relacionados

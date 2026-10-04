@@ -79,7 +79,7 @@ export default async function Cartera() {
 
   return (
     <main className="mx-auto max-w-[1440px] space-y-8 px-4 py-8 lg:px-8">
-      <CabeceraControl titulo="Cartera y cobranza" politicas={["FIN-POL-004"]}
+      <CabeceraControl titulo="Mora y deterioro de cartera" politicas={["FIN-POL-004"]}
         nota="Revisión diaria de antigüedad, saldo frente al cupo, peso en el vencido total y tendencia de pago. Un saldo vencido es exposición, no una pérdida." />
 
       {error && <AvisoError>{error}</AvisoError>}

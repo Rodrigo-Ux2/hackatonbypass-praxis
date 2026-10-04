@@ -55,7 +55,7 @@ export default async function Inventario({ searchParams }: PageProps<"/inventari
 
   return (
     <main className="mx-auto max-w-[1440px] space-y-8 px-4 py-8 lg:px-8">
-      <CabeceraControl titulo="Inventario y abastecimiento" politicas={["OPE-POL-007"]}
+      <CabeceraControl titulo="Quiebre de stock" politicas={["OPE-POL-007"]}
         nota="Riesgo de quiebre al día y plan de compras por producto y bodega. Las recomendaciones quedan pendientes de revisión; las órdenes existentes conservan sus cantidades." />
 
       {riesgo && (

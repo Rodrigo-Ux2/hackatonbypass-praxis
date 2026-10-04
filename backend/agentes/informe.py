@@ -179,7 +179,10 @@ def redactar(consultas: dict, claude) -> InformeGerente:
 
 def informar(almacen, alert_id: str, claude=None) -> None:
     """Tarea en segundo plano: lee la evidencia, llama a Claude sin el candado y guarda el informe si nada cambió."""
+    from agentes.modelos import ClaudeAnthropic
     claude = claude or cliente_configurado()
+    if isinstance(claude, ClaudeAnthropic):
+        claude = claude.con_registro(almacen.registrar_uso_ia)
     if claude is None:
         return
     with almacen.transaccion():

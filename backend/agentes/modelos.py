@@ -1,6 +1,7 @@
 """Punto único de llamada a Claude: salida estructurada, rechazos, respaldo del servidor y costo."""
 
 from dataclasses import dataclass
+from collections.abc import Callable
 from typing import Any, Generic, Protocol, TypeVar
 
 import anthropic
@@ -39,9 +40,13 @@ def costo(modelo: str, entrada: int, salida: int) -> float:
 
 
 class ClaudeAnthropic:
-    def __init__(self, cliente: Any = None) -> None:
+    def __init__(self, cliente: Any = None, registrar_uso: Callable[[dict], None] | None = None) -> None:
         # max_retries reintenta conexión, 408, 409, 429 y 5xx con espera exponencial.
         self._cliente = cliente or anthropic.Anthropic(max_retries=2, timeout=120.0)
+        self._registrar_uso = registrar_uso
+
+    def con_registro(self, registrar_uso: Callable[[dict], None]) -> 'ClaudeAnthropic':
+        return ClaudeAnthropic(cliente=self._cliente, registrar_uso=registrar_uso)
 
     def estructurado(self, *, modelo: str, sistema: str, mensajes: list[dict[str, Any]],
                      esquema: type[T], max_tokens: int = 16000) -> Respuesta[T]:
@@ -58,6 +63,13 @@ class ClaudeAnthropic:
         except anthropic.APIStatusError as error:
             raise FalloAgente("modelo_no_disponible", f"La API de Claude respondió {error.status_code}") from error
 
+        uso = respuesta.usage
+        if self._registrar_uso:
+            cache = (getattr(uso, 'cache_creation_input_tokens', 0) or 0) + (getattr(uso, 'cache_read_input_tokens', 0) or 0)
+            self._registrar_uso({'proveedor': 'claude', 'modelo': respuesta.model,
+                'tokens_entrada': uso.input_tokens + cache, 'tokens_salida': uso.output_tokens,
+                'costo_usd': costo(respuesta.model, uso.input_tokens, uso.output_tokens)
+                    if respuesta.model in PRECIOS and not cache else None})
         if respuesta.stop_reason == "refusal":
             categoria = respuesta.stop_details.category if respuesta.stop_details else None
             raise FalloAgente("rechazo_del_modelo", f"El modelo declinó la solicitud (categoría: {categoria})")

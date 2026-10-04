@@ -54,7 +54,7 @@ Las cifras del grafo enlazan a consultas; los modelos ML entregan supuestos, ver
 
 ## Brand Commitments
 
-Nombre: Centinela. Dirección visual: expediente de comité, fondo gris claro, papel blanco, tinta oscura, kraft para pestañas y violeta para acciones/sellos. Rechazo en rojo, siempre con texto. Tipografías Source Sans 3 y Courier Prime. Tokens en `frontend/src/app/globals.css`; componentes compartidos conservan esa identidad.
+Nombre: Centinela. Dirección visual: espacio de monitoreo con ocho secciones, barra lateral azul petróleo, superficies claras, verde para acciones y colores suaves por área. Rechazo en rojo, siempre con texto. Tipografías Source Sans 3 y Space Grotesk. Tokens en `frontend/src/app/globals.css`; chat y notificaciones permanecen disponibles como paneles flotantes.
 
 No se afirma que exista una auditoría completa de accesibilidad o un sistema de marca externo aprobado.
 

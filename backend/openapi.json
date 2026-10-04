@@ -268,6 +268,24 @@
         }
       }
     },
+    "/consumo-ia": {
+      "get": {
+        "summary": "Consumo Ia",
+        "operationId": "consumo_ia_consumo_ia_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsumoIA"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/config": {
       "get": {
         "summary": "Configuracion",
@@ -389,7 +407,7 @@
             }
           },
           "422": {
-            "description": "Unprocessable Content",
+            "description": "Unprocessable Entity",
             "content": {
               "application/json": {
                 "schema": {
@@ -474,7 +492,7 @@
                 }
               }
             },
-            "description": "Unprocessable Content"
+            "description": "Unprocessable Entity"
           },
           "503": {
             "content": {
@@ -526,7 +544,7 @@
             }
           },
           "422": {
-            "description": "Unprocessable Content",
+            "description": "Unprocessable Entity",
             "content": {
               "application/json": {
                 "schema": {
@@ -585,7 +603,7 @@
             }
           },
           "422": {
-            "description": "Unprocessable Content",
+            "description": "Unprocessable Entity",
             "content": {
               "application/json": {
                 "schema": {
@@ -644,7 +662,7 @@
             }
           },
           "422": {
-            "description": "Unprocessable Content",
+            "description": "Unprocessable Entity",
             "content": {
               "application/json": {
                 "schema": {
@@ -724,7 +742,7 @@
                 }
               }
             },
-            "description": "Unprocessable Content"
+            "description": "Unprocessable Entity"
           },
           "503": {
             "content": {
@@ -794,7 +812,7 @@
             }
           },
           "422": {
-            "description": "Unprocessable Content",
+            "description": "Unprocessable Entity",
             "content": {
               "application/json": {
                 "schema": {
@@ -878,7 +896,7 @@
                 }
               }
             },
-            "description": "Unprocessable Content"
+            "description": "Unprocessable Entity"
           },
           "503": {
             "content": {
@@ -1041,7 +1059,7 @@
                 }
               }
             },
-            "description": "Unprocessable Content"
+            "description": "Unprocessable Entity"
           },
           "503": {
             "content": {
@@ -1110,7 +1128,7 @@
                 }
               }
             },
-            "description": "Unprocessable Content"
+            "description": "Unprocessable Entity"
           },
           "503": {
             "content": {
@@ -1189,7 +1207,7 @@
                 }
               }
             },
-            "description": "Unprocessable Content"
+            "description": "Unprocessable Entity"
           },
           "503": {
             "content": {
@@ -1434,7 +1452,7 @@
                 }
               }
             },
-            "description": "Unprocessable Content"
+            "description": "Unprocessable Entity"
           },
           "503": {
             "content": {
@@ -2681,6 +2699,175 @@
           "ejecutada_en"
         ],
         "title": "ConsultaRegistrada"
+      },
+      "ConsumoIA": {
+        "properties": {
+          "proveedores": {
+            "items": {
+              "$ref": "#/components/schemas/ConsumoProveedor"
+            },
+            "type": "array",
+            "title": "Proveedores"
+          },
+          "llamadas": {
+            "type": "integer",
+            "title": "Llamadas"
+          },
+          "tokens": {
+            "type": "integer",
+            "title": "Tokens"
+          },
+          "costo_usd": {
+            "type": "number",
+            "title": "Costo Usd",
+            "description": "Estimación con las tarifas configuradas; excluye llamadas sin tarifa conocida."
+          },
+          "llamadas_sin_tarifa": {
+            "type": "integer",
+            "title": "Llamadas Sin Tarifa"
+          },
+          "desde": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Desde"
+          },
+          "hasta": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hasta"
+          },
+          "persistente": {
+            "type": "boolean",
+            "title": "Persistente"
+          },
+          "alcance": {
+            "type": "string",
+            "title": "Alcance"
+          }
+        },
+        "type": "object",
+        "required": [
+          "proveedores",
+          "llamadas",
+          "tokens",
+          "costo_usd",
+          "llamadas_sin_tarifa",
+          "desde",
+          "hasta",
+          "persistente",
+          "alcance"
+        ],
+        "title": "ConsumoIA"
+      },
+      "ConsumoModelo": {
+        "properties": {
+          "proveedor": {
+            "type": "string",
+            "enum": [
+              "claude",
+              "jev"
+            ],
+            "title": "Proveedor"
+          },
+          "modelo": {
+            "type": "string",
+            "title": "Modelo"
+          },
+          "llamadas": {
+            "type": "integer",
+            "title": "Llamadas",
+            "default": 0
+          },
+          "tokens_entrada": {
+            "type": "integer",
+            "title": "Tokens Entrada",
+            "default": 0
+          },
+          "tokens_salida": {
+            "type": "integer",
+            "title": "Tokens Salida",
+            "default": 0
+          },
+          "costo_usd": {
+            "type": "number",
+            "title": "Costo Usd",
+            "default": 0
+          },
+          "llamadas_sin_tarifa": {
+            "type": "integer",
+            "title": "Llamadas Sin Tarifa",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "proveedor",
+          "modelo"
+        ],
+        "title": "ConsumoModelo"
+      },
+      "ConsumoProveedor": {
+        "properties": {
+          "proveedor": {
+            "type": "string",
+            "enum": [
+              "claude",
+              "jev"
+            ],
+            "title": "Proveedor"
+          },
+          "llamadas": {
+            "type": "integer",
+            "title": "Llamadas",
+            "default": 0
+          },
+          "tokens_entrada": {
+            "type": "integer",
+            "title": "Tokens Entrada",
+            "default": 0
+          },
+          "tokens_salida": {
+            "type": "integer",
+            "title": "Tokens Salida",
+            "default": 0
+          },
+          "costo_usd": {
+            "type": "number",
+            "title": "Costo Usd",
+            "default": 0
+          },
+          "llamadas_sin_tarifa": {
+            "type": "integer",
+            "title": "Llamadas Sin Tarifa",
+            "default": 0
+          },
+          "modelos": {
+            "items": {
+              "$ref": "#/components/schemas/ConsumoModelo"
+            },
+            "type": "array",
+            "title": "Modelos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "proveedor"
+        ],
+        "title": "ConsumoProveedor"
       },
       "ControlAbastecimiento": {
         "properties": {

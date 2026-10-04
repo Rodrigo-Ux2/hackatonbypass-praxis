@@ -11,9 +11,9 @@ export const BOTON_PRIMARIO =
 
 export function CabeceraControl({ titulo, politicas, nota }: { titulo: string; politicas: string[]; nota?: string }) {
   return (
-    <header className="flex flex-wrap items-center gap-x-4 gap-y-2">
-      <h1 className="font-display text-[30px] leading-tight font-semibold tracking-[-0.02em] sm:text-[36px]">{titulo}</h1>
-      {nota && <Nota texto={nota} alinear="izquierda" />}
+    <header className="flex flex-wrap items-start gap-x-4 gap-y-3">
+      <div className="min-w-0 flex-1"><p className="eyebrow">Monitoreo del negocio</p><h1 className="mt-1.5 font-display text-[30px] leading-tight font-semibold tracking-[-0.04em] sm:text-[34px]">{titulo}</h1>
+      {nota && <p className="mt-2 max-w-3xl text-[14px] leading-relaxed text-tinta-3">{nota}</p>}</div>
       <p className="flex flex-wrap gap-2 sm:ml-auto">
         {politicas.map((p) => (
           <span key={p} className="rounded-doc border border-linea bg-papel px-2 py-0.5 text-[13px] text-tinta-2">{p}</span>
@@ -29,12 +29,12 @@ export type Indicador = { nombre: string; valor: string; detalle?: string; desta
 export function Indicadores({ items }: { items: Indicador[] }) {
   const columnas = items.length >= 4 ? "lg:grid-cols-4" : items.length === 3 ? "lg:grid-cols-3" : "lg:grid-cols-2";
   return (
-    <dl className={`grid grid-cols-2 border-b border-linea bg-papel lg:divide-x lg:divide-linea-suave lg:rounded-doc lg:border ${columnas}`}>
+    <dl className={`grid grid-cols-1 gap-4 sm:grid-cols-2 ${columnas}`}>
       {items.map((i) => (
-        <div key={i.nombre} className={`px-4 py-4 sm:px-5 ${i.destacado ? "order-first col-span-2 lg:order-none lg:col-span-1" : ""}`}>
+        <div key={i.nombre} className={`superficie min-w-0 px-4 py-5 sm:px-5 ${i.destacado ? "border-ambar/30" : ""}`}>
           <dt className="flex items-center gap-1 text-[14px] text-tinta-2">{i.nombre}{i.nota && <Nota texto={i.nota} alinear="izquierda" />}</dt>
           <dd className="cifra mt-1 font-display text-[24px] leading-tight font-semibold tracking-[-0.02em] text-tinta sm:text-[30px]">
-            {i.destacado ? <span className="rounded-doc bg-ambar px-1.5 text-marino">{i.valor}</span> : i.valor}
+            {i.destacado ? <span className="text-ambar-tinta">{i.valor}</span> : i.valor}
           </dd>
           {i.detalle && <dd className="mt-1 text-[13px] text-tinta-3">{i.detalle}</dd>}
         </div>

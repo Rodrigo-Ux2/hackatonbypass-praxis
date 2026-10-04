@@ -6,6 +6,7 @@ import { api, type Bitacora } from "@/lib/api";
 import { contar, formatoFechaHora } from "@/lib/formato";
 
 const TIPO_EVENTO: Record<string, string> = {
+  consumo_ia: "Consumo de IA registrado",
   cambio_estado: "Cambio de estado",
   decision_humana: "Decisión humana",
   reloj_avanzado: "Reloj avanzado",

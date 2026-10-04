@@ -1,70 +1,130 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { Chat } from "@/componentes/chat";
+import { Icono } from "@/componentes/icono";
+import { moduloDe } from "@/lib/secciones";
 
-const EVENTOS_QUE_REFRESCAN = [
-  "alerta_creada", "alerta_estado", "alerta_fusionada", "resultado_verificado", "informe_actualizado", "notificacion_revisada",
-];
+export type Aviso = { id: string; titulo: string; tipo: string; severidad: string; version: string };
+const CLAVE = "centinela:notificaciones-leidas:v1";
+const EVENTOS = ["alerta_creada", "alerta_estado", "alerta_fusionada", "resultado_verificado", "informe_actualizado", "notificacion_revisada", "consumo_ia"];
+const claveAviso = (a: Aviso) => `${a.id}:${a.version}`;
 
-type Notificacion = { alert_id: string; titulo: string; bandeja: string; gravedad: string };
-
-/** Escucha /eventos (SSE), refresca la vista cuando cambia una alerta y avisa al gerente de una venta bajo costo. */
-export function EventosEnVivo({ apiUrl }: { apiUrl: string }) {
+export function EventosEnVivo({ apiUrl, iniciales, disponibles }: { apiUrl: string; iniciales: Aviso[]; disponibles: boolean }) {
   const router = useRouter();
+  const ruta = usePathname();
   const [conectado, setConectado] = useState(false);
-  const [avisos, setAvisos] = useState<Notificacion[]>([]);
+  const [panel, setPanel] = useState<"chat" | "avisos" | null>(null);
+  const [leidas, setLeidas] = useState<string[]>([]);
+  const [montado, setMontado] = useState(false);
+  const [contexto, setContexto] = useState<string>();
+  const [chatIniciado, setChatIniciado] = useState(false);
+  const chatBoton = useRef<HTMLButtonElement>(null);
+  const avisosBoton = useRef<HTMLButtonElement>(null);
+  const cerrarChat = useRef<HTMLButtonElement>(null);
+  const cerrarAvisos = useRef<HTMLButtonElement>(null);
+
+  const avisos = iniciales;
+  const pendientes = avisos.filter((a) => !leidas.includes(claveAviso(a))).length;
+
+  function marcar(items: Aviso[]) {
+    const siguientes = [...new Set([...leidas, ...items.map(claveAviso)])].slice(-3000);
+    setLeidas(siguientes);
+    try { localStorage.setItem(CLAVE, JSON.stringify(siguientes)); } catch { /* Almacenamiento privado: conservar en memoria. */ }
+  }
+
+  function cerrar() {
+    const boton = panel === "chat" ? chatBoton : avisosBoton;
+    setPanel(null);
+    boton.current?.focus();
+  }
+
+  useEffect(() => {
+    function cargar() {
+      setMontado(true);
+      try {
+        const guardadas: unknown = JSON.parse(localStorage.getItem(CLAVE) ?? "[]");
+        if (Array.isArray(guardadas)) setLeidas(guardadas.filter((x): x is string => typeof x === "string"));
+      } catch { /* Una preferencia corrupta no impide recibir notificaciones. */ }
+    }
+    queueMicrotask(cargar);
+    const cambio = (e: StorageEvent) => { if (e.key === CLAVE) cargar(); };
+    window.addEventListener("storage", cambio);
+    return () => window.removeEventListener("storage", cambio);
+  }, []);
 
   useEffect(() => {
     const fuente = new EventSource(`${apiUrl}/eventos`);
-    const refrescar = () => router.refresh();
-    fuente.onopen = () => { setConectado(true); router.refresh(); };
+    let refresco: ReturnType<typeof setTimeout> | undefined;
+    const refrescar = () => {
+      clearTimeout(refresco);
+      refresco = setTimeout(() => router.refresh(), 400);
+    };
+    fuente.onopen = () => { setConectado(true); refrescar(); };
     fuente.onerror = () => setConectado(false);
-    EVENTOS_QUE_REFRESCAN.forEach((evento) => fuente.addEventListener(evento, refrescar));
-    fuente.addEventListener("notificacion", (evento) => {
-      try {
-        const datos = JSON.parse((evento as MessageEvent<string>).data) as Notificacion;
-        if (typeof datos.alert_id !== "string" || typeof datos.titulo !== "string") return;
-        setAvisos((actuales) => [datos, ...actuales.filter((a) => a.alert_id !== datos.alert_id)].slice(0, 3));
-      } catch {
-        return;
-      }
-      router.refresh();
-    });
-    return () => fuente.close();
+    EVENTOS.forEach((evento) => fuente.addEventListener(evento, refrescar));
+    fuente.addEventListener("notificacion", refrescar);
+    return () => { clearTimeout(refresco); fuente.close(); };
   }, [apiUrl, router]);
 
-  return (
-    <>
-      <p className="flex items-center gap-2 text-[14px] text-tinta-2" role="status">
-        <span
-          aria-hidden
-          className={`inline-block size-2 rounded-full ${conectado ? "bg-exito" : "border border-tinta-3"}`}
-        />
-        {conectado ? "Agentes en vivo" : "Sin señal en vivo"}
-      </p>
-      {avisos.length > 0 && (
-        <div aria-live="assertive" className="fixed right-4 bottom-4 z-30 flex w-[min(380px,calc(100vw-2rem))] flex-col gap-2">
-          {avisos.map((a) => (
-            <div key={a.alert_id} role="alert"
-              className="aparecer rounded-doc border border-rechazo/40 bg-papel p-4 text-[14px] shadow-[0_8px_24px_-8px_rgba(15,35,65,0.25)]">
-              <p className="font-semibold text-rechazo">Venta bajo costo · gravedad {a.gravedad}</p>
-              <p className="mt-1 text-tinta">{a.titulo}</p>
-              <div className="mt-2 flex gap-4">
-                <Link className="font-semibold underline" href={`/bandeja/${encodeURIComponent(a.alert_id)}`}
-                  onClick={() => setAvisos((actuales) => actuales.filter((x) => x.alert_id !== a.alert_id))}>
-                  Ver el informe
-                </Link>
-                <button type="button" className="text-tinta-2 underline"
-                  onClick={() => setAvisos((actuales) => actuales.filter((x) => x.alert_id !== a.alert_id))}>
-                  Cerrar
-                </button>
-              </div>
-            </div>
-          ))}
+  useEffect(() => {
+    const abrir = (event: Event) => {
+      const id = (event as CustomEvent<{ alertId?: string }>).detail?.alertId;
+      setContexto(id);
+      setChatIniciado(true);
+      setPanel("chat");
+    };
+    window.addEventListener("centinela:abrir-chat", abrir);
+    return () => window.removeEventListener("centinela:abrir-chat", abrir);
+  }, []);
+
+  useEffect(() => {
+    if (panel) (panel === "chat" ? cerrarChat : cerrarAvisos).current?.focus();
+  }, [panel]);
+
+  function alternarChat() {
+    if (panel === "chat") { cerrar(); return; }
+    if (!chatIniciado) {
+      setContexto(ruta.startsWith("/bandeja/") ? decodeURIComponent(ruta.split("/")[2]) : undefined);
+      setChatIniciado(true);
+    }
+    setPanel("chat");
+  }
+
+  return <>
+    <p className="flex items-center gap-2 text-[12px] text-tinta-3" role="status"><span aria-hidden className={`size-1.5 rounded-full ${conectado ? "bg-acento" : "bg-tinta-3"}`} />{conectado ? "En vivo" : "Reconectando"}</p>
+    {montado && createPortal(<div className="fixed right-4 bottom-[max(16px,env(safe-area-inset-bottom))] z-50 flex flex-col items-end gap-3 sm:right-6 sm:bottom-6" onKeyDown={(e) => { if (e.key === "Escape" && panel) { e.stopPropagation(); cerrar(); } }}>
+      <section id="asistente-flotante" role="dialog" aria-label="Asistente Centinela" hidden={panel !== "chat"} className={`panel-flotante aparecer flex-col ${panel === "chat" ? "flex" : "hidden"}`}>
+        <header className="flex shrink-0 items-center gap-3 border-b border-linea-suave p-4">
+          <span className="grid size-10 place-items-center rounded-xl bg-acento-suave text-acento"><Icono nombre="chispa" size={23} /></span>
+          <div className="flex-1"><h2 className="font-display text-[16px] font-semibold">Asistente Centinela</h2><p className="text-[11px] text-tinta-3">Respuestas con evidencia · Solo lectura</p></div>
+          <button ref={cerrarChat} type="button" onClick={cerrar} aria-label="Minimizar chat" className="boton-util"><Icono nombre="abajo" size={19} /></button>
+        </header>
+        {contexto && <div className="flex items-center gap-2 bg-acento-suave px-4 py-2 text-[12px] text-acento"><span className="min-w-0 flex-1 truncate">Expediente {contexto}</span><button type="button" className="min-h-8 underline" onClick={() => setContexto(undefined)}>Quitar contexto</button></div>}
+        <Chat compacto alertId={contexto} />
+      </section>
+      <section id="notificaciones-flotantes" role="dialog" aria-label="Notificaciones" hidden={panel !== "avisos"} className={`panel-flotante aparecer flex-col ${panel === "avisos" ? "flex" : "hidden"}`}>
+        <header className="flex shrink-0 items-center gap-3 border-b border-linea-suave p-4"><span className="grid size-10 place-items-center rounded-xl bg-escritorio text-tinta-2"><Icono nombre="campana" /></span><div className="flex-1"><h2 className="font-display text-[16px] font-semibold">Notificaciones</h2><p className="text-[12px] text-tinta-3">{pendientes} sin leer</p></div><button ref={cerrarAvisos} type="button" onClick={cerrar} aria-label="Contraer notificaciones" className="boton-util"><Icono nombre="abajo" /></button></header>
+        {!!avisos.length && <div className="flex items-center justify-between border-b border-linea-suave px-4 py-2"><span className="text-[11px] text-tinta-3">Alertas y avisos del negocio</span><button type="button" disabled={!pendientes} onClick={() => marcar(avisos)} className="min-h-8 text-[12px] font-semibold text-acento disabled:text-tinta-3">Marcar como leídas</button></div>}
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+          {avisos.length ? <ul className="divide-y divide-linea-suave">{avisos.map((a) => {
+            const leida = leidas.includes(claveAviso(a));
+            return <li key={a.id}><Link href={`/bandeja/${encodeURIComponent(a.id)}`} onClick={() => { marcar([a]); setPanel(null); }} className={`flex items-start gap-3 p-4 hover:bg-escritorio ${leida ? "" : "bg-acento-suave/35"}`}><span className={`mt-1.5 size-2 shrink-0 rounded-full ${leida ? "bg-linea" : "bg-acento"}`} /><span className="min-w-0 flex-1"><span className="block text-[11px] font-semibold text-acento">{moduloDe(a.tipo)?.nombre ?? "Actividad"} · {a.severidad}</span><span className="mt-1 block text-[13px] leading-relaxed text-tinta">{a.titulo}</span><span className="mt-2 block text-[11px] text-tinta-3">Ver expediente →</span></span></Link></li>;
+          })}</ul> : <div className="flex h-full flex-col items-center justify-center p-8 text-center"><Icono nombre="campana" size={32} className="text-tinta-3" /><p className="mt-4 font-semibold">{disponibles ? "No tienes notificaciones" : "Sin conexión con las alertas"}</p><p className="mt-2 text-[13px] text-tinta-3">{disponibles ? "Los nuevos avisos aparecerán aquí. Puedes seguir trabajando." : "Los avisos se cargarán cuando la API vuelva a estar disponible."}</p></div>}
         </div>
-      )}
-    </>
-  );
+        <p className="border-t border-linea-suave px-4 py-3 text-[11px] text-tinta-3">Leer un aviso no aprueba ni cierra su expediente.</p>
+      </section>
+      <div className="flex items-center gap-3">
+        <button ref={avisosBoton} type="button" className={`burbuja relative bg-papel text-tinta ${panel === "avisos" ? "ring-2 ring-acento/30" : ""}`} aria-label={`Notificaciones, ${pendientes} sin leer`} aria-controls="notificaciones-flotantes" aria-expanded={panel === "avisos"} onClick={() => panel === "avisos" ? cerrar() : setPanel("avisos")}>
+          <Icono nombre={panel === "avisos" ? "abajo" : "campana"} size={21} />
+          {pendientes > 0 && <span className="cifra absolute -top-1.5 -right-1.5 grid min-w-5 place-items-center rounded-full border-2 border-papel bg-rechazo px-1 py-0.5 text-[10px] font-bold text-white">{pendientes > 99 ? "99+" : pendientes}</span>}
+        </button>
+        <button ref={chatBoton} type="button" className="burbuja border-acento bg-acento px-4 text-white hover:bg-acento/90" aria-label={panel === "chat" ? "Contraer chat" : "Abrir chat"} aria-controls="asistente-flotante" aria-expanded={panel === "chat"} onClick={alternarChat}><Icono nombre={panel === "chat" ? "abajo" : "chat"} size={22} /><span className="hidden text-[13px] font-semibold sm:inline">Asistente</span></button>
+      </div>
+      <span className="sr-only" role="status" aria-live="polite">{pendientes > 0 ? `${pendientes} notificaciones sin leer` : ""}</span>
+    </div>, document.body)}
+  </>;
 }

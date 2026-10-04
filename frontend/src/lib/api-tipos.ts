@@ -72,6 +72,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/consumo-ia": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Consumo Ia */
+        get: operations["consumo_ia_consumo_ia_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/config": {
         parameters: {
             query?: never;
@@ -956,6 +973,100 @@ export interface components {
             ejecutada_en: string;
             /** Duracion Ms */
             duracion_ms?: number | null;
+        };
+        /** ConsumoIA */
+        ConsumoIA: {
+            /** Proveedores */
+            proveedores: components["schemas"]["ConsumoProveedor"][];
+            /** Llamadas */
+            llamadas: number;
+            /** Tokens */
+            tokens: number;
+            /**
+             * Costo Usd
+             * @description Estimación con las tarifas configuradas; excluye llamadas sin tarifa conocida.
+             */
+            costo_usd: number;
+            /** Llamadas Sin Tarifa */
+            llamadas_sin_tarifa: number;
+            /** Desde */
+            desde: string | null;
+            /** Hasta */
+            hasta: string | null;
+            /** Persistente */
+            persistente: boolean;
+            /** Alcance */
+            alcance: string;
+        };
+        /** ConsumoModelo */
+        ConsumoModelo: {
+            /**
+             * Proveedor
+             * @enum {string}
+             */
+            proveedor: "claude" | "jev";
+            /** Modelo */
+            modelo: string;
+            /**
+             * Llamadas
+             * @default 0
+             */
+            llamadas: number;
+            /**
+             * Tokens Entrada
+             * @default 0
+             */
+            tokens_entrada: number;
+            /**
+             * Tokens Salida
+             * @default 0
+             */
+            tokens_salida: number;
+            /**
+             * Costo Usd
+             * @default 0
+             */
+            costo_usd: number;
+            /**
+             * Llamadas Sin Tarifa
+             * @default 0
+             */
+            llamadas_sin_tarifa: number;
+        };
+        /** ConsumoProveedor */
+        ConsumoProveedor: {
+            /**
+             * Proveedor
+             * @enum {string}
+             */
+            proveedor: "claude" | "jev";
+            /**
+             * Llamadas
+             * @default 0
+             */
+            llamadas: number;
+            /**
+             * Tokens Entrada
+             * @default 0
+             */
+            tokens_entrada: number;
+            /**
+             * Tokens Salida
+             * @default 0
+             */
+            tokens_salida: number;
+            /**
+             * Costo Usd
+             * @default 0
+             */
+            costo_usd: number;
+            /**
+             * Llamadas Sin Tarifa
+             * @default 0
+             */
+            llamadas_sin_tarifa: number;
+            /** Modelos */
+            modelos?: components["schemas"]["ConsumoModelo"][];
         };
         /** ControlAbastecimiento */
         ControlAbastecimiento: {
@@ -2691,6 +2802,26 @@ export interface operations {
             };
         };
     };
+    consumo_ia_consumo_ia_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsumoIA"];
+                };
+            };
+        };
+    };
     configuracion_config_get: {
         parameters: {
             query?: never;
@@ -2804,7 +2935,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Unprocessable Content */
+            /** @description Unprocessable Entity */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -2862,7 +2993,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Unprocessable Content */
+            /** @description Unprocessable Entity */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -2918,7 +3049,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Unprocessable Content */
+            /** @description Unprocessable Entity */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -2974,7 +3105,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Unprocessable Content */
+            /** @description Unprocessable Entity */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -3030,7 +3161,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Unprocessable Content */
+            /** @description Unprocessable Entity */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -3088,7 +3219,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Unprocessable Content */
+            /** @description Unprocessable Entity */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -3164,7 +3295,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Unprocessable Content */
+            /** @description Unprocessable Entity */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -3222,7 +3353,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Unprocessable Content */
+            /** @description Unprocessable Entity */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -3314,7 +3445,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Unprocessable Content */
+            /** @description Unprocessable Entity */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -3372,7 +3503,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Unprocessable Content */
+            /** @description Unprocessable Entity */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -3434,7 +3565,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Unprocessable Content */
+            /** @description Unprocessable Entity */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -3622,7 +3753,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Unprocessable Content */
+            /** @description Unprocessable Entity */
             422: {
                 headers: {
                     [name: string]: unknown;

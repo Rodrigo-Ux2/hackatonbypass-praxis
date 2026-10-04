@@ -7,8 +7,17 @@ from agentes.chat import seleccionar, consultar
 from agentes.modelos import ClaudeAnthropic
 from agentes.errores import FalloAgente
 from contratos.chat import SolicitudChat, ConfiguracionDemo, RespuestaChat
+from contratos.consumo import ConsumoIA
 
 router=APIRouter()
+
+
+@router.get('/consumo-ia', response_model=ConsumoIA)
+def consumo_ia():
+    from plataforma import app as api
+    from plataforma.consumo import resumir
+    with api.almacen.transaccion():
+        return resumir(api.almacen.bitacora, persistente=api.almacen.persistente)
 
 
 @router.get('/config',response_model=ConfiguracionDemo)
@@ -50,7 +59,7 @@ def chat(solicitud:SolicitudChat):
     def eventos():
         yield ServerSentEvent(event='estado',data={'mensaje':'Consultando evidencia de solo lectura'})
         try:
-            modelo=ClaudeAnthropic() if os.getenv('ANTHROPIC_API_KEY') else None
+            modelo=ClaudeAnthropic(registrar_uso=api.almacen.registrar_uso_ia) if os.getenv('ANTHROPIC_API_KEY') else None
             plan=seleccionar(solicitud.pregunta,cid,modelo)
             if plan.hasta and plan.hasta>corte:
                 raise ValueError('No se permiten consultas posteriores al reloj simulado')

@@ -15,11 +15,12 @@ class Evaluador(Protocol):
 
 
 class ClienteJev:
-    def __init__(self, clave=None, modelo=None, transporte=None, esperar=time.sleep):
+    def __init__(self, clave=None, modelo=None, transporte=None, esperar=time.sleep, registrar_uso=None):
         self.clave=clave or os.getenv('TYPESAFE_API_KEY')
         self.modelo=modelo or os.getenv('JEV_MODEL','jev-1.13.0')
         self.transporte=transporte or self._http
         self.esperar=esperar
+        self._registrar_uso=registrar_uso
 
     def _http(self,payload):
         req=Request('https://api.typesafe.ai/v1/systemone',data=json.dumps(payload).encode(),
@@ -34,6 +35,14 @@ class ClienteJev:
         for intento in range(3):
             try:
                 respuesta=self.transporte(payload)
+                # Registrar incluso si luego falla la validación de las respuestas.
+                uso = respuesta.get('usage', {})
+                if (self._registrar_uso and isinstance(respuesta.get('model'), str)
+                        and all(type(uso.get(k)) is int and uso[k] >= 0 for k in ('input_tokens', 'output_tokens'))):
+                    self._registrar_uso({'proveedor': 'jev', 'modelo': respuesta['model'],
+                        'tokens_entrada': uso['input_tokens'], 'tokens_salida': uso['output_tokens'],
+                        'costo_usd': uso['input_tokens'] * .042 / 1_000_000
+                            if respuesta['model'] == 'jev-1.13.0' else None})
                 self._validar(respuesta,preguntas)
                 return {**respuesta,'duracion_ms':round((time.perf_counter()-inicio)*1000)}
             except HTTPError as error:

@@ -295,6 +295,11 @@ class Almacen:
         return list(self.memoria.get(self._clave_memoria(alerta), []))
 
     # --- bitácora encadenada
+    def registrar_uso_ia(self, datos: dict[str, Any]) -> None:
+        with self.transaccion():
+            self.registrar('consumo_ia', None, datos)
+        self.publicar('consumo_ia', {'proveedor': datos['proveedor']})
+
     def registrar(self, tipo: str, alert_id: str | None, datos: dict[str, Any]) -> EventoBitacora:
         with self._candado:
             anterior = self.bitacora[-1].huella if self.bitacora else HUELLA_INICIAL

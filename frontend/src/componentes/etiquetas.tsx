@@ -2,8 +2,8 @@ import { ETIQUETA_ESTADO } from "@/lib/formato";
 
 const ESTILO_SEVERIDAD: Record<string, string> = {
   critica: "border-rechazo bg-rechazo text-papel",
-  alta: "border-rechazo bg-rechazo text-papel",
-  media: "border-linea bg-marino-suave text-marino",
+  alta: "border-rechazo/10 bg-rechazo-suave text-rechazo",
+  media: "border-ambar/15 bg-ambar-suave text-ambar-tinta",
   baja: "border-linea text-tinta-3",
 };
 
@@ -13,7 +13,7 @@ const NOMBRE_SEVERIDAD: Record<string, string> = { critica: "Crítica", alta: "A
 export function Severidad({ nivel }: { nivel: string }) {
   return (
     <span
-      className={`inline-block rounded-doc border px-1.5 py-px text-[12px] font-semibold tracking-[0.04em] uppercase ${ESTILO_SEVERIDAD[nivel]}`}
+      className={`inline-block shrink-0 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${ESTILO_SEVERIDAD[nivel]}`}
     >
       <span className="sr-only">Severidad </span>
       {NOMBRE_SEVERIDAD[nivel] ?? nivel}
