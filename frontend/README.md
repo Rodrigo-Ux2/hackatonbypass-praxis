@@ -69,6 +69,8 @@ Las mutaciones del flujo de alertas pasan por acciones de servidor en `src/app/a
 
 ## Diseño y contexto
 
+La paleta se define en `:root` de `src/app/globals.css`: azul `#005A8D` para acciones, cian `#00A6C8` para acentos y oscuro `#1B2B3A` para navegación. Las superficies usan blanco y `#F2F2F2`, con texto `#222222` y `#666666`. El cian tiene una variante más oscura para texto sobre fondos claros. Los estados de advertencia, error y éxito conservan ámbar, rojo y verde; la selección usa azul y cian. Los alias existentes y los gráficos se derivan de los mismos tokens.
+
 [PRODUCT.md](../PRODUCT.md) describe usuarios y límites actuales. Los tokens están en `src/app/globals.css`; el contrato visual de la Bandeja vive en [la guía de superficie](../.impeccable/surfaces/frontend-src-app-bandeja-page-tsx.md). El diseño de expediente aplica a alertas; inventario conserva sus tokens con una estructura de planificación.
 
 Consulta [cumplimiento](../docs/cumplimiento-kit.md) para los informes históricos y [operación](../docs/operacion-y-validacion.md) para reproducir la validación del backend. La suite de interfaz verifica escritorio y móvil, teclado, conservación del chat y eventos. No sustituye una auditoría completa de accesibilidad.

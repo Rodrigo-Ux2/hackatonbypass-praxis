@@ -24,29 +24,29 @@ export function Navegacion({ alertas = [], conteos = {} }: { alertas?: Referenci
   }}>
     <div className="flex items-center justify-between px-5 py-4 lg:px-6 lg:pt-8 lg:pb-9">
       <Link href="/dashboard" className="flex items-center gap-3 no-underline" aria-label="Centinela, ir al dashboard">
-        <span className="grid size-10 place-items-center rounded-xl bg-acento text-white shadow-lg shadow-black/10"><Icono nombre="escudo" size={24} /></span>
-        <span><span className="block font-display text-[21px] font-semibold tracking-[-0.04em]">centinela<span className="text-[#70e2c1]">.</span></span><span className="block text-[10px] font-semibold tracking-[0.16em] text-slate-400 uppercase">Inteligencia de negocio</span></span>
+        <span className="grid size-10 place-items-center rounded-xl bg-secondary text-dark shadow-lg shadow-black/10"><Icono nombre="escudo" size={24} /></span>
+        <span><span className="block font-display text-[21px] font-semibold tracking-[-0.04em]">centinela<span className="text-secondary">.</span></span><span className="block text-[10px] font-semibold tracking-[0.16em] text-marino-tinta uppercase">Inteligencia de negocio</span></span>
       </Link>
       <button ref={menuBoton} type="button" aria-expanded={abierta} aria-controls="menu-secciones" aria-label={abierta ? "Cerrar menú" : "Abrir menú"} onClick={() => setAbierta(!abierta)} className="grid size-11 place-items-center rounded-xl hover:bg-white/10 lg:hidden"><Icono nombre={abierta ? "cerrar" : "menu"} /></button>
     </div>
     <nav id="menu-secciones" aria-label="Secciones principales" className={`${abierta ? "block" : "hidden"} min-h-0 flex-1 overflow-y-auto px-3 pb-5 lg:block`}>
-      <p className="px-4 pb-3 text-[10px] font-semibold tracking-[0.15em] text-slate-400 uppercase">Espacio de trabajo</p>
+      <p className="px-4 pb-3 text-[10px] font-semibold tracking-[0.15em] text-marino-tinta uppercase">Espacio de trabajo</p>
       <ul className="space-y-1">
         {SECCIONES.map((s, i) => <li key={s.href}>
-          {i === 1 && <p className="px-4 pt-7 pb-3 text-[10px] font-semibold tracking-[0.15em] text-slate-400 uppercase">Monitoreo del negocio</p>}
+          {i === 1 && <p className="px-4 pt-7 pb-3 text-[10px] font-semibold tracking-[0.15em] text-marino-tinta uppercase">Monitoreo del negocio</p>}
           {i === 7 && <div className="mx-4 my-5 border-t border-white/10" />}
           <Link href={s.href} aria-current={actual === s.href ? "page" : undefined} onClick={() => setAbierta(false)} className={`enlace-seccion ${actual === s.href ? "seleccionada" : ""}`}>
             <Icono nombre={s.icono} size={19} /><span className="flex-1">{s.nombre}</span>
             {!!conteos[s.href] && <span className="cifra rounded-md bg-white/10 px-1.5 py-0.5 text-[11px] font-semibold">{conteos[s.href]}</span>}
-            {actual === s.href && !conteos[s.href] && <span className="size-1.5 rounded-full bg-[#70e2c1]" />}
+            {actual === s.href && !conteos[s.href] && <span className="size-1.5 rounded-full bg-secondary" />}
           </Link>
         </li>)}
       </ul>
     </nav>
     <div className={`${abierta ? "block" : "hidden"} px-5 pb-5 lg:block`}>
       <div className="rounded-xl border border-white/10 bg-white/[0.035] p-4">
-        <p className="flex items-center gap-2 text-[12px] font-medium text-slate-200"><span className="size-1.5 rounded-full bg-[#70e2c1]" />Entorno de simulación</p>
-        <p className="mt-1.5 text-[11px] leading-relaxed text-slate-400">Distribuidora Andina<br />Datos sintéticos · COP</p>
+        <p className="flex items-center gap-2 text-[12px] font-medium text-papel"><span className="size-1.5 rounded-full bg-secondary" />Entorno de simulación</p>
+        <p className="mt-1.5 text-[11px] leading-relaxed text-marino-tinta">Distribuidora Andina<br />Datos sintéticos · COP</p>
       </div>
     </div>
   </aside>;

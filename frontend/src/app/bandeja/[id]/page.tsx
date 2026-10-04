@@ -87,7 +87,7 @@ export default async function Expediente({ params }: PageProps<"/bandeja/[id]">)
           {alerta.impacto.monto_cop == null ? (
             <span className="rounded-doc border border-linea px-3 py-1.5 text-[15px] text-tinta-2">Impacto no cuantificado</span>
           ) : (
-            <span className="rounded-doc bg-ambar px-3 py-1.5 font-display text-[18px] font-semibold text-marino">
+            <span className="rounded-doc bg-ambar px-3 py-1.5 font-display text-[18px] font-semibold text-dark">
               <span className="cifra">{formatoPesos(alerta.impacto.monto_cop)}</span> {ETIQUETA_IMPACTO[alerta.impacto.tipo_impacto]}
             </span>
           )}

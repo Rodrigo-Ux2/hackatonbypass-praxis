@@ -214,7 +214,7 @@ export function Dictamen({
               return (
                 <label
                   key={alt.accion_id}
-                  className="flex cursor-pointer gap-3 rounded-doc border border-linea bg-papel p-4 transition-[border-color,box-shadow] duration-150 ease-[var(--ease-salida)] hover:border-tinta-3 has-[:checked]:border-ambar has-[:checked]:shadow-[0_0_0_1px_var(--ambar)] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-marino"
+                  className="flex cursor-pointer gap-3 rounded-doc border border-linea bg-papel p-4 transition-[border-color,box-shadow] duration-150 ease-[var(--ease-salida)] hover:border-tinta-3 has-[:checked]:border-primary has-[:checked]:shadow-[0_0_0_1px_var(--primary)] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-marino"
                 >
                   <input
                     type="radio"
@@ -226,7 +226,7 @@ export function Dictamen({
                   />
                   <span className="min-w-0">
                     {alt.accion_id === recomendada && (
-                      <span className="mb-1.5 inline-flex items-center gap-1 rounded-doc bg-ambar px-1.5 py-px text-[12px] font-semibold text-marino">
+                      <span className="mb-1.5 inline-flex items-center gap-1 rounded-doc bg-marino-suave px-1.5 py-px text-[12px] font-semibold text-marino">
                         <svg aria-hidden width="12" height="12" viewBox="0 0 20 20" fill="currentColor"><path d="m10 2 2.4 5.2 5.6.6-4.2 3.8 1.2 5.6L10 14.4l-5 2.8 1.2-5.6L2 7.8l5.6-.6z" /></svg>
                         Recomendada
                       </span>

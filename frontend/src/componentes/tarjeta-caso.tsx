@@ -14,7 +14,7 @@ export function TarjetaCaso({ alerta, abierta = false }: { alerta: Alerta; abier
         aria-current={abierta ? "page" : undefined}
         className={`group block h-full rounded-doc border bg-papel p-4 no-underline transition-[border-color,box-shadow] duration-150 ease-[var(--ease-salida)] ${
           abierta
-            ? "border-ambar shadow-[0_0_0_1px_var(--ambar),0_6px_16px_-10px_rgba(15,35,65,0.35)]"
+            ? "border-primary ring-1 ring-primary shadow-sm"
             : "border-linea hover:border-tinta-3"
         }`}
       >

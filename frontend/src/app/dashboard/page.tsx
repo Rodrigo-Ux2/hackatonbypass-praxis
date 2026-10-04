@@ -20,7 +20,7 @@ export default async function Dashboard() {
     { nombre: "Alertas pendientes", valor: valor(activas.length), detalle: "En las seis áreas del negocio", icono: "campana", color: "azul" },
     { nombre: "Prioridad alta", valor: valor(urgentes.length), detalle: "Severidad alta o crítica", icono: "alerta", color: "rosa" },
     { nombre: "Propuestas listas", valor: valor(propuestas.length), detalle: "Esperando una decisión", icono: "check", color: "verde" },
-    { nombre: "En seguimiento", valor: valor(seguimiento.length), detalle: "Acciones ejecutadas en sandbox", icono: "reloj", color: "violeta" },
+    { nombre: "En seguimiento", valor: valor(seguimiento.length), detalle: "Acciones ejecutadas en sandbox", icono: "reloj", color: "cian" },
   ];
   return <main className="mx-auto max-w-[1600px] space-y-7 px-4 py-7 lg:px-8 xl:px-10">
     <header className="flex flex-wrap items-end justify-between gap-4">

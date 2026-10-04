@@ -31,7 +31,7 @@ export default async function ResumenDelDia() {
             : `${pendientes.length} ${pendientes.length === 1 ? "expediente espera" : "expedientes esperan"} su revisión`}
         </h1>
         {enRiesgo > 0 && (
-          <p className="mt-4 inline-flex items-center rounded-doc bg-ambar px-3 py-2 font-display text-[18px] font-semibold text-marino">
+          <p className="mt-4 inline-flex items-center rounded-doc bg-ambar px-3 py-2 font-display text-[18px] font-semibold text-dark">
             <span className="cifra">{formatoPesos(enRiesgo)}</span>&nbsp;en juego
           </p>
         )}
