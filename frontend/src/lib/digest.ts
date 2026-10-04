@@ -44,19 +44,26 @@ export function agruparDigest(alertas: Alerta[]): GrupoDigest[] {
 
 const pendiente = (a: Alerta) => porDecidir(a.estado) && !a.cerrada_por_recompra && a.estado_episodio !== "cerrado";
 
+/** Dinero en juego de las alertas pendientes: cada exposición una sola vez, con el tipo de alerta que la aporta.
+ * Las pérdidas ya facturadas quedan fuera: no son exposición. */
+export function exposiciones(alertas: Alerta[]): Map<string, { monto: number; tipo: string }> {
+  const resultado = new Map<string, { monto: number; tipo: string }>();
+  alertas.filter(pendiente).filter((a) => a.impacto.tipo_impacto !== "perdida_realizada").forEach((a) => {
+    // Las alertas de cartera no traen exposicion_id: el vencido de un cliente se cuenta una sola vez.
+    const clave = a.impacto.exposicion_id ?? (esDeCartera(a) ? `cartera:${a.entidad.entidad_id}` : a.alert_id);
+    const monto = a.impacto.monto_cop ?? 0;
+    if (monto >= (resultado.get(clave)?.monto ?? 0)) resultado.set(clave, { monto, tipo: a.tipo });
+  });
+  return resultado;
+}
+
 /** Cifras de la Bandeja: lo pendiente y el dinero comprometido, contando cada exposición una sola vez. */
 export function resumenBandeja(bandeja: Alerta[]) {
   const pendientes = bandeja.filter(pendiente);
-  const exposiciones = new Map<string, number>();
-  pendientes.filter((a) => a.impacto.tipo_impacto !== "perdida_realizada").forEach((a) => {
-    // Las alertas de cartera no traen exposicion_id: el vencido de un cliente se cuenta una sola vez.
-    const clave = a.impacto.exposicion_id ?? (esDeCartera(a) ? `cartera:${a.entidad.entidad_id}` : a.alert_id);
-    exposiciones.set(clave, Math.max(exposiciones.get(clave) ?? 0, a.impacto.monto_cop ?? 0));
-  });
   return {
     pendientes,
     criticas: pendientes.filter((a) => a.severidad === "alta" || a.severidad === "critica").length,
-    enRiesgo: [...exposiciones.values()].reduce((total, monto) => total + monto, 0),
+    enRiesgo: [...exposiciones(bandeja).values()].reduce((total, e) => total + e.monto, 0),
     perdidas: pendientes.filter((a) => a.impacto.tipo_impacto === "perdida_realizada")
       .reduce((total, a) => total + (a.impacto.monto_cop ?? 0), 0),
     enSeguimiento: bandeja.filter((a) => a.estado === "ejecutada").length,

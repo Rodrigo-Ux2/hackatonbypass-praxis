@@ -6,6 +6,10 @@ const fechaHora = new Intl.DateTimeFormat("es-CO", { dateStyle: "medium", timeSt
 
 export const formatoPesos = (valor: number | null | undefined) => valor == null ? "No cuantificado" : pesos.format(valor);
 export const formatoNumero = (valor: number) => numero.format(valor);
+/** Pesos abreviados para etiquetas de gráficos: $ 346,2 M o $ 820 mil. La cifra completa va en el detalle. */
+export const formatoPesosCorto = (valor: number) =>
+  Math.abs(valor) >= 1_000_000 ? `$ ${numero.format(valor / 1_000_000)} M`
+    : Math.abs(valor) >= 1_000 ? `$ ${numero.format(Math.round(valor / 1_000))} mil` : pesos.format(valor);
 export const formatoFechaLarga = (iso: string) => fechaLarga.format(new Date(`${iso.slice(0, 10)}T00:00:00Z`));
 export const formatoFechaCorta = (iso: string) => fechaCorta.format(new Date(`${iso.slice(0, 10)}T00:00:00Z`));
 export const formatoFechaHora = (iso: string) => fechaHora.format(new Date(iso));
