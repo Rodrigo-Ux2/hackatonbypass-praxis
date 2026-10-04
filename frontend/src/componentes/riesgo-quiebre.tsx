@@ -10,7 +10,7 @@ const ESTADO: Record<string, string> = {
 };
 const BODEGA: Record<string, string> = { "BOD-MDE": "Medellín", "BOD-BOG": "Bogotá" };
 
-/** Control diario de OPE-POL-007: cobertura, órdenes vencidas y quiebre proyectado al día simulado. */
+/** Control diario de OPE-POL-007: cobertura, órdenes vencidas y quiebre proyectado a la fecha de corte. */
 export function RiesgoQuiebre({ control, error }: { control: ControlAbastecimiento | null; error: string }) {
   return (
     <section aria-labelledby="titulo-riesgo">

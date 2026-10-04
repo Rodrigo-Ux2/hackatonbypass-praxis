@@ -29,6 +29,7 @@ El ejemplo común de estas guías sitúa el kit en `data/Kit_Equipos`. El kit no
 | `POLITICAS_BUSQUEDA` | `catalogo` por defecto; `pgvector` requiere modelo local, migración e índice preparado |
 | `POLITICAS_MODELO_CACHE` | Caché del modelo de embeddings; por defecto `backend/artifacts/politicas/modelo` |
 | `POLITICAS_DATABASE_URL` | Lectura del índice; vacío reutiliza `DATABASE_URL` |
+| `CENTINELA_ENV_FILE` | Archivo que la API carga al arrancar; por defecto el `.env` de la raíz. Vacío desactiva la carga (las pruebas lo hacen) |
 | `POLITICAS_INDEX_DATABASE_URL` | Escritura del índice por CLI; vacío reutiliza `APP_DATABASE_URL` |
 
 Compose configura explícitamente las URL internas, rutas del kit y modelos. No pasa automáticamente todas las variables de `.env` a la API. Para probar CSV usa el proceso local descrito abajo. Usa claves URL-encoded en las URL de conexión locales.
@@ -76,6 +77,14 @@ uv sync --locked
 uv run --env-file ../.env uvicorn plataforma.app:app --reload --port 8000
 ```
 
+Si ya tienes `backend/.venv` y no usas `uv`, arranca desde `backend/` con:
+
+```powershell
+.\.venv\Scripts\python.exe -m uvicorn plataforma.app:app --env-file ..\.env --host 127.0.0.1 --port 8000
+```
+
+La API carga el `.env` de la raíz al importarse, sin pisar variables ya definidas en el proceso, así que `--env-file` es opcional; guardar cambios en `.env` requiere reiniciar la API. Con una base remota ya cargada, usa sus URLs del `.env` y omite el arranque de la base local de Compose.
+
 En otra terminal, desde `frontend/`:
 
 ```powershell
@@ -106,7 +115,7 @@ Este comando no carga `.env` y limpia las conexiones/claves que podrían heredar
 
 ## Recorrido y modelos
 
-1. Consulta `GET /simulacion`. En una instalación con fuente y sin estado previo se inicia en 2025-10-01.
+1. Consulta `GET /simulacion`. Con fuente, la API opera al último día con datos (2026-09-30): al arrancar, un estado anterior (una instalación nueva empieza en 2025-10-01) se lleva a ese día con una sola detección, Vigía SQL de cartera incluido, y las alertas nuevas de Bandeja pasan a análisis. `POST /corte/actualizar` (botón «Revisar datos») repite la revisión sin duplicar causas.
 2. Para replay en otra fecha, `POST /simulacion/reiniciar?dia=2026-09-30` reinicia el estado; después `POST /simulacion/evaluar` barre churn, descuentos, margen, quiebre y ventas bajo costo al corte. Reiniciar no barre por sí solo. Para incluir cartera al cierre, reinicia en 2026-09-29 y avanza un día con PostgreSQL disponible.
 3. `POST /simulacion/avanzar?dias=1` avanza y barre; `GET /alertas` muestra Bandeja/Digest. Con orquestador, las nuevas alertas de Bandeja pueden generar llamadas de modelos automáticamente.
 4. El detalle permite analizar, decidir y consultar evidencia. Churn y cartera verifican resultados a 7/30/60 días desde la ejecución; los contactos comerciales se registran aparte. Revisa [contratos y API](contratos-y-api.md).
@@ -134,7 +143,10 @@ La [matriz de cumplimiento](cumplimiento-kit.md) conserva resultados de ejecucio
 
 | Síntoma | Revisión |
 |---|---|
-| Bandeja vacía al arrancar con fuente | Es lo esperado antes de avanzar/evaluar un corte con historia suficiente |
+| `configure DATABASE_URL` aunque está en `.env` | La API lee el `.env` de la raíz al arrancar: reiníciala tras editarlo. Si persiste, la variable está definida vacía en el proceso (prevalece sobre el archivo) o `CENTINELA_ENV_FILE` apunta a otro archivo. El `.env` del frontend no configura Python |
+| `UndefinedTable` después de conectar PostgreSQL | Faltan vistas o tablas de la versión actual. Desde `backend/`, ejecuta `uv run --env-file ../.env python -m herramientas.migrar_plataforma` contra la base indicada en `MIGRATION_DATABASE_URL`; no vuelve a cargar los datos del kit |
+| Expedientes de Bandeja en «Error» con `La API de Claude respondió 401` | `ANTHROPIC_API_KEY` inválida o revocada. Corrígela en `.env`, reinicia la API y pulsa «Revisar datos»: los análisis fallidos se reintentan en cada revisión |
+| Bandeja vacía al arrancar con fuente | La detección inicial falló (revisa el log de la API, normalmente la base no respondía): usa «Revisar datos» o `POST /corte/actualizar` |
 | Pricing/inventario responde 503 | Entrenar modelo y comprobar rutas/montajes; no basta con tener los CSV |
 | Pricing responde 409 | `fecha_corte` debe coincidir con el reloj |
 | Inventario rechaza un corte anterior | Entrenar un modelo para ese replay; no usar etiquetas del futuro |

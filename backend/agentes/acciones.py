@@ -82,12 +82,12 @@ def alternativas_mora(consultas: dict[str, ConsultaRegistrada]) -> list[Alternat
             if saldo > 0:
                 candidatas.append(_alternativa(
                     accion, parametros, saldo, f"saldo_tramo_{accion.tramo}", antiguedad_q.query_id,
-                    "Saldo del tramo según la antigüedad de facturas abiertas al día simulado"))
+                    "Saldo del tramo según la antigüedad de facturas abiertas al corte"))
     exceso = exposicion["saldo_abierto_cop"] - exposicion["cupo_cop"]
     if exceso > 0:
         candidatas.insert(1, _alternativa(
             REVISAR_CUPO, parametros, exceso, "exceso_sobre_cupo", exposicion_q.query_id,
-            "Saldo abierto menos cupo de crédito al día simulado"))
+            "Saldo abierto menos cupo de crédito al corte"))
     if not candidatas and any(q.nombre=='regla_mora' for q in consultas.values()):
         candidatas.append(Alternativa(accion_id='revision_pago', descripcion='Investigar el deterioro del pago con Cartera y el vendedor.',
             parametros=parametros, responsable='Cartera', roles_permitidos=['gerencia','cartera'],

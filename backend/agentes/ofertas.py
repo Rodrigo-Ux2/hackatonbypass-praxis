@@ -5,7 +5,7 @@ from agentes.retencion import validar_oferta
 
 def simular(snapshot,cid,solicitud):
     if snapshot.corte.isoformat()<'2026-01-01':
-        raise ValueError('Las políticas del kit aún no están vigentes')
+        raise ValueError('Las políticas comerciales aún no están vigentes')
     if len({l.sku for l in solicitud.lineas})!=len(solicitud.lineas):
         raise ValueError('Agrupe las cantidades de cada SKU en una sola línea')
     productos={p['sku']:p for p in snapshot.productos(cid)}
@@ -28,7 +28,7 @@ def simular(snapshot,cid,solicitud):
     total=round(decimal(venta)*decimal('1.19'))
     if not solicitud.contado and decimal(cartera['saldo_abierto_cop'])+total>decimal(cartera['cupo_cop']):
         if 'direccion_financiera' not in autoridades:
-            raise ValueError('El pedido excede el cupo: requiere autorización simulada de Dirección Financiera')
+            raise ValueError('El pedido excede el cupo: requiere autorización de Dirección Financiera')
     q=evidencia('oferta_retencion',snapshot.corte,filas,{'cliente_id':cid,'contado':solicitud.contado,
         'autorizaciones':[a.model_dump() for a in solicitud.autorizaciones],
         'formula':'Neto=cantidad*lista*(1-descuento/100); margen=neto-costo; total=neto*1.19'})

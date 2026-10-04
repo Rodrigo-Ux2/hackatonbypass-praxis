@@ -33,7 +33,8 @@ def base_aislada():
                 PostgresSaver(c).setup()
             yield url
         finally:
-            admin.execute(sql.SQL('DROP DATABASE {}').format(sql.Identifier(nombre)))
+            # Cada Almacen conserva su conexión abierta: FORCE la cierra al eliminar la base.
+            admin.execute(sql.SQL('DROP DATABASE {} WITH (FORCE)').format(sql.Identifier(nombre)))
 
 
 def evidencia(a):
@@ -98,3 +99,47 @@ def test_lease_interrumpido_y_rollback_conservan_trabajo(base_aislada):
         nuevo.registrar('no_debe_guardarse',None,{})
         raise RuntimeError('fallo antes de commit')
     assert not any(e.tipo=='no_debe_guardarse' for e in Almacen(base_aislada).bitacora)
+
+
+def _version(url):
+    with psycopg.connect(url) as c:
+        return c.execute('SELECT actualizado_en FROM centinela_app.estado WHERE id=1').fetchone()[0]
+
+
+def test_dos_procesos_comparten_estado_y_la_lectura_no_reescribe(base_aislada):
+    a, b = Almacen(base_aislada), Almacen(base_aislada)
+    version = _version(base_aislada)
+    with a.transaccion():
+        assert a.alertas['A-0001'].estado == 'nueva'
+    assert _version(base_aislada) == version  # solo lectura: ni estado ni auditoría nuevos
+    with b.transaccion():
+        b.cambiar_estado('A-0001', 'en_analisis', 'otro_proceso')
+    with a.transaccion():  # a no lo escribió: la versión cambió y vuelve a leer
+        assert a.alertas['A-0001'].estado == 'en_analisis'
+        a.registrar('desde_a', None, {})
+    with b.transaccion():
+        assert b.bitacora[-1].tipo == 'desde_a' and b.bitacora_integra()
+    with psycopg.connect(base_aislada) as c:
+        assert c.execute('SELECT count(*) FROM centinela_app.auditoria').fetchone()[0] == len(b.bitacora)
+
+
+def test_auditoria_alterada_se_rechaza_y_no_cambia_el_estado(base_aislada):
+    almacen = Almacen(base_aislada)
+    with almacen.transaccion():
+        almacen.registrar('original', None, {})
+    with psycopg.connect(base_aislada) as c:
+        c.execute("UPDATE centinela_app.auditoria SET huella='alterada' WHERE secuencia=1")
+    with pytest.raises(ValueError, match='auditoría'), almacen.transaccion():
+        almacen.registrar('posterior', None, {})
+    assert [e.tipo for e in Almacen(base_aislada).bitacora] == ['original']
+
+
+def test_se_reconecta_si_la_base_cierra_la_conexion(base_aislada):
+    almacen = Almacen(base_aislada)
+    pid = almacen._repositorio._conexion.info.backend_pid
+    with psycopg.connect(base_aislada, autocommit=True) as c:
+        c.execute('SELECT pg_terminate_backend(%s)', (pid,))
+    with almacen.transaccion():
+        almacen.registrar('tras_reconectar', None, {})
+    assert almacen._repositorio._conexion.info.backend_pid != pid
+    assert Almacen(base_aislada).bitacora[-1].tipo == 'tras_reconectar'

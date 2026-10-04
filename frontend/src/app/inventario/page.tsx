@@ -14,14 +14,14 @@ const TAMANO = 20;
 export default async function Inventario({ searchParams }: PageProps<"/inventario">) {
   const parametros = await searchParams;
   const valor = (clave: string) => typeof parametros[clave] === "string" ? parametros[clave] as string : "";
-  let corte = valor("corte");
   let error = "";
   let plan: PlanInventario | null = null;
   const meses = valor("meses") || "3";
   const sku = valor("sku").trim();
   const bodega = valor("bodega_id").trim();
   try {
-    if (!corte) corte = (await api<EstadoSimulacion>("/simulacion")).fecha_simulada;
+    // El plan siempre es al último día con datos: el modelo vigente se entrenó hasta esa fecha.
+    const corte = (await api<EstadoSimulacion>("/simulacion")).fecha_simulada;
     const consulta = new URLSearchParams({ corte, meses });
     if (sku) consulta.set("sku", sku);
     if (bodega) consulta.set("bodega_id", bodega);
@@ -44,7 +44,7 @@ export default async function Inventario({ searchParams }: PageProps<"/inventari
   const totalPaginas = Math.max(1, Math.ceil((plan?.resultados.length ?? 0) / TAMANO));
   const pagina = Math.min(totalPaginas, Math.max(1, Number.parseInt(valor("pagina"), 10) || 1));
   const visibles = plan?.resultados.slice((pagina - 1) * TAMANO, pagina * TAMANO) ?? [];
-  const enlacePagina = (p: number) => `/inventario?${new URLSearchParams({ corte, meses, sku, bodega_id: bodega, pagina: String(p) })}`;
+  const enlacePagina = (p: number) => `/inventario?${new URLSearchParams({ meses, sku, bodega_id: bodega, pagina: String(p) })}`;
   const primeros = plan?.resultados.flatMap((r) => r.meses.slice(0, 1)) ?? [];
   const compraAdicional = primeros.reduce((s, m) => s + m.cantidad_recomendada_a_comprar, 0);
   const ajustes = primeros.reduce((s, m) => s + m.reajustes_ordenes.filter((a) => a.accion !== "mantener").length, 0);
@@ -97,9 +97,6 @@ export default async function Inventario({ searchParams }: PageProps<"/inventari
       <RiesgoQuiebre control={riesgo} error={errorRiesgo} />
 
       <Form action="/inventario" scroll={false} className="superficie flex flex-wrap items-end gap-4 p-4">
-        <label className="text-sm font-semibold">Fecha de corte
-          <input className={CAMPO} type="date" name="corte" required defaultValue={corte} />
-        </label>
         <label className="text-sm font-semibold">Meses
           <select className={CAMPO} name="meses" defaultValue={meses}>
             {[1, 2, 3, 4, 5, 6].map((n) => <option key={n} value={n}>{n}</option>)}

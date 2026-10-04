@@ -55,6 +55,9 @@ class Almacen:
         self._suscriptores: dict[asyncio.Queue, asyncio.AbstractEventLoop] = {}
         self._repositorio = RepositorioPostgres(app_url) if app_url else None
         self._local = threading.local()
+        # Estado y versión (actualizado_en) que la memoria comparte con la base tras la última transacción.
+        self._sincronizado: dict[str, Any] | None = None
+        self._version: datetime | None = None
         self.ejemplos = ejemplos
         self._cargar()
         with self.transaccion():
@@ -116,11 +119,18 @@ class Almacen:
                 if not self._repositorio:
                     yield
                     return
-                with self._repositorio.unidad() as (c,d):
+                # Si la memoria sigue igual a lo último leído o escrito, la base solo envía el estado si otro
+                # proceso lo cambió desde entonces.
+                conocida=self._version if anterior==self._sincronizado else None
+                with self._repositorio.unidad(conocida) as (c,d,version):
                     self._local.conexion=c
                     if d is not None: self._restaurar(d)
+                    leido=self._snapshot() if d is not None else anterior if version is not None else None
                     yield
-                    self._repositorio.guardar(c,self._snapshot(),self.bitacora)
+                    actual=self._snapshot()
+                    if actual!=leido:  # una consulta de solo lectura no reescribe el estado
+                        version=self._repositorio.guardar(c,actual,self.bitacora)
+                self._sincronizado,self._version=actual,version
             except BaseException:
                 self._restaurar(anterior)
                 raise
@@ -154,10 +164,21 @@ class Almacen:
             for alert_id, (seguimiento, consultas) in revisiones:
                 self._aplicar_seguimiento(alert_id, seguimiento, consultas)
             creadas = [alerta for d in detecciones if (alerta := self._agregar(d)) is not None]
+        self._publicar_creadas(creadas)
+        return nueva, creadas
+
+    def detectar(self, vigia: Callable[[date], list[Deteccion]] | None) -> list[Alerta]:
+        """Repite la detección del Vigía al día actual sin mover la fecha: recoge lo que la fuente agregó ese día."""
+        with self._candado:
+            detecciones = vigia(self.fecha_simulada) if vigia is not None else []
+            creadas = [alerta for d in detecciones if (alerta := self._agregar(d)) is not None]
+        self._publicar_creadas(creadas)
+        return creadas
+
+    def _publicar_creadas(self, creadas: list[Alerta]) -> None:
         for alerta in creadas:
             self.publicar("alerta_creada", {"alert_id": alerta.alert_id, "tipo": alerta.tipo,
                                             "titulo": alerta.titulo, "severidad": alerta.severidad})
-        return nueva, creadas
 
     def reiniciar(self, dia: date | None) -> date:
         """Con un día inicial se descartan las alertas de ejemplo posteriores: ese día todavía no existían."""

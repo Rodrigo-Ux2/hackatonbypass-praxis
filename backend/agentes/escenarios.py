@@ -38,7 +38,7 @@ class Escenario:
 EVIDENCIA_CARTERA = (
     "deteccion_mora es la tendencia de pago: mediana de días de pago de facturas recientes frente al histórico. "
     "riesgo_mora_ml y factores_riesgo_ml son un modelo estadístico entrenado con el historial de facturas hasta el "
-    "día simulado: es evidencia de apoyo, no prueba. Si lo citas, preséntalo como probabilidad estimada por el modelo, "
+    "día de corte: es evidencia de apoyo, no prueba. Si lo citas, preséntalo como probabilidad estimada por el modelo, "
     "con su puesto entre los clientes; si dice sin_modelo, no lo uses.")
 
 

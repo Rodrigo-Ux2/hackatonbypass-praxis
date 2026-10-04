@@ -7,7 +7,7 @@ export default async function Configuracion() {
   const tarjeta = "rounded-doc border border-linea bg-papel p-5";
   return <main className="mx-auto max-w-[1080px] space-y-6 px-4 py-8 lg:px-8">
     <CabeceraControl titulo="Configuración" politicas={[`Perfil ${config.perfil}`, `Autonomía ${config.autonomia}`]}
-      nota={`${config.identidad} La aprobación habilita únicamente artefactos sandbox.`} />
+      nota={`${config.identidad} La aprobación genera tareas y borradores para ejecutar.`} />
     <section aria-labelledby="reglas" className={tarjeta}>
       <h2 id="reglas" className="font-display text-[20px] font-semibold">Reglas oficiales</h2>
       <dl className="mt-4 grid gap-4 sm:grid-cols-2">{Object.entries(config.reglas).map(([k, v]) => (
@@ -18,7 +18,7 @@ export default async function Configuracion() {
       </dl>
     </section>
     <section aria-labelledby="autoridades" className={tarjeta}>
-      <h2 id="autoridades" className="font-display text-[20px] font-semibold">Responsables y autoridades simuladas</h2>
+      <h2 id="autoridades" className="font-display text-[20px] font-semibold">Responsables y autoridades</h2>
       <dl className="mt-4 divide-y divide-linea-suave">{Object.entries(config.autoridades).map(([k, v]) => (
         <div key={k} className="grid gap-1 py-3 sm:grid-cols-[220px_1fr]">
           <dt className="font-semibold text-tinta first-letter:uppercase">{k.replaceAll("_", " ")}</dt>

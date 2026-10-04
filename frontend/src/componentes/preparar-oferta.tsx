@@ -19,7 +19,7 @@ export function PrepararOferta({ alertId, version, alternativas }: { alertId: st
     <p className="my-3 flex items-center gap-1 text-sm text-tinta-2">Crea una versión nueva por aprobar
       <Nota texto="Use los productos habituales del anexo. Precio, costo, margen, disponibilidad y crédito se validan al corte. Si faltan datos, complete primero las tareas de diagnóstico." /></p>
     <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); iniciar(async () => {
-      const r = await prepararOferta(alertId, { accion_id: accion, version_paquete: version, lineas, contado, autorizaciones, usuario: "cfo.demo", rol: "gerencia" });
+      const r = await prepararOferta(alertId, { accion_id: accion, version_paquete: version, lineas, contado, autorizaciones, usuario: "cfo", rol: "gerencia" });
       setError(r.ok ? "" : r.mensaje);
     }); }}>
       <fieldset disabled={pendiente} className="space-y-4">
@@ -32,13 +32,13 @@ export function PrepararOferta({ alertId, version, alternativas }: { alertId: st
         </div>)}
         <button type="button" disabled={lineas.length >= 10} onClick={() => setLineas([...lineas, { sku: "", cantidad: 1, descuento_pct: 0 }])} className="min-h-11 border px-3">Agregar producto</button>
         <label className="block"><input type="checkbox" checked={contado} onChange={(e) => setContado(e.target.checked)} /> Pago de contado</label>
-        <details><summary className="cursor-pointer">Registrar una excepción simulada <Nota texto="El CFO no concede automáticamente estas atribuciones. Registre la autoridad y su justificación. No se habilitan ventas bajo costo ni se levantan bloqueos por mora." /></summary>
+        <details><summary className="cursor-pointer">Registrar una excepción autorizada <Nota texto="El CFO no concede automáticamente estas atribuciones. Registre la autoridad y su justificación. No se habilitan ventas bajo costo ni se levantan bloqueos por mora." /></summary>
           <label className="block">Autoridad<select value={autoridad} onChange={(e) => setAutoridad(e.target.value as typeof autoridad)} className="ml-2 border p-2"><option value="">Seleccione</option><option value="gerencia_comercial">Gerencia Comercial</option><option value="direccion_financiera">Dirección Financiera</option></select></label>
           <label className="mt-2 block">Justificación<textarea value={motivo} maxLength={1000} onChange={(e) => setMotivo(e.target.value)} className="block w-full border p-2" /></label>
           <button type="button" disabled={!autoridad || motivo.trim().length < 10} className="mt-2 min-h-11 border px-3 disabled:opacity-50" onClick={() => {
-            if (autoridad) setAutorizaciones([...autorizaciones.filter((a) => a.autoridad !== autoridad), { autoridad, motivo, usuario: `${autoridad}.demo` }]);
+            if (autoridad) setAutorizaciones([...autorizaciones.filter((a) => a.autoridad !== autoridad), { autoridad, motivo, usuario: autoridad }]);
             setAutoridad(""); setMotivo("");
-          }}>Registrar autoridad simulada</button>
+          }}>Registrar autorización</button>
           <ul>{autorizaciones.map((a) => <li key={a.autoridad}>{a.autoridad.replaceAll("_", " ")}: {a.motivo} <button type="button" className="underline" onClick={() => setAutorizaciones(autorizaciones.filter((x) => x !== a))}>Quitar</button></li>)}</ul>
         </details>
         <button className="min-h-11 rounded-doc bg-marino px-4 text-papel">Validar y guardar nueva versión</button>

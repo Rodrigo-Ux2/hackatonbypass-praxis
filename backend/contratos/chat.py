@@ -25,9 +25,9 @@ class RespuestaChat(BaseModel):
 
 
 class ConfiguracionDemo(BaseModel):
-    perfil: str = 'kit_oficial'
+    perfil: str = 'oficial'
     autonomia: Literal['Propone'] = 'Propone'
-    identidad: str = 'Identidades y autoridades simuladas; sin autenticación empresarial.'
+    identidad: str = 'Usuarios y autoridades declarados por rol.'
     detectores: list[str] = ['cliente_en_fuga','descuento_fuera_politica','mora_creciente','margen_erosion','precio_fuera_lista','quiebre_stock','venta_bajo_costo']
     reglas: dict[str,str]
     autoridades: dict[str,str]

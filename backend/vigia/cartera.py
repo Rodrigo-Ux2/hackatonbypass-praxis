@@ -77,7 +77,7 @@ def _base(alert_id: str, corte: date, fila: dict[str, Any], consulta: ConsultaRe
         "entidad": Entidad(tipo_entidad=TipoEntidad.cliente, entidad_id=fila["cliente_id"],
                            etiqueta=f"Cliente {fila['cliente_id']} · {fila['segmento']}"),
         "confianza": Confianza(valor=0.85, nivel=NivelConfianza.alta,
-                               motivo="Saldos y días calculados de las facturas abiertas al día simulado"),
+                               motivo="Saldos y días calculados de las facturas abiertas al corte"),
         "evidence_refs": [consulta.query_id],
         "detector": DETECTOR,
         "fecha_simulada": corte,

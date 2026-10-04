@@ -37,13 +37,13 @@ def configuracion():
         'margen':'Alza de costo >5% sin ajuste de lista en 10 días hábiles (OPE-POL-007; salto a Bandeja, acumulado a Digest); '
                  'precio bajo la lista sin descuento registrado; caída >3 puntos del margen de 7 días frente a 8 semanas '
                  '(metricas.yaml) atribuida con el puente contable.'},
-        autoridades={'gerencia':'CFO simulado: aprobar planes dentro de política; no concede excepciones implícitas.',
+        autoridades={'gerencia':'CFO: aprueba planes dentro de política; no concede excepciones implícitas.',
             'gerencia_comercial':'Excepciones de descuento dentro del máximo especial de COM-POL-002.',
             'direccion_financiera':'Excepción expresa por exceso de cupo; no levanta bloqueos por mora.',
-            'gerencia_general':'Venta bajo costo requiere atribución específica. No habilitada en esta demo.'},
-        limitaciones=['Solo tareas y borradores sandbox.', 'No hay autenticación empresarial.',
-            'No se alteran umbrales en el perfil oficial.', 'Cupo y atributos del catálogo son foto final.',
-            'Las identidades declaradas no prueban autoridad real.'])
+            'gerencia_general':'Venta bajo costo requiere atribución específica de Gerencia General.'},
+        limitaciones=['Aprobar genera tareas y borradores; Centinela no modifica precios, órdenes ni pedidos.',
+            'El inicio de sesión corporativo no está integrado: la identidad se declara por rol.',
+            'No se alteran umbrales en el perfil oficial.', 'Cupo y atributos del catálogo son la foto actual.'])
 
 
 @router.post('/chat',response_class=EventSourceResponse,
@@ -62,12 +62,12 @@ def chat(solicitud:SolicitudChat):
             modelo=ClaudeAnthropic(registrar_uso=api.almacen.registrar_uso_ia) if os.getenv('ANTHROPIC_API_KEY') else None
             plan=seleccionar(solicitud.pregunta,cid,modelo)
             if plan.hasta and plan.hasta>corte:
-                raise ValueError('No se permiten consultas posteriores al reloj simulado')
+                raise ValueError('No se permiten consultas posteriores a la fecha de corte')
             snapshot=api.fuente(plan.hasta or corte)
             respuesta=consultar(plan,snapshot)
             with api.almacen.transaccion():
                 if api.almacen.fecha_simulada!=corte:
-                    raise ValueError('El reloj cambió; repita la consulta')
+                    raise ValueError('La fecha de corte cambió; repita la consulta')
                 for q in respuesta.consultas:api.almacen.consultas[q.query_id]=q
                 api.almacen.registrar('chat_consultado',solicitud.alert_id,
                     {'consulta':plan.model_dump(mode='json'),'query_ids':[q.query_id for q in respuesta.consultas],

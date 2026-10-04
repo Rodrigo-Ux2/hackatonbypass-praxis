@@ -2,7 +2,7 @@ import Link from "next/link";
 import Form from "next/form";
 
 import { AvisoError, BOTON_PRIMARIO, CABECERA_TABLA, CAMPO, CabeceraControl, Cifra, Dato, Indicadores, Lectura, MARCO_TABLA, Reglas } from "@/componentes/control";
-import { api, FalloApi, type ControlSemanal } from "@/lib/api";
+import { api, FalloApi, type ControlSemanal, type EstadoSimulacion } from "@/lib/api";
 import { formatoFechaCorta, formatoNumero, formatoPesos } from "@/lib/formato";
 
 const columnas = ["Vendedor", "Región", "Resultado", "Líneas", "Fuera de política", "Aprobables", "Bajo costo",
@@ -13,6 +13,7 @@ export default async function Descuentos({ searchParams }: PageProps<"/descuento
   const semana = typeof parametros.semana_fin === "string" ? parametros.semana_fin : "";
   let control: ControlSemanal | null = null;
   let error = "";
+  const corte = await api<EstadoSimulacion>("/simulacion").then((s) => s.fecha_simulada, () => undefined);
   try {
     const consulta = semana ? `?${new URLSearchParams({ semana_fin: semana })}` : "";
     control = await api<ControlSemanal>(`/descuentos/control${consulta}`);
@@ -37,7 +38,7 @@ export default async function Descuentos({ searchParams }: PageProps<"/descuento
 
       <Form action="/descuentos" scroll={false} className="superficie flex flex-wrap items-end gap-4 p-4">
         <label className="text-sm font-semibold">Semana que termina el
-          <input className={CAMPO} type="date" name="semana_fin" required defaultValue={control?.semana_fin ?? semana} />
+          <input className={CAMPO} type="date" name="semana_fin" required max={corte} defaultValue={control?.semana_fin ?? semana} />
         </label>
         <button className={BOTON_PRIMARIO} type="submit">Consultar semana</button>
       </Form>

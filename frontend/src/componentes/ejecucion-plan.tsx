@@ -22,7 +22,7 @@ function Tarea({ alertId, fecha, tarea }: { alertId: string; fecha: string; tare
     <details className="mt-2 text-sm"><summary className="cursor-pointer underline">Ver artefacto completo</summary><pre className="mt-2 overflow-auto whitespace-pre-wrap">{JSON.stringify(tarea, null, 2)}</pre></details>
     {tarea.paso_id && tarea.estado !== "realizada" && <form className="mt-3 space-y-3" onSubmit={(e) => {
       e.preventDefault(); iniciar(async () => {
-        const r = await actualizarTarea(alertId, tarea.paso_id!, { estado, fecha: dia, nota, usuario: "cfo.demo", rol: "gerencia" });
+        const r = await actualizarTarea(alertId, tarea.paso_id!, { estado, fecha: dia, nota, usuario: "cfo", rol: "gerencia" });
         setError(r.ok ? "" : r.mensaje); if (r.ok) setNota("");
       });
     }}>
@@ -40,8 +40,8 @@ function Tarea({ alertId, fecha, tarea }: { alertId: string; fecha: string; tare
 
 export function EjecucionPlan({ alertId, fecha, ejecuciones }: { alertId: string; fecha: string; ejecuciones: Esquemas["EjecucionSandbox"][] }) {
   return <section className="mt-8 border-t border-linea pt-6">
-    <h2 className="flex items-center gap-1 font-display text-[20px] font-semibold">Artefactos sandbox y tareas
-      <Nota alinear="izquierda" texto="La aprobación prepara borradores. Registre por separado lo realizado y el resultado del contacto. Identidad: CFO simulado." /></h2>
+    <h2 className="flex items-center gap-1 font-display text-[20px] font-semibold">Borradores y tareas
+      <Nota alinear="izquierda" texto="La aprobación prepara borradores. Registre por separado lo realizado y el resultado del contacto." /></h2>
     {ejecuciones.length === 0 && <p className="mt-3 text-tinta-2">Sin artefactos aprobados.</p>}
     {ejecuciones.map((e) => <div key={e.clave} className="mt-4">
       <p className="font-semibold">{e.accion_id} · versión {e.version_paquete} · aprobó {e.aprobado_por ?? "ver bitácora"}</p>
@@ -57,7 +57,7 @@ export function CerrarEpisodio({ alertId, consultas }: { alertId: string; consul
   const [pendiente, iniciar] = useTransition();
   return <details className="mt-8 border-t border-linea pt-4"><summary className="cursor-pointer font-semibold">Cerrar episodio con evidencia <Nota texto="Documente la revisión. Una recompra solo cierra la ausencia; no acredita recuperación sostenida ni atribución causal. Para evidencia actual, consulte al cliente en Chat y recargue." /></summary>
     <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); iniciar(async () => {
-      const r = await cerrarEpisodio(alertId, { motivo, query_ids: [evidencia], usuario: "cfo.demo", rol: "gerencia" });
+      const r = await cerrarEpisodio(alertId, { motivo, query_ids: [evidencia], usuario: "cfo", rol: "gerencia" });
       setError(r.ok ? "" : r.mensaje);
     }); }}>
       <label className="block">Evidencia del corte actual<select required value={evidencia} onChange={(e) => setEvidencia(e.target.value)} className="mt-1 block w-full border p-2">

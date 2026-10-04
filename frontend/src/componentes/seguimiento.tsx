@@ -10,7 +10,7 @@ function sumarDias(iso: string, dias: number): string {
   return new Date(new Date(`${iso.slice(0, 10)}T00:00:00Z`).getTime() + dias * DIA_MS).toISOString();
 }
 
-/** Qué pasó después de ejecutar: revisiones a 7, 30 y 60 días simulados, con las pendientes a la vista. */
+/** Qué pasó después de ejecutar: revisiones a 7, 30 y 60 días, con las pendientes a la vista. */
 export function Seguimiento({
   revisiones,
   letras,
@@ -72,7 +72,7 @@ export function Seguimiento({
               />
               <p className="font-mono text-[14px] text-tinta-3">
                 +{h} días{fecha && ` · ${formatoFechaCorta(fecha)}`} ·{" "}
-                {fuera ? "no observable: fuera del período del dataset" : "pendiente"}
+                {fuera ? "pendiente: aún no hay datos de esa fecha" : "pendiente"}
               </p>
             </li>
           );

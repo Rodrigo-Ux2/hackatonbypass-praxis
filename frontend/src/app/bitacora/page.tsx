@@ -9,8 +9,10 @@ const TIPO_EVENTO: Record<string, string> = {
   consumo_ia: "Consumo de IA registrado",
   cambio_estado: "Cambio de estado",
   decision_humana: "Decisión humana",
-  reloj_avanzado: "Reloj avanzado",
-  simulacion_reiniciada: "Simulación reiniciada",
+  reloj_avanzado: "Corte de datos actualizado",
+  simulacion_reiniciada: "Estado reiniciado",
+  oferta_simulada: "Oferta preparada",
+  pricing_simulado: "Precio evaluado",
   paquete_generado: "Propuesta de los agentes",
   evidencia_insuficiente: "Evidencia insuficiente",
   error_agente: "Error de los agentes",
@@ -42,7 +44,7 @@ function resumen(datos: Record<string, unknown>): string {
     const motivo = datos.motivo ? `: «${datos.motivo}»` : "";
     return `${datos.decision} ${datos.accion_id ?? ""} (${datos.usuario})${motivo}`;
   }
-  if ("fecha_simulada" in datos) return `fecha simulada ${datos.fecha_simulada}`;
+  if ("fecha_simulada" in datos) return `datos al ${datos.fecha_simulada}`;
   return Object.entries(datos)
     .filter(([, v]) => v !== null && v !== undefined && typeof v !== "object")
     .map(([k, v]) => `${k.replaceAll("_", " ")}: ${v}`)
@@ -65,7 +67,7 @@ export default async function PaginaBitacora({ searchParams }: PageProps<"/bitac
   return (
     <main className="mx-auto max-w-[1080px] space-y-6 px-4 py-8 lg:px-8">
       <CabeceraControl titulo="Bitácora" politicas={["Auditoría encadenada"]}
-        nota="Todo lo que hicieron el reloj, los agentes y las personas. Cada evento guarda la huella del anterior: cualquier cambio posterior rompe la cadena." />
+        nota="Todo lo que hicieron la detección automática, los agentes y las personas. Cada evento guarda la huella del anterior: cualquier cambio posterior rompe la cadena." />
 
       <p role="status" className={`flex items-center gap-2 rounded-doc border px-4 py-3 text-[15px] ${
         integra ? "border-exito/30 bg-exito-suave text-exito" : "border-rechazo/40 bg-rechazo-suave font-semibold text-rechazo"}`}>

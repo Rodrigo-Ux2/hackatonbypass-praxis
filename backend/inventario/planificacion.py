@@ -112,7 +112,7 @@ def planificar(datos, pronostico, metadata, corte, *, dias_adicionales=None):
         'El inventario futuro supone aplicar los reajustes y recibir el suministro recomendado en su periodo.',
         'No se modelan lotes mínimos, capacidad, caducidad ni restricciones contractuales de cancelación.',
         'El riesgo de proveedores lo evalúa JEV en cada caso de quiebre (/inventario/riesgo y Bandeja); no participa del forecasting.',
-        'Las órdenes del kit se reciben completas; sin eventos de recepción parcial no se reconstruyen saldos parciales.',
+        'Las órdenes de compra registradas se reciben completas; sin eventos de recepción parcial no se reconstruyen saldos parciales.',
         *metadata.get('limitaciones', [])]
     if validacion and not validacion.get('supera_baseline_mae'):
         avisos.append('LightGBM no supera el baseline de 30 días en MAE: revisar validación antes de operar compras.')

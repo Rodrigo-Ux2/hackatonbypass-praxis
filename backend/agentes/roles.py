@@ -140,7 +140,7 @@ def _alternativas(alternativas: list[Alternativa]) -> str:
 
 def _encabezado(alerta: Alerta, escenario: Escenario) -> str:
     return (f"Alerta {alerta.alert_id} ({alerta.tipo}) sobre {alerta.entidad.etiqueta}, "
-            f"día simulado {alerta.fecha_simulada.isoformat()}.\nTítulo del detector: {alerta.titulo}\n"
+            f"fecha de corte {alerta.fecha_simulada.isoformat()}.\nTítulo del detector: {alerta.titulo}\n"
             f"Contexto del escenario: {escenario.contexto}")
 
 

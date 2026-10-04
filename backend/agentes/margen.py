@@ -145,7 +145,7 @@ def _alternativas_alza(consultas):
         return ImpactoEsperado(monto_cop=max(0, total), formula_id=f'recuperacion_lista_{clave}_volumen_constante',
             query_ids=[opciones_q.query_id, revision.query_id], naturaleza=naturaleza, horizonte_dias=30,
             supuestos=['Margen mensual adicional frente a no ajustar, con el volumen de los últimos 28 días (cota superior).',
-                       *(f'Con elasticidad {e:g}: {_pesos(v)} al mes. Es un supuesto de sensibilidad, no una estimación del kit.'
+                       *(f'Con elasticidad {e:g}: {_pesos(v)} al mes. Es un supuesto de sensibilidad, no una estimación de los datos.'
                          for e, v in banda.items())])
 
     def alternativa(ident, descripcion, clave, extra, riesgos, restricciones=()):

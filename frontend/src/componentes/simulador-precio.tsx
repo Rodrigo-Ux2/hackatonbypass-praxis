@@ -10,7 +10,7 @@ const numero = new Intl.NumberFormat("es-CO", { maximumFractionDigits: 1 });
 const campo = "mt-1 block w-36 rounded-doc border border-linea bg-papel px-3 py-2 text-tinta";
 const NIVEL: Record<string, string> = { alta: "Alta", media: "Media", baja: "Baja" };
 
-/** Simulador de pricing existente (CatBoost + elasticidad de referencia) al corte del reloj. No publica precios. */
+/** Simulador de pricing (CatBoost + elasticidad de referencia) a la fecha de corte. No publica precios. */
 export function SimuladorPrecio({ fechaCorte, skuInicial = "", costoInicial }: {
   fechaCorte: string; skuInicial?: string; costoInicial?: number;
 }) {
@@ -24,7 +24,7 @@ export function SimuladorPrecio({ fechaCorte, skuInicial = "", costoInicial }: {
 
   return (
     <section id="simulador" aria-labelledby="titulo-simulador" className="rounded-doc border border-linea bg-papel p-5">
-      <h2 id="titulo-simulador" className="flex items-center gap-2 font-display text-[20px] font-semibold">Simular un precio ante un nuevo costo
+      <h2 id="titulo-simulador" className="flex items-center gap-2 font-display text-[20px] font-semibold">Evaluar un precio ante un nuevo costo
         <Nota alinear="izquierda" texto="Usa el modelo de demanda entrenado hasta el corte y descarta precios bajo el margen mínimo. Sobre el precio más alto observado, la caída de demanda depende de la elasticidad de referencia, que es un supuesto. No cambia ningún precio." /></h2>
       <form className="mt-4 flex flex-wrap items-end gap-4" onSubmit={(e) => {
         e.preventDefault();
@@ -47,7 +47,7 @@ export function SimuladorPrecio({ fechaCorte, skuInicial = "", costoInicial }: {
             <input required className={campo} type="number" min={0} max={6} step="0.1" value={elasticidad} onChange={(e) => setElasticidad(e.target.value)} />
           </label>
           <button className="min-h-11 rounded-doc bg-marino px-5 py-2 font-semibold text-papel hover:bg-marino-2 disabled:opacity-60" type="submit">
-            {pendiente ? "Simulando…" : "Simular"}
+            {pendiente ? "Evaluando…" : "Evaluar"}
           </button>
         </fieldset>
       </form>

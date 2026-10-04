@@ -267,7 +267,7 @@ def crear_grafo(dep: Dependencias):
         if alerta.estado != EstadoAlerta.en_analisis or alerta.estado_episodio not in ('activo', 'en_observacion'):
             raise FalloAgente('contexto_obsoleto', 'El episodio cambió durante la investigación')
         if alerta.data_version and alerta.fecha_simulada != dep.almacen.fecha_simulada:
-            raise FalloAgente('contexto_obsoleto', 'El reloj cambió durante la investigación; vuelva a analizar')
+            raise FalloAgente('contexto_obsoleto', 'La fecha de corte cambió durante la investigación; vuelva a analizar')
         fuente = getattr(dep.evidencia, 'fuente', None)
         if alerta.data_version and fuente and fuente(alerta.fecha_simulada).version != alerta.data_version:
             raise FalloAgente('contexto_obsoleto', 'Los datos cambiaron durante la investigación; vuelva a analizar')

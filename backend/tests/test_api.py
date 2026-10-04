@@ -1,4 +1,5 @@
 import json
+import os
 from datetime import date, timedelta
 
 import psycopg
@@ -305,3 +306,63 @@ def test_sin_tendencia_abierta_la_concentracion_crea_su_alerta_y_el_digest_no_se
     digest, propia = (almacen.alertas[i] for i in cliente.post("/simulacion/avanzar").json()["alertas_creadas"])
     assert digest.estado == EstadoAlerta.nueva  # Digest: solo con el botón Analizar
     assert propia.tipo == "concentracion_cartera" and propia.estado == EstadoAlerta.propuesta
+
+
+def _fuente_al_corte(monkeypatch, barridos):
+    """Fuente falsa: registra el corte de cada barrido de snapshot sin leer datos."""
+    monkeypatch.setattr(aplicacion, "fuente", lambda corte: corte)
+    monkeypatch.setattr(aplicacion, "_barrer_todo", lambda snapshot: barridos.append(snapshot) or [])
+
+
+def test_actualizar_lleva_al_ultimo_dia_con_datos_y_detecta_una_sola_vez(monkeypatch):
+    cortes, barridos = [], []
+    monkeypatch.setattr(aplicacion, "vigia", _vigia_falso(cortes))
+    _fuente_al_corte(monkeypatch, barridos)
+    cliente.post("/simulacion/reiniciar", params={"dia": "2026-07-12"})
+    r = cliente.post("/corte/actualizar").json()
+    assert r["fecha_simulada"] == "2026-09-30" and len(r["alertas_creadas"]) == 1
+    # Ya en el último día, repite la detección (Vigía SQL incluido) sin duplicar la causa.
+    assert cliente.post("/corte/actualizar").json() == {"fecha_simulada": "2026-09-30", "alertas_creadas": []}
+    assert cortes == barridos == [date(2026, 9, 30), date(2026, 9, 30)]
+
+
+def test_actualizar_sin_fuente_responde_503():
+    r = cliente.post("/corte/actualizar")
+    assert r.status_code == 503 and r.json()["codigo"] == "sin_fuente"
+
+
+def test_al_iniciar_la_api_se_pone_al_dia_con_la_fuente(monkeypatch):
+    cortes, barridos = [], []
+    monkeypatch.setattr(aplicacion, "vigia", _vigia_falso(cortes))
+    _fuente_al_corte(monkeypatch, barridos)
+    cliente.post("/simulacion/reiniciar", params={"dia": "2026-07-12"})
+    with TestClient(app) as iniciado:
+        assert iniciado.get("/simulacion").json()["fecha_simulada"] == "2026-09-30"
+    with TestClient(app):
+        pass  # ya al día: no vuelve a detectar al reiniciar la API
+    assert cortes == barridos == [date(2026, 9, 30)]
+
+
+def test_el_env_de_la_raiz_no_pisa_variables_del_proceso(monkeypatch, tmp_path):
+    from plataforma.entorno import cargar_entorno
+    archivo = tmp_path / ".env"
+    archivo.write_text("CENTINELA_PRUEBA_A=archivo\nCENTINELA_PRUEBA_B=archivo\n", encoding="utf-8")
+    monkeypatch.setenv("CENTINELA_PRUEBA_B", "proceso")
+    monkeypatch.delenv("CENTINELA_PRUEBA_A", raising=False)
+    monkeypatch.setenv("CENTINELA_ENV_FILE", "")
+    cargar_entorno()
+    assert "CENTINELA_PRUEBA_A" not in os.environ  # vacío desactiva la carga
+    monkeypatch.setenv("CENTINELA_ENV_FILE", str(archivo))
+    cargar_entorno()
+    assert os.environ["CENTINELA_PRUEBA_A"] == "archivo" and os.environ["CENTINELA_PRUEBA_B"] == "proceso"
+    monkeypatch.delenv("CENTINELA_PRUEBA_A")
+
+
+def test_revisar_datos_reintenta_los_analisis_fallidos(monkeypatch):
+    _con_orquestador_falso(monkeypatch)
+    monkeypatch.setattr(aplicacion, "vigia", None)
+    _fuente_al_corte(monkeypatch, [])
+    almacen.cambiar_estado("A-0001", EstadoAlerta.en_analisis, "prueba")
+    almacen.cambiar_estado("A-0001", EstadoAlerta.error, "orquestador")
+    r = cliente.post("/corte/actualizar").json()
+    assert r["alertas_creadas"] == [] and almacen.alertas["A-0001"].estado == "propuesta"

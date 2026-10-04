@@ -74,11 +74,18 @@ def datos_al_corte(corte, objetivo='pedidos'):
 
 
 def generar_plan(corte, meses=3, sku=None, bodega_id=None):
+    """Pronosticar toma segundos: con el mismo modelo, los mismos CSV y la misma consulta se reutiliza el plan."""
     modelo = cargar_modelo(corte)
     raiz = ruta_kit()
     if raiz is None:
         raise FileNotFoundError('Configure INVENTARIO_KIT_DIR o KIT_DIR con los CSV del kit')
-    datos = cargar_csv(raiz, objetivo=modelo.metadata['objetivo'], corte=corte)
+    huella = tuple((str(f), f.stat().st_mtime) for f in sorted(raiz.rglob('*.csv')))
+    return _plan(modelo, str(raiz), huella, corte, meses, sku or None, bodega_id or None)
+
+
+@lru_cache(maxsize=16)
+def _plan(modelo, raiz, huella, corte, meses, sku, bodega_id):
+    datos = cargar_csv(Path(raiz), objetivo=modelo.metadata['objetivo'], corte=corte)
     pronostico = modelo.pronosticar(datos, corte, meses)
     if sku:
         pronostico = pronostico.loc[pronostico.sku == sku]

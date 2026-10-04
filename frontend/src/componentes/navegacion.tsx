@@ -45,8 +45,8 @@ export function Navegacion({ alertas = [], conteos = {} }: { alertas?: Referenci
     </nav>
     <div className={`${abierta ? "block" : "hidden"} px-5 pb-5 lg:block`}>
       <div className="rounded-xl border border-white/10 bg-white/[0.035] p-4">
-        <p className="flex items-center gap-2 text-[12px] font-medium text-papel"><span className="size-1.5 rounded-full bg-secondary" />Entorno de simulación</p>
-        <p className="mt-1.5 text-[11px] leading-relaxed text-marino-tinta">Distribuidora Andina<br />Datos sintéticos · COP</p>
+        <p className="flex items-center gap-2 text-[12px] font-medium text-papel"><span className="size-1.5 rounded-full bg-secondary" />Distribuidora Andina</p>
+        <p className="mt-1.5 text-[11px] leading-relaxed text-marino-tinta">Base comercial y financiera<br />Cifras en pesos (COP)</p>
       </div>
     </div>
   </aside>;

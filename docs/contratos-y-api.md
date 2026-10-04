@@ -27,6 +27,7 @@ Fechas de negocio en ISO; horas de eventos con zona horaria. Moneda COP. Los con
 |---|---|---|
 | GET | `/simulacion` | Fecha actual y límites |
 | POST | `/simulacion/avanzar` | `dias` entre 1 y 31; barridos de snapshot por día y Vigía SQL de cartera en el día final. El monitor revisa cada horizonte cruzado en su fecha exacta. Programa análisis de nuevas alertas de Bandeja. 503 `datos_no_disponibles` si el Vigía o la base fallan, con reversión del avance |
+| POST | `/corte/actualizar` | Lleva el estado al último día con datos o, si ya está ahí, repite la detección: Vigía SQL de cartera, verificaciones vencidas y barridos de snapshot; analiza las alertas nuevas de Bandeja. 503 sin fuente. La API lo ejecuta también al arrancar si el estado está atrasado |
 | POST | `/simulacion/evaluar` | Barrido de churn, descuentos, margen, quiebre y ventas bajo costo al corte actual; 503 sin fuente. La mora la detecta el Vigía SQL al avanzar |
 | POST | `/ventas/evaluar` | Evalúa solo ventas bajo costo en la fuente al reloj actual; emite notificaciones y programa informes sin esperar a Claude. Idempotente si no cambian las ventas |
 | POST | `/alertas/{alert_id}/revisada` | Gerencia da por recibida una notificación de venta bajo costo; usuario, rol, nota opcional y `informe_generado_en` opcional (409 si la versión cambió) |

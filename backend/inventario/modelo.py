@@ -142,7 +142,7 @@ def entrenar(datos, meses=3, folds=3, iteraciones=160):
         'filas_entrenamiento': len(filas), 'datos_sha256': huella, 'parametros': PARAMETROS,
         'iteraciones': iteraciones, 'validacion': reporte,
         'limitaciones': [
-            'ABC histórica reconstruida con ventas de 90 días; no se usa la ABC final del kit en features.',
+            'ABC histórica reconstruida con ventas de 90 días; no se usa la ABC actual del catálogo en features.',
             'Pedidos mide demanda solicitada bruta: no se usan cancelaciones sin fecha del evento.'
             if datos.objetivo == 'pedidos' else 'Salidas mide demanda atendida; puede subestimar demanda en quiebres.',
             'Un año de historia no permite validar estacionalidad anual recurrente.',

@@ -102,7 +102,7 @@ export default async function Margen({ searchParams }: PageProps<"/margen">) {
             {skusPendientes > 0 && <Dato tono="exito" valor={`${formatoNumero(skusPendientes)} SKU`}>
               Revisar precio{proximoPlazo && ` antes del ${formatoFechaCorta(proximoPlazo.fecha_limite)}`}</Dato>}
             {control.precios_fuera_lista.length > 0 && <Dato tono="exito" valor={formatoNumero(control.precios_fuera_lista.length)}>Corregir precios bajo lista</Dato>}
-            <p className="pt-1"><Link href="#simulador" className="font-semibold text-marino underline">Simular un precio</Link></p>
+            <p className="pt-1"><Link href="#simulador" className="font-semibold text-marino underline">Evaluar un precio</Link></p>
           </>}
         />
 
@@ -161,7 +161,7 @@ export default async function Margen({ searchParams }: PageProps<"/margen">) {
                       <ul className="space-y-1">{r.skus.map((s) => <li key={s.sku}>
                         <span className="font-mono">{s.sku}</span> · margen {pct(s.margen_neto_antes_pct)} → {pct(s.margen_neto_ahora_pct)}
                         {" "}(mín. {pct(s.margen_minimo_pct, 0)}){" "}
-                        <Link className="underline" href={`/margen?sku=${s.sku}&costo=${s.costo_nuevo_cop}#simulador`}>simular</Link>
+                        <Link className="underline" href={`/margen?sku=${s.sku}&costo=${s.costo_nuevo_cop}#simulador`}>evaluar precio</Link>
                       </li>)}</ul>
                     </td>
                     <td className="cifra px-3 py-3">{formatoFechaCorta(r.fecha_limite)}

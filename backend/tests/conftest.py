@@ -1,7 +1,11 @@
 import json
+import os
 from pathlib import Path
 
 import pytest
+
+# Las pruebas nunca toman las conexiones ni las claves del .env de la raíz.
+os.environ['CENTINELA_ENV_FILE'] = ''
 
 from contratos.alerta import EstadoAlerta
 from contratos.paquete import DecisionPackage

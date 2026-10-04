@@ -37,4 +37,4 @@ def resumir(eventos, *, persistente: bool) -> ConsumoIA:
         alcance='Respuestas con uso informado desde la activación del registro, incluidos chat, informes y agentes. '
                 'Las ejecuciones anteriores y los fallos sin datos de uso no se pueden reconstruir. '
                 'Importes estimados con las tarifas configuradas del backend, no una factura del proveedor. '
-                'Las fechas corresponden a llamadas reales, no al reloj simulado.')
+                'Las fechas corresponden al momento de cada llamada, no a la fecha de corte de los datos.')

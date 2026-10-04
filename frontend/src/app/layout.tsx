@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Source_Sans_3, Space_Grotesk } from "next/font/google";
 
-import { BotonAvanzar } from "@/componentes/boton-avanzar";
+import { BotonActualizar } from "@/componentes/boton-actualizar";
 import { EventosEnVivo } from "@/componentes/eventos-en-vivo";
 import { Navegacion, TituloSeccion } from "@/componentes/navegacion";
 import { Icono } from "@/componentes/icono";
@@ -57,12 +57,12 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
                       <circle cx="10" cy="10" r="7" />
                       <path d="M10 6v4l2.5 2" strokeLinecap="round" />
                     </svg>
-                    <span className="sr-only">Fecha de corte</span>
+                    <span className="text-tinta-3">Datos al</span>
                     <time dateTime={simulacion.fecha_simulada} className="cifra font-semibold text-tinta">
                       {formatoFechaLarga(simulacion.fecha_simulada)}
                     </time>
                   </p>
-                  <BotonAvanzar deshabilitado={simulacion.fecha_simulada >= simulacion.fecha_fin} />
+                  <BotonActualizar />
                 </>
               ) : (
                 <p role="status" className="text-[15px] text-rechazo">

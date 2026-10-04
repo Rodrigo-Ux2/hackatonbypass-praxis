@@ -4,10 +4,13 @@ El adaptador CSV es exclusivamente para replay/local. Producción usa vistas RO.
 No se reconstruye la fecha de cancelación: el kit no contiene ese evento.
 """
 import csv
+import functools
 import hashlib
 import json
 import os
 import statistics
+import threading
+import time
 from collections import defaultdict
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
@@ -18,7 +21,7 @@ from contratos.consulta import ConsultaRegistrada
 
 VERSION = "cliente-metricas-3"
 POLITICA_DESDE = date(2026, 1, 1)
-LIMITACION = "Cancelación, cupo y clase ABC son la foto final del kit; no hay versiones históricas de esos atributos."
+LIMITACION = "Cancelación, cupo y clase ABC son la foto actual del maestro de clientes; no hay versiones históricas de esos atributos."
 BODEGAS = {"Medellín": "BOD-MDE", "Pereira": "BOD-MDE", "Barranquilla": "BOD-MDE",
            "Cartagena": "BOD-MDE", "Bogotá": "BOD-BOG", "Bucaramanga": "BOD-BOG", "Cali": "BOD-BOG"}
 MARGENES = {"Hogar": 25, "Aseo": 22, "Alimentos": 15, "Bebidas": 18,
@@ -211,10 +214,43 @@ def cargar_postgres(url,corte):
             leer('v_stock_historico','fecha'),leer('v_precios_historicos','fecha_vigencia'),leer('v_costos_historicos','fecha_vigencia'))
 
 
+class FuenteCacheada:
+    """Reutiliza el Snapshot de un corte durante unos minutos: leer las vistas de una base remota tarda segundos y
+    cada pantalla pide el suyo. `refrescar` obliga a releer (al revisar datos nuevos). El Snapshot no se modifica
+    tras construirse; su `cache` de cálculos es compartible."""
+    VIGENCIA_S = 300
+    CORTES = 2
+
+    def __init__(self, cargar):
+        self._cargar = cargar
+        self._candado = threading.Lock()
+        self._guardados: dict[date, tuple[float, Snapshot]] = {}
+
+    def __call__(self, corte):
+        with self._candado:  # quien llega durante una lectura espera el mismo resultado en vez de repetirla
+            guardado = self._guardados.pop(corte, None)
+            if guardado is None or time.monotonic() - guardado[0] > self.VIGENCIA_S:
+                guardado = (time.monotonic(), self._cargar(corte))
+            self._guardados[corte] = guardado
+            while len(self._guardados) > self.CORTES:
+                self._guardados.pop(next(iter(self._guardados)))
+            return guardado[1]
+
+    def refrescar(self):
+        with self._candado:
+            self._guardados.clear()
+
+
+@functools.cache
+def _fuente(modo, ubicacion):
+    cargar = cargar_csv if modo == 'csv' else cargar_postgres
+    return FuenteCacheada(lambda corte: cargar(Path(ubicacion) if modo == 'csv' else ubicacion, corte))
+
+
 def fuente_configurada():
+    """La API, el monitor y los agentes comparten la misma fuente y su caché."""
     if os.getenv('CENTINELA_DATOS')=='csv':
-        raiz=Path(os.environ['KIT_DIR'])
-        return lambda corte:cargar_csv(raiz,corte)
+        return _fuente('csv', os.environ['KIT_DIR'])
     if os.getenv('DATABASE_URL'):
-        return lambda corte:cargar_postgres(os.environ['DATABASE_URL'],corte)
+        return _fuente('postgres', os.environ['DATABASE_URL'])
     return None

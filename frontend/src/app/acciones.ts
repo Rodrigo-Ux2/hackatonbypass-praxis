@@ -19,8 +19,8 @@ async function ejecutar(accion: () => Promise<unknown>): Promise<ResultadoAccion
   return { ok: true };
 }
 
-export async function avanzarDia(): Promise<ResultadoAccion> {
-  return ejecutar(() => api("/simulacion/avanzar?dias=1", { method: "POST" }));
+export async function actualizarCorte(): Promise<ResultadoAccion> {
+  return ejecutar(() => api("/corte/actualizar", { method: "POST" }));
 }
 
 export async function decidir(alertId: string, decision: DecisionHumana): Promise<ResultadoAccion> {
@@ -33,13 +33,9 @@ export async function analizar(alertId: string): Promise<ResultadoAccion> {
   return ejecutar(() => api(`/alertas/${encodeURIComponent(alertId)}/analizar`, { method: "POST" }));
 }
 
-export async function evaluarDia(): Promise<ResultadoAccion> {
-  return ejecutar(() => api('/simulacion/evaluar', { method: 'POST' }));
-}
-
 export async function registrarSeguimiento(alertId: string, fecha: string, nota: string): Promise<ResultadoAccion> {
   return ejecutar(() => api(`/alertas/${encodeURIComponent(alertId)}/seguimientos`, {
-    method: 'POST', body: JSON.stringify({ fecha, nota, tipo: 'contacto', usuario: 'cfo.demo' }),
+    method: 'POST', body: JSON.stringify({ fecha, nota, tipo: 'contacto', usuario: 'cfo' }),
   }));
 }
 
@@ -76,7 +72,7 @@ export async function simularPrecio(solicitud: components["schemas"]["SolicitudP
 
 export async function marcarRevisada(alertId: string, nota: string, informeGeneradoEn: string): Promise<ResultadoAccion> {
   return ejecutar(() => api(`/alertas/${encodeURIComponent(alertId)}/revisada`, {
-    method: "POST", body: JSON.stringify({ usuario: "cfo.demo", rol: "gerencia", nota: nota || null,
+    method: "POST", body: JSON.stringify({ usuario: "cfo", rol: "gerencia", nota: nota || null,
       informe_generado_en: informeGeneradoEn }),
   }));
 }

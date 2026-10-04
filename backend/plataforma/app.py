@@ -1,5 +1,10 @@
-"""API pública de Centinela (plan, sección 6.3). Datos de ejemplo más las alertas que crea el Vigía al avanzar el reloj."""
+"""API pública de Centinela (plan, sección 6.3). Opera al último día con datos de la fuente; sin fuente, datos de ejemplo."""
 
+from plataforma.entorno import cargar_entorno
+
+cargar_entorno()  # antes de importar módulos que leen la configuración al cargarse
+
+import asyncio
 import logging
 import os
 import threading
@@ -46,6 +51,15 @@ from plataforma.soporte import router as soporte_router
 
 @asynccontextmanager
 async def ciclo_vida(app):
+    tareas = BackgroundTasks()
+    try:
+        with almacen.transaccion():
+            if fuente is not None and almacen.fecha_simulada < FECHA_FIN:
+                _actualizar_corte(tareas)
+    except Exception:
+        logging.getLogger(__name__).exception('No se pudo llevar el estado al último día con datos al iniciar')
+    # Sin persistencia, los análisis de las alertas nuevas corren tras el arranque, no lo retrasan.
+    analisis = asyncio.create_task(tareas()) if tareas.tasks else None
     detener = threading.Event()
     def worker():
         while not detener.is_set():
@@ -59,6 +73,7 @@ async def ciclo_vida(app):
     if hilo: hilo.start()
     yield
     detener.set()
+    if analisis: analisis.cancel()
     if hilo: hilo.join(timeout=5)
 
 
@@ -145,7 +160,7 @@ def simular_pricing(solicitud: SolicitudPricing):
     from pricing.servicio import simular_configurado
     from datos.clientes import evidencia
     if solicitud.fecha_corte != almacen.fecha_simulada:
-        raise HTTPException(409,('corte_inconsistente','Use el corte del reloj simulado'))
+        raise HTTPException(409,('corte_inconsistente','Use la fecha de corte vigente'))
     try:
         resultado = simular_configurado(solicitud)
     except FileNotFoundError as exc:
@@ -205,7 +220,7 @@ def control_descuentos(semana_fin: date | None = None) -> ControlSemanal:
         raise HTTPException(503, ('sin_fuente', 'Configure DATABASE_URL o CENTINELA_DATOS=csv y KIT_DIR'))
     inicio, fin = semana_cerrada(semana_fin or almacen.fecha_simulada)
     if fin > almacen.fecha_simulada:
-        raise HTTPException(409, ('semana_abierta', 'La semana todavía no termina en el reloj simulado'))
+        raise HTTPException(409, ('semana_abierta', 'La semana todavía no termina en la fecha de corte'))
     control = control_semanal(fuente(almacen.fecha_simulada), fin)
     if control is None:
         raise HTTPException(422, ('politica_no_vigente', f'COM-POL-002 no estaba vigente la semana del {inicio}'))
@@ -307,11 +322,47 @@ def avanzar(tareas: BackgroundTasks, dias: int = Query(1, ge=1, le=31)) -> Resul
     return ResultadoAvance(fecha_simulada=fecha, alertas_creadas=nuevas)
 
 
+def _releer_fuente():
+    """Las revisiones explícitas leen la fuente de nuevo, sin la caché de las pantallas."""
+    if refrescar := getattr(fuente, 'refrescar', None):
+        refrescar()
+
+
+def _actualizar_corte(tareas) -> ResultadoAvance:
+    """La operación trabaja al último día con datos. Un estado anterior (una instalación nueva empieza en FECHA_INICIO)
+    se lleva a ese día con una sola detección; ya en él, se repite la detección para recoger datos nuevos del día.
+    Incluye el Vigía SQL de cartera, que /simulacion/evaluar no ejecuta. Las causas ya alertadas no se duplican."""
+    _releer_fuente()
+    try:
+        if almacen.fecha_simulada < FECHA_FIN:
+            _, creadas = almacen.avanzar((FECHA_FIN - almacen.fecha_simulada).days, vigia, monitor)
+        else:
+            creadas = almacen.detectar(vigia)
+    except DatosNoDisponibles as exc:
+        raise HTTPException(503, ("datos_no_disponibles", str(exc))) from exc
+    nuevas = [a.alert_id for a in creadas] + _barrer_todo(fuente(almacen.fecha_simulada))
+    # Los análisis que fallaron (por ejemplo, sin acceso al modelo) se reintentan en cada revisión.
+    fallidas = [a.alert_id for a in almacen.alertas.values() if a.estado == EstadoAlerta.error
+                and a.estado_episodio in ('activo', 'en_observacion') and a.alert_id not in nuevas]
+    _despachar(nuevas + fallidas, tareas)
+    return ResultadoAvance(fecha_simulada=almacen.fecha_simulada, alertas_creadas=nuevas)
+
+
+@app.post('/corte/actualizar', response_model=ResultadoAvance, responses=RESPUESTAS_ERROR)
+@atomico
+def actualizar_corte(tareas: BackgroundTasks) -> ResultadoAvance:
+    """Revisa la fuente al último día con datos: detecta, verifica resultados vencidos y analiza las alertas nuevas."""
+    if fuente is None:
+        raise HTTPException(503, ('sin_fuente', 'Configure DATABASE_URL o CENTINELA_DATOS=csv y KIT_DIR'))
+    return _actualizar_corte(tareas)
+
+
 @app.post('/simulacion/evaluar', response_model=ResultadoAvance)
 @atomico
 def evaluar_corte(tareas: BackgroundTasks):
     if fuente is None:
         raise HTTPException(503, ('sin_fuente', 'Configure DATABASE_URL o CENTINELA_DATOS=csv y KIT_DIR'))
+    _releer_fuente()
     nuevas = _barrer_todo(fuente(almacen.fecha_simulada))
     _despachar(nuevas, tareas)
     return ResultadoAvance(fecha_simulada=almacen.fecha_simulada, alertas_creadas=nuevas)
@@ -323,6 +374,7 @@ def evaluar_ventas(tareas: BackgroundTasks):
     """Invocar tras facturar en la fuente: evalúa pérdidas al reloj actual sin esperar al barrido general ni a Claude."""
     if fuente is None:
         raise HTTPException(503, ('sin_fuente', 'Configure DATABASE_URL o CENTINELA_DATOS=csv y KIT_DIR'))
+    _releer_fuente()
     nuevas = vigia_bajo_costo.barrer(almacen, fuente(almacen.fecha_simulada))
     _despachar_informes(tareas)
     return ResultadoAvance(fecha_simulada=almacen.fecha_simulada, alertas_creadas=nuevas)
@@ -442,7 +494,7 @@ def analizar(alert_id: str, tareas: BackgroundTasks) -> Alerta:
         elif alerta.tipo in ('margen_erosion', 'precio_fuera_lista'):
             resultado = vigia_margen.construir(snapshot, alerta.episodio)
             if resultado is None:
-                raise HTTPException(409, ('sin_evidencia', 'La causa ya no tiene evidencia al día simulado'))
+                raise HTTPException(409, ('sin_evidencia', 'La causa ya no tiene evidencia al corte actual'))
             actual, qs = resultado
             for campo in ('titulo', 'metricas', 'impacto', 'evidence_refs', 'confianza', 'severidad', 'estado_episodio'):
                 setattr(alerta, campo, getattr(actual, campo))
@@ -517,6 +569,8 @@ def bitacora(alert_id: str | None = None) -> Bitacora:
 async def eventos() -> AsyncIterable[ServerSentEvent]:
     cola = almacen.suscribir()
     try:
+        # Sin un primer byte, el proxy del frontend retiene la respuesta y el navegador no marca la conexión abierta.
+        yield ServerSentEvent(comment='conectado')
         while True:
             evento, datos = await cola.get()
             yield ServerSentEvent(event=evento, data=datos)
@@ -531,7 +585,7 @@ def registrar_seguimiento(alert_id: str, entrada: SeguimientoEntrada):
     if alerta.tipo != 'cliente_en_fuga':
         raise HTTPException(409, ('dominio_incorrecto', 'Este seguimiento pertenece al caso comercial'))
     if entrada.fecha > almacen.fecha_simulada or entrada.fecha < alerta.fecha_simulada:
-        raise HTTPException(422, ('fecha_invalida', 'El seguimiento debe estar entre el corte de la alerta y el día simulado'))
+        raise HTTPException(422, ('fecha_invalida', 'El seguimiento debe estar entre el corte de la alerta y la fecha de corte actual'))
     seguimiento = Seguimiento(**entrada.model_dump(), seguimiento_id=uuid.uuid4().hex,
                               alert_id=alert_id, registrado_en=datetime.now(timezone.utc))
     almacen.seguimientos.setdefault(alert_id, []).append(seguimiento)
@@ -604,7 +658,7 @@ def actualizar_tarea(alert_id: str, paso_id: str, entrada: ActualizacionTarea):
         raise HTTPException(404,('tarea_no_encontrada','No existe una tarea aprobada con ese identificador'))
     responsable=tarea['responsable'].lower()
     if entrada.rol!='gerencia' and entrada.rol not in responsable:
-        raise HTTPException(403,('rol_no_permitido','Solo el responsable o el CFO simulado puede registrar la tarea'))
+        raise HTTPException(403,('rol_no_permitido','Solo el responsable o el CFO puede registrar la tarea'))
     if tarea['estado']=='realizada':
         return tarea
     for dependencia in tarea.get('depende_de',[]):

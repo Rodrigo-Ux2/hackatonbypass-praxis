@@ -171,7 +171,7 @@ export function Dictamen({
   const [plazo, setPlazo] = useState(2);
   const [pendiente, iniciar] = useTransition();
   // ponytail: usuario fijo hasta que Plataforma agregue roles; la API ya exige usuario y rol.
-  const firmante = { usuario: "cfo.demo", rol: "gerencia" };
+  const firmante = { usuario: "cfo", rol: "gerencia" };
   const elegida = alternativas.find((a) => a.accion_id === accion) ?? alternativas[0];
 
   const enviar = (decision: "aprobar" | "rechazar" | "editar") =>
@@ -309,7 +309,7 @@ export function Dictamen({
                 >
                   {pendiente ? "Registrando…" : "Aprobar borrador"}
                 </button>
-                <Nota alinear="izquierda" texto="CFO simulado. Aprobar solo genera borradores sandbox y no concede excepciones de otras autoridades." />
+                <Nota alinear="izquierda" texto="Aprobar genera los borradores del plan y no concede excepciones de otras autoridades." />
                 {(elegida.pasos?.length ?? 0) > 0 && !editando && (
                   <button type="button" onClick={() => {
                     const p = elegida.parametros;
