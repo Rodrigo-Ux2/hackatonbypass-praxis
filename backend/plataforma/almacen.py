@@ -7,6 +7,7 @@ ponytail: todo vive en memoria y se pierde al reiniciar; Plataforma lo reemplaza
 import asyncio
 import hashlib
 import json
+import logging
 import os
 import re
 import threading
@@ -17,6 +18,8 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
+import psycopg
+
 from contratos.alerta import Alerta, CambioEstado, EstadoAlerta, Severidad, TipoAlerta, transicion_valida
 from contratos.api import EventoBitacora, ResultadoSeguimiento, VerificacionResultado
 from contratos.consulta import ConsultaRegistrada
@@ -25,6 +28,8 @@ from contratos.seguimiento import Seguimiento
 from plataforma.persistencia import RepositorioPostgres, serializable
 from vigia.deteccion import Deteccion
 from vigia.resultados import HORIZONTES, Revision
+
+log = logging.getLogger(__name__)
 
 Monitor = Callable[[Alerta, date, int], Revision | None]
 
@@ -321,8 +326,14 @@ class Almacen:
 
     # --- bitácora encadenada
     def registrar_uso_ia(self, datos: dict[str, Any]) -> None:
-        with self.transaccion():
-            self.registrar('consumo_ia', None, datos)
+        """Si la base no está disponible, el uso queda en el log: perder el registro es mejor que perder la respuesta
+        ya pagada del modelo."""
+        try:
+            with self.transaccion():
+                self.registrar('consumo_ia', None, datos)
+        except psycopg.Error:
+            log.warning('No se pudo registrar el consumo de IA: %s', datos, exc_info=True)
+            return
         self.publicar('consumo_ia', {'proveedor': datos['proveedor']})
 
     def registrar(self, tipo: str, alert_id: str | None, datos: dict[str, Any]) -> EventoBitacora:

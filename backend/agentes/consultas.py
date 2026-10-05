@@ -15,9 +15,9 @@ from contratos.consulta import ConsultaRegistrada
 
 
 @contextmanager
-def conectar(url: str) -> Iterator[psycopg.Connection]:
+def conectar(url: str, limite_s: int = 10) -> Iterator[psycopg.Connection]:
     with psycopg.connect(url, connect_timeout=5, autocommit=True) as conexion:
-        conexion.execute("SET statement_timeout = '10s'")
+        conexion.execute(f"SET statement_timeout = '{int(limite_s)}s'")
         yield conexion
 
 

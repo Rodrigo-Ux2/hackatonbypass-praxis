@@ -199,7 +199,8 @@ def cargar_csv(raiz: Path,corte:date):
 
 
 def cargar_postgres(url,corte):
-    with conectar(url) as c:
+    # Descarga vistas completas: con una base remota y otros lectores, 10 s no alcanzan para v_lineas_cliente.
+    with conectar(url, limite_s=60) as c:
         def leer(vista,campo):
             # Ambos identificadores pertenecen a esta lista fija, nunca a entrada del agente.
             from psycopg import sql

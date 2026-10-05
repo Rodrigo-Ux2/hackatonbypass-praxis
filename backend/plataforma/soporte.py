@@ -1,6 +1,8 @@
 """Endpoints de soporte; importar la aplicación dentro del handler evita estado duplicado."""
 import logging
 import os
+
+import psycopg
 from fastapi import APIRouter, HTTPException
 from fastapi.sse import EventSourceResponse, ServerSentEvent
 
@@ -77,13 +79,17 @@ def chat(solicitud:SolicitudChat):
                     motivo='El asistente con IA no está disponible en este momento; respondo con la consulta más cercana del catálogo.'
             if respuesta is None:
                 respuesta=responder_basico(solicitud.pregunta,cid,ctx,motivo)
-            with api.almacen.transaccion():
-                if api.almacen.fecha_simulada!=corte:
-                    raise ValueError('La fecha de corte cambió; repita la consulta')
-                for q in respuesta.consultas:api.almacen.consultas[q.query_id]=q
-                api.almacen.registrar('chat_consultado',solicitud.alert_id,
-                    {'query_ids':[q.query_id for q in respuesta.consultas],'politicas':[p.id for p in respuesta.politicas],
-                     'herramientas':respuesta.herramientas,'modo':respuesta.modo,'categoria':respuesta.categoria})
+            registro={'query_ids':[q.query_id for q in respuesta.consultas],'politicas':[p.id for p in respuesta.politicas],
+                      'herramientas':respuesta.herramientas,'modo':respuesta.modo,'categoria':respuesta.categoria}
+            try:
+                with api.almacen.transaccion():
+                    if api.almacen.fecha_simulada!=corte:
+                        raise ValueError('La fecha de corte cambió; repita la consulta')
+                    for q in respuesta.consultas:api.almacen.consultas[q.query_id]=q
+                    api.almacen.registrar('chat_consultado',solicitud.alert_id,registro)
+            except psycopg.Error:
+                # La base ocupada no debe costarle la respuesta a quien preguntó: el registro queda en el log.
+                log.warning('No se pudo registrar la consulta del chat en la bitácora: %s',registro,exc_info=True)
             yield ServerSentEvent(event='respuesta',data=respuesta.model_dump(mode='json'))
         except (ValueError,FalloAgente) as exc:
             yield ServerSentEvent(event='error',data={'mensaje':str(exc)})

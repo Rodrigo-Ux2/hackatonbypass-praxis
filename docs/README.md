@@ -1,41 +1,64 @@
 # Documentación de Centinela
 
-Revisión del **2026-10-03** contra `main` (`908ef09`): código, configuración, contratos, pruebas e informes versionados. Los resultados históricos conservan su procedencia; esta revisión documental no los presenta como nuevas ejecuciones.
+Índice de la documentación técnica y funcional. El [README principal](../README.md) explica qué es Centinela y cómo ponerlo en marcha; aquí está el detalle, ordenado en cinco partes.
 
-Entradas principales: [Cumplimiento del kit](cumplimiento-kit.md), [autoridad y planes de demo](autoridad-y-planes-demo.md) y [demo de cinco minutos](demo-cinco-minutos.md).
-
-## Guías generales
-
-| Necesidad | Documento |
-|---|---|
-| Instalar y arrancar | [README principal](../README.md) y [operación y validación](operacion-y-validacion.md) |
-| Entender componentes, flujos y persistencia | [Arquitectura actual](arquitectura-actual.md) |
-| Conocer fuentes, cortes temporales y políticas | [Datos y políticas](datos-y-politicas.md) |
-| Consumir y exportar políticas por módulo | [Catálogo JSONL](../knowledge/README.md) |
-| Integrar API, contratos y eventos | [Contratos y API](contratos-y-api.md) |
-| Ver cobertura del reto, límites y trabajo pendiente | [Estado y pendientes](estado-y-pendientes.md) |
-| Agregar un flujo de agentes o un servicio analítico | [Guía para agregar un escenario](guia-agregar-escenario.md) |
-| Trabajar en la interfaz | [Frontend](../frontend/README.md) y [producto](../PRODUCT.md) |
-
-## Escenarios
-
-| Escenario | Alcance disponible | Documentación |
+| Parte | Qué encuentras | Empieza por |
 |---|---|---|
-| Churn | Detección automática, investigación, tareas comerciales y seguimiento | [Guía](escenarios/churn/README.md), [datos y reglas](escenarios/churn/datos-y-reglas.md), [alcance y límites](escenarios/churn/alcance-y-limitaciones.md), [replay](escenarios/churn/evaluacion-kit.json) |
-| Mora y cartera | Vigía SQL al avanzar, pantalla Cartera, evidencia y riesgo ML, aprobación, tareas sandbox y verificación 7/30/60 | [Guía](escenarios/mora/README.md), [consultas y política](escenarios/mora/consultas-y-politica.md), [replay SQL](escenarios/mora/evaluacion-kit.json) |
-| Descuentos | Control semanal PASA/NO PASA por vendedor, alerta al gerente, evaluación de beneficio con Claude y medidas de COM-POL-002 | [Guía](escenarios/descuentos/README.md) |
-| Ventas bajo costo | Aviso inmediato al evaluar la venta, pérdida facturada y aporte del vendedor; informe para el gerente con Claude, revisión y bitácora | [Guía](escenarios/bajo-costo/README.md) |
-| Margen | Alza de costo sin revisión de precio (OPE-POL-007), precio bajo la lista, caída de margen por línea con puente contable; agentes, medidas, API y pantalla | [Guía](escenarios/margen/README.md), [replay](escenarios/margen/evaluacion-kit.json) |
-| Pricing | Modelo CatBoost y optimizador ante nuevo costo; API/CLI, simulador en la pantalla Margen y anexo del flujo de margen | [Guía y evaluaciones](escenarios/pricing/README.md) |
-| Quiebre de stock | Control diario de cobertura y órdenes vencidas, quiebre proyectado con LightGBM, opciones de proveedor con riesgo-beneficio evaluadas por JEV, aprobación y sandbox | [Guía](escenarios/quiebre/README.md), [replay](escenarios/quiebre/evaluacion-kit.json) |
-| Inventario | Modelo LightGBM, compras y reajustes de OC; pantalla/API/CLI | [Guía](escenarios/inventario/README.md) |
+| [Arquitectura](arquitectura/README.md) | Lo que comparten todos los módulos: datos, agentes, plataforma, IA y contratos | [Visión general](arquitectura/README.md) |
+| [Módulos](modulos/README.md) | Cada problema de negocio: reglas, evidencia, decisiones, resultados en el kit y límites | [Mapa de módulos](modulos/README.md) |
+| Operación | Configurar, desplegar, entrenar, probar y diagnosticar | [Configuración](operacion/configuracion.md) |
+| [Guías](guias/agregar-un-modulo.md) | Cómo extender el sistema | [Agregar un módulo](guias/agregar-un-modulo.md) |
+| [Reto](reto/README.md) | Material del hackatón, cumplimiento del kit y demo | [Cumplimiento](reto/cumplimiento-kit.md) |
 
-## Fuentes y mantenimiento
+## Arquitectura compartida
 
-La [transcripción del reto](<../Hackathon By Paseo.pptx.md>) se conserva como fuente original, con una nota que la distingue del producto actual. El kit local y sus documentos pertenecen al material de entrada y no se editan para describir la aplicación.
+| Documento | Contenido |
+|---|---|
+| [Visión general](arquitectura/README.md) | Capas, flujo de una alerta, estados, mapa del código y decisiones de diseño |
+| [Datos y corte](arquitectura/datos-y-corte.md) | Fuentes, modos PostgreSQL y CSV, fecha de corte, calidad de datos y significado de las cifras |
+| [Agentes y decisiones](arquitectura/agentes-y-decisiones.md) | Grafo, roles, verificador, decisor, memoria de decisiones, aprobación, ejecución y seguimiento |
+| [Plataforma](arquitectura/plataforma.md) | API, estado, persistencia, cola de trabajos, eventos en vivo y bitácora |
+| [IA y consumo](arquitectura/ia-y-consumo.md) | Modelos de Claude y JEV, clientes, tarifas y panel de consumo |
+| [Roles y autoridad](arquitectura/roles-y-autoridad.md) | Quién decide qué, planes combinados, versiones y límites de la autoridad |
+| [Contratos y API](arquitectura/contratos-y-api.md) | Contratos Pydantic, endpoints, estados, errores y eventos |
+| [Políticas](../knowledge/README.md) | Catálogo JSONL, vigencias, exportación y búsqueda vectorial |
+| [Frontend](../frontend/README.md) | Pantallas, conexión con la API, pruebas de interfaz y diseño |
 
-Los antiguos planes del MVP y de orquestación, junto con la guía de arquitectura propuesta, fueron sustituidos por estas guías. Su historia permanece en Git. Las decisiones todavía pertinentes se consolidaron en arquitectura, datos, contratos y pendientes; no se mantienen instrucciones para volver a implementar módulos ya existentes.
+## Módulos
 
-El [diseño inicial de mora](superpowers/specs/2026-10-02-mora-vigia-ml-design.md) y el [registro de integración](merges/2026-10-03-churn-e2e-en-mora-vigia-ml.md) son antecedentes históricos con notas sobre los cambios posteriores. Para operar usa las guías actuales, no los comandos relativos a un `HEAD` antiguo.
+| Módulo | Guía |
+|---|---|
+| Fuga de clientes (churn) | [Guía](modulos/churn/README.md) · [datos y reglas](modulos/churn/datos-y-reglas.md) · [alcance y límites](modulos/churn/alcance-y-limitaciones.md) |
+| Mora y cartera | [Guía](modulos/cartera/README.md) · [consultas y política](modulos/cartera/consultas-y-politica.md) |
+| Descuentos | [Guía](modulos/descuentos/README.md) |
+| Ventas bajo costo | [Guía](modulos/ventas-bajo-costo/README.md) |
+| Erosión del margen | [Guía](modulos/margen/README.md) |
+| Quiebre de stock | [Guía](modulos/quiebre/README.md) |
+| Pricing | [Guía](modulos/pricing/README.md) |
+| Inventario | [Guía](modulos/inventario/README.md) |
+| Asistente | [Guía](modulos/asistente/README.md) |
+| Precios (módulo independiente) | [Guía](modulos/precios-independiente/README.md) |
 
-Al cambiar una función, actualiza su escenario y las guías generales afectadas. Los esquemas completos viven en Pydantic/OpenAPI; evita duplicarlos como especificaciones manuales. Los resultados de evaluaciones deben indicar corte, método y origen del informe.
+## Operación
+
+| Documento | Contenido |
+|---|---|
+| [Configuración](operacion/configuracion.md) | Todas las variables de entorno, agrupadas, con su efecto si faltan |
+| [Docker](operacion/docker.md) | Servicios de Compose, scripts de base de datos, volúmenes y actualización |
+| [Desarrollo local](operacion/desarrollo-local.md) | API y frontend en la máquina, con base de Compose, base existente o CSV |
+| [Modelos y artefactos](operacion/modelos-y-artefactos.md) | Entrenar pricing e inventario y preparar los embeddings de políticas |
+| [Corte y replay](operacion/corte-y-replay.md) | Fecha de corte, «Revisar datos» y cómo reproducir fechas pasadas |
+| [Pruebas](operacion/pruebas.md) | Pruebas del backend y del frontend, evaluaciones con el kit |
+| [Diagnóstico](operacion/diagnostico.md) | Síntomas habituales y cómo resolverlos |
+
+## Estado y antecedentes
+
+- [Estado y pendientes](estado-y-pendientes.md): cobertura actual, trabajo pendiente y límites conocidos.
+- [Histórico](historico/README.md): diseños y registros de integración anteriores, conservados como antecedente.
+
+## Cómo mantener esta documentación
+
+- Al cambiar un módulo, actualiza su guía en `modulos/` y, si cambia algo compartido, el documento de `arquitectura/` correspondiente.
+- Los esquemas completos viven en Pydantic y OpenAPI. Aquí se describe el comportamiento; no copies esquemas a Markdown.
+- Los resultados de evaluaciones indican corte, método y origen del informe JSON. Una cifra archivada no se presenta como ejecución nueva.
+- Las rutas de código se escriben relativas a la raíz del repositorio (`backend/...`, `frontend/...`).

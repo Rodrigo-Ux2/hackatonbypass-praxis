@@ -10,12 +10,14 @@ import { moduloDe } from "@/lib/secciones";
 
 export type Aviso = { id: string; titulo: string; tipo: string; severidad: string; version: string };
 const CLAVE = "centinela:notificaciones-leidas:v1";
-const EVENTOS = ["alerta_creada", "alerta_estado", "alerta_fusionada", "resultado_verificado", "informe_actualizado", "notificacion_revisada", "consumo_ia"];
+const EVENTOS = ["alerta_creada", "alerta_estado", "alerta_fusionada", "resultado_verificado", "informe_actualizado", "notificacion_revisada"];
 const claveAviso = (a: Aviso) => `${a.id}:${a.version}`;
 
 export function EventosEnVivo({ iniciales, disponibles }: { iniciales: Aviso[]; disponibles: boolean }) {
   const router = useRouter();
   const ruta = usePathname();
+  // El efecto de SSE no se reconecta al navegar: lee la ruta actual desde aquí.
+  const rutaActual = useRef(ruta);
   const [conectado, setConectado] = useState(false);
   const [panel, setPanel] = useState<"chat" | "avisos" | null>(null);
   const [leidas, setLeidas] = useState<string[]>([]);
@@ -56,6 +58,8 @@ export function EventosEnVivo({ iniciales, disponibles }: { iniciales: Aviso[]; 
     return () => window.removeEventListener("storage", cambio);
   }, []);
 
+  useEffect(() => { rutaActual.current = ruta; }, [ruta]);
+
   useEffect(() => {
     const fuente = new EventSource("/api/eventos");
     let refresco: ReturnType<typeof setTimeout> | undefined;
@@ -66,6 +70,9 @@ export function EventosEnVivo({ iniciales, disponibles }: { iniciales: Aviso[]; 
     fuente.onopen = () => { setConectado(true); refrescar(); };
     fuente.onerror = () => setConectado(false);
     EVENTOS.forEach((evento) => fuente.addEventListener(evento, refrescar));
+    // Cada llamada a un modelo emite consumo_ia (el chat, varias por pregunta). Refrescar cualquier otra página
+    // vuelve a pedir sus controles y deja al chat esperando en la API: solo se refresca el panel de consumo.
+    fuente.addEventListener("consumo_ia", () => { if (rutaActual.current.startsWith("/consumo-ia")) refrescar(); });
     fuente.addEventListener("notificacion", refrescar);
     return () => { clearTimeout(refresco); fuente.close(); };
   }, [router]);

@@ -101,6 +101,22 @@ def atomico(funcion):
     return envuelta
 
 
+def con_datos(funcion):
+    """Lee el snapshot del corte antes de tomar el candado. Con una base remota tarda segundos, y dentro de la
+    transacción haría esperar a todas las demás peticiones, incluido el registro de consumo del asistente."""
+    @wraps(funcion)
+    def envuelta(*args, **kwargs):
+        if fuente is not None:
+            fuente(almacen.fecha_simulada)
+        return funcion(*args, **kwargs)
+    return envuelta
+
+
+def _corte_vigente() -> date:
+    with almacen.transaccion():
+        return almacen.fecha_simulada
+
+
 def programar(tipo, alert_id, tareas, decision=None):
     if almacen.persistente:
         almacen.encolar(tipo, alert_id, decision.model_dump(mode='json') if decision else None)
@@ -211,37 +227,42 @@ def _barrer_todo(snapshot):
     return nuevas
 
 
+# Los controles son de solo lectura: calculan fuera de la transacción y solo enlazan los expedientes dentro de ella.
 @app.get('/descuentos/control', response_model=ControlSemanal, responses=RESPUESTAS_ERROR)
-@atomico
 def control_descuentos(semana_fin: date | None = None) -> ControlSemanal:
     """Pasa o no pasa de cada vendedor en una semana cerrada al día simulado (por defecto, la última)."""
     from datos.descuentos import control_semanal, semana_cerrada
     if fuente is None:
         raise HTTPException(503, ('sin_fuente', 'Configure DATABASE_URL o CENTINELA_DATOS=csv y KIT_DIR'))
-    inicio, fin = semana_cerrada(semana_fin or almacen.fecha_simulada)
-    if fin > almacen.fecha_simulada:
+    corte = _corte_vigente()
+    inicio, fin = semana_cerrada(semana_fin or corte)
+    if fin > corte:
         raise HTTPException(409, ('semana_abierta', 'La semana todavía no termina en la fecha de corte'))
-    control = control_semanal(fuente(almacen.fecha_simulada), fin)
+    control = control_semanal(fuente(corte), fin)
     if control is None:
         raise HTTPException(422, ('politica_no_vigente', f'COM-POL-002 no estaba vigente la semana del {inicio}'))
-    vendedores = [{**v, 'alert_id': ident if (ident := vigia_descuentos.id_alerta(v['vendedor_id'], inicio))
-                   in almacen.alertas else None} for v in control['vendedores']]
+    with almacen.transaccion():
+        vendedores = [{**v, 'alert_id': ident if (ident := vigia_descuentos.id_alerta(v['vendedor_id'], inicio))
+                       in almacen.alertas else None} for v in control['vendedores']]
     no_pasan = sum(v['resultado'] == 'NO PASA' for v in vendedores)
     return ControlSemanal(**{**control, 'vendedores': vendedores}, pasan=len(vendedores)-no_pasan, no_pasan=no_pasan)
 
 
 @app.get('/margen/control', response_model=ControlMargen, responses=RESPUESTAS_ERROR)
-@atomico
 def control_margen() -> ControlMargen:
     """Margen por línea, revisiones de precio de OPE-POL-007 y precios fuera de lista al día simulado."""
     from datos.margen import control_margen as calcular
     if fuente is None:
         raise HTTPException(503, ('sin_fuente', 'Configure DATABASE_URL o CENTINELA_DATOS=csv y KIT_DIR'))
-    corte = almacen.fecha_simulada
+    corte = _corte_vigente()
     control = calcular(fuente(corte))
     if control is None:
         raise HTTPException(422, ('politica_no_vigente', f'OPE-POL-007 no estaba vigente el {corte}'))
+    with almacen.transaccion():
+        return _enlazar_margen(control)
 
+
+def _enlazar_margen(control) -> ControlMargen:
     def existente(episodio):
         ident = vigia_margen.id_alerta(vigia_margen.tipo_de(episodio), episodio)
         return ident if ident in almacen.alertas else None
@@ -264,7 +285,6 @@ def control_margen() -> ControlMargen:
 
 
 @app.get('/cartera/control', response_model=ControlCartera, responses=RESPUESTAS_ERROR)
-@atomico
 def control_cartera() -> ControlCartera:
     """Antigüedad, cupo, concentración y tendencia de pago al día simulado, con los expedientes de cada cliente."""
     from agentes.consultas import conectar
@@ -273,29 +293,31 @@ def control_cartera() -> ControlCartera:
     if not url:
         raise HTTPException(503, ('sin_base', 'El control de cartera usa el Vigía SQL: configure DATABASE_URL'))
     alertas: dict[str, list[str]] = {}
-    for a in sorted(almacen.alertas.values(), key=lambda a: a.alert_id):
-        if a.tipo in TIPOS_CARTERA:
-            alertas.setdefault(a.entidad.entidad_id, []).append(a.alert_id)
+    with almacen.transaccion():
+        corte = almacen.fecha_simulada
+        for a in sorted(almacen.alertas.values(), key=lambda a: a.alert_id):
+            if a.tipo in TIPOS_CARTERA:
+                alertas.setdefault(a.entidad.entidad_id, []).append(a.alert_id)
     with conectar(url) as conexion:
-        return calcular(conexion, almacen.fecha_simulada, alertas)
+        return calcular(conexion, corte, alertas)
 
 
 @app.get('/inventario/riesgo', response_model=ControlAbastecimiento, responses=RESPUESTAS_ERROR)
-@atomico
 def riesgo_abastecimiento() -> ControlAbastecimiento:
     """SKU y bodegas bajo la cobertura mínima o con órdenes vencidas al día simulado, con su proyección."""
     from datos.quiebre import control_abastecimiento
     if fuente is None:
         raise HTTPException(503, ('sin_fuente', 'Configure DATABASE_URL o CENTINELA_DATOS=csv y KIT_DIR'))
-    corte = almacen.fecha_simulada
+    corte = _corte_vigente()
     datos_inv, modelo_inv = vigia_quiebre.cargar_inventario(corte)
     if datos_inv is None:
         raise HTTPException(503, ('inventario_no_configurado', 'Configure INVENTARIO_KIT_DIR o KIT_DIR con los CSV del kit'))
     control = control_abastecimiento(fuente(corte), datos_inv, modelo_inv)
     if control is None:
         raise HTTPException(422, ('politica_no_vigente', f'OPE-POL-007 no estaba vigente el {corte}'))
-    activas = {a.entidad.entidad_id: a for a in almacen.alertas.values()
-               if a.tipo == 'quiebre_stock' and a.estado_episodio == 'activo'}
+    with almacen.transaccion():
+        activas = {a.entidad.entidad_id: a for a in almacen.alertas.values()
+                   if a.tipo == 'quiebre_stock' and a.estado_episodio == 'activo'}
     filas = []
     for f in control['filas']:
         alerta = activas.get(f"{f['sku']}:{f['bodega_id']}")
@@ -436,6 +458,7 @@ def detalle_alerta(alert_id: str) -> DetalleAlerta:
 
 
 @app.post("/alertas/{alert_id}/analizar", status_code=202, response_model=Alerta, responses=RESPUESTAS_ERROR)
+@con_datos
 @atomico
 def analizar(alert_id: str, tareas: BackgroundTasks) -> Alerta:
     alerta = _alerta_o_404(alert_id)
@@ -505,6 +528,7 @@ def analizar(alert_id: str, tareas: BackgroundTasks) -> Alerta:
 
 
 @app.post("/alertas/{alert_id}/decision", response_model=Alerta, responses=RESPUESTAS_ERROR)
+@con_datos
 @atomico
 def decidir(alert_id: str, decision: DecisionHumana, tareas: BackgroundTasks) -> Alerta:
     alerta = _alerta_o_404(alert_id)
@@ -677,6 +701,7 @@ def actualizar_tarea(alert_id: str, paso_id: str, entrada: ActualizacionTarea):
 
 
 @app.post('/alertas/{alert_id}/oferta', response_model=DetalleAlerta)
+@con_datos
 @atomico
 def preparar_oferta(alert_id: str, solicitud: SolicitudOferta):
     from agentes.ofertas import simular

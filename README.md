@@ -1,80 +1,208 @@
 # Centinela
 
-Aplicación para detectar deterioro comercial, investigar alertas con evidencia y preparar decisiones humanas sobre los datos sintéticos de Distribuidora Andina. Incluye simulación de precios y planificación de inventario. Hackatón By Paseo · octubre de 2026.
+Centinela vigila la operación comercial y financiera de Distribuidora Andina, una distribuidora mayorista colombiana cuyos datos vienen en el kit del Hackatón By Paseo. Detecta los problemas que piden una decisión, los investiga con evidencia y prepara una propuesta que una persona de la gerencia aprueba, edita o rechaza.
 
-Estado contrastado el **2026-10-03** con el código de `main` (`908ef09`). Consulte [cumplimiento y pruebas](docs/cumplimiento-kit.md), [autoridades simuladas](docs/autoridad-y-planes-demo.md) y [demo de cinco minutos](docs/demo-cinco-minutos.md). La entrada general es [docs/README.md](docs/README.md).
+Nada se ejecuta sin aprobación. Lo que se ejecuta son tareas y borradores: Centinela no escribe en el ERP, no cambia precios ni emite órdenes de compra.
 
-## Funciones disponibles
+## Qué resuelve
 
-| Escenario | Implementado | Acceso y límite principal |
-|---|---|---|
-| [Churn](docs/escenarios/churn/README.md) | Detector de cadencia y deterioro parcial, cohortes, investigación con agentes, propuesta, aprobación y seguimiento | Bandeja/Detalle; señales exploratorias en Digest. No confirma abandono ni causalidad. |
-| [Mora](docs/escenarios/mora/README.md) | Vigía SQL de FIN-POL-004 (tendencia de pago, vencido por tramo, sobrecupo, concentración), modelo de riesgo de mora (ML) como evidencia, grafo de agentes y verificación de resultado a 7, 30 y 60 días | Detección al avanzar el reloj con `DATABASE_URL`; Bandeja, Digest y Detalle. Sin base de datos no detecta mora en vivo. |
-| [Descuentos](docs/escenarios/descuentos/README.md) | Control semanal PASA/NO PASA por vendedor con COM-POL-002, alerta al gerente, evaluación de beneficio con Claude y medidas fijadas por la política | Pantalla `/descuentos`, Bandeja/Detalle y API. La evaluación de beneficio es contexto: no cambia el resultado ni las medidas. |
-| [Ventas bajo costo](docs/escenarios/bajo-costo/README.md) | Aviso al gerente, pérdida facturada por vendedor y mini informe con margen bruto de 30 días; redacción con Claude y respaldo automático | Bandeja/Detalle y avisos en vivo; `/ventas/evaluar` se invoca después de facturar en la fuente. Incluido en la simulación. No requiere grafo de agentes ni JEV. |
-| [Margen](docs/escenarios/margen/README.md) | Alza de costo sin revisión de precio en 10 días hábiles (OPE-POL-007), precio bajo la lista, caída del margen por línea atribuida con puente contable; agentes, medidas de política y aprobación | Pantalla `/margen`, Bandeja/Detalle y API. Una causa, una alerta; la recuperación se estima a volumen constante con banda de elasticidad declarada. |
-| [Pricing](docs/escenarios/pricing/README.md) | CatBoost global, simulación ante nuevo costo, margen mínimo y estado VIABLE/INVIABLE | API, CLI, simulador en `/margen` y anexo del flujo de margen. La elasticidad fuera del soporte es un supuesto explícito. |
-| [Quiebre de stock](docs/escenarios/quiebre/README.md) | Cobertura y orden retrasada de OPE-POL-007 cada día, quiebre proyectado con LightGBM, opciones de proveedor (expeditar, cambiar, puente) con riesgo-beneficio y margen, evaluadas por JEV | Bandeja/Detalle, sección de riesgo en `/inventario` y API. El costo de un proveedor alterno es una estimación, no una cotización. |
-| [Inventario](docs/escenarios/inventario/README.md) | LightGBM global, pronóstico mensual y propuestas de compra/reajuste de OC | Pantalla `/inventario`, API y CLI; no modifica órdenes. Su pronóstico alimenta el control de quiebre de stock. |
+| Módulo | Qué detecta o calcula | Qué entrega | Guía |
+|---|---|---|---|
+| Fuga de clientes | Clientes que dejaron de comprar a su ritmo habitual o compran cada vez menos | Investigación, plan comercial y seguimiento a 7, 30 y 60 días | [churn](docs/modulos/churn/README.md) |
+| Mora y cartera | Días de pago al alza, vencido por tramo, sobrecupo y concentración (FIN-POL-004) | Acción de cobro según el tramo y verificación del recaudo | [cartera](docs/modulos/cartera/README.md) |
+| Descuentos | Vendedores que superan cada semana los topes de COM-POL-002 | PASA / NO PASA, medidas de la política y evaluación del beneficio | [descuentos](docs/modulos/descuentos/README.md) |
+| Ventas bajo costo | Líneas facturadas por debajo del costo | Aviso inmediato e informe al gerente | [ventas bajo costo](docs/modulos/ventas-bajo-costo/README.md) |
+| Erosión del margen | Alzas de costo sin revisión de precio, precios bajo la lista y caídas de margen por línea (OPE-POL-007) | Precio propuesto con piso de margen y puente contable de la caída | [margen](docs/modulos/margen/README.md) |
+| Quiebre de stock | SKU y bodegas bajo la cobertura mínima u órdenes de compra vencidas | Opciones de proveedor con riesgo y beneficio | [quiebre](docs/modulos/quiebre/README.md) |
+| Pricing | Simulación a petición ante un costo nuevo (CatBoost) | Precio recomendado o razón por la que no hay uno viable | [pricing](docs/modulos/pricing/README.md) |
+| Inventario | Pronóstico mensual de demanda (LightGBM) | Plan de compras y reajuste de órdenes abiertas | [inventario](docs/modulos/inventario/README.md) |
+| Asistente | Preguntas sobre políticas, datos y alertas | Respuestas con cifras verificadas y consultas de solo lectura | [asistente](docs/modulos/asistente/README.md) |
 
-La interfaz tiene Bandeja, Detalle, planes y ofertas versionadas, tareas, seguimiento, cierre de episodios de cliente, Bitácora, Cartera, Inventario, Descuentos, Margen, Chat y Configuración. Churn, cartera, descuentos, margen y quiebre de stock recorren el flujo de evidencia y decisión humana; el Analista y el Estratega reciben como criterio las decisiones previas de la gerencia en casos parecidos (aprobadas, editadas o rechazadas con motivo clasificado) y su resultado verificado, sin que eso prevalezca sobre la política. Ventas bajo costo tiene informe y acuse de revisión propios. Las políticas admiten catálogo y pgvector, con las [limitaciones actuales por tipo de alerta](docs/estado-y-pendientes.md).
+La interfaz agrega un tablero con gráficas para el CFO, la Bandeja de expedientes, una bitácora con cadena de huellas, la configuración de reglas y un panel de consumo de IA.
 
-## Arranque con Docker Compose
+## Cómo funciona
 
-1. Descomprime el kit en `data/Kit_Equipos` o ajusta `KIT_DIR` a la carpeta que contiene `datos/sql` y `datos/csv`.
-2. Copia `.env.example` a `.env`, cambia las contraseñas y ajusta `DB_PORT` si 5432 está ocupado.
-3. Desde la raíz:
-
-```powershell
-if (-not (Test-Path .env)) { Copy-Item .env.example .env }
-# Edita .env antes de continuar.
-docker compose up --build
+```mermaid
+flowchart LR
+    D[(Datos al corte<br/>PostgreSQL o CSV)] --> V[Detectores con<br/>reglas de política]
+    V --> B[Bandeja y Digest]
+    B --> A[Agentes: evidencia, Analista,<br/>Estratega y verificador]
+    A --> J[Decisor JEV<br/>o respaldo Claude]
+    J --> H{Gerencia}
+    H -->|aprueba| E[Ejecutor: tareas<br/>y borradores]
+    H -->|edita o rechaza| M[Memoria de decisiones]
+    M --> A
+    E --> S[Seguimiento a 7, 30 y 60 días]
 ```
 
-Abre la aplicación en [localhost:3000](http://localhost:3000) y la API en [localhost:8000/docs](http://localhost:8000/docs). Compose inicia la base, ejecuta migraciones y arranca API/frontend. La carga del kit solo ocurre al crear un volumen vacío.
+1. **Corte.** Al arrancar, la API lleva el estado al último día con datos (2026-09-30) y corre todos los detectores. El botón «Revisar datos» repite la revisión sin duplicar alertas.
+2. **Detección.** Reglas en Python y SQL aplican las políticas del kit. Un modelo de lenguaje nunca decide si hay alerta. Los casos que piden decisión van a la Bandeja; los avisos rutinarios, al Digest.
+3. **Investigación.** Cada alerta de Bandeja se analiza sola. Las consultas son fijas y quedan registradas con su corte y su huella. El Analista (Claude) explica qué pasó. El Estratega elige entre las acciones que la política permite y cuyos importes calcula Python. Un verificador rechaza cualquier cifra que no esté en la evidencia. JEV, de TypeSafe, evalúa la propuesta; si no responde, la evalúa Claude.
+4. **Decisión.** La gerencia aprueba, edita o rechaza con un motivo. Las decisiones anteriores en casos parecidos se entregan a los agentes como criterio para los análisis siguientes.
+5. **Ejecución y seguimiento.** Aprobar genera tareas y borradores. En churn y cartera, un monitor revisa el resultado a 7, 30 y 60 días de la ejecución.
 
-**Pricing e inventario requieren entrenamiento previo.** Los artefactos no están en Git ni en la imagen; se montan desde `backend/artifacts/`. Las guías de cada escenario incluyen comandos. Sin ellos, los endpoints correspondientes responden 503.
+El detalle está en [arquitectura](docs/arquitectura/README.md).
 
-**El catálogo de políticas también es requisito de arranque.** El directorio configurado en `POLITICAS_DIR` debe existir y contener JSONL válido antes de iniciar la API: los agentes cargan el catálogo durante la importación, por lo que una ruta ausente o inválida puede impedir el arranque, en vez de limitarse a que `/politicas` responda 503. Docker Compose monta el catálogo predeterminado; valida cualquier catálogo alternativo antes de desplegarlo.
+## Requisitos
 
-Para desarrollo local, modo CSV sin Postgres, variables y solución de errores, sigue [Operación y validación](docs/operacion-y-validacion.md). Con una fuente configurada, la API opera al último día con datos (2026-09-30): al arrancar lleva allí el estado y detecta las alertas de ese corte, y el botón «Revisar datos» repite la revisión; sin fuente, se cargan los ejemplos al 2026-09-30. Churn, descuentos, margen, ventas bajo costo y pricing admiten CSV o PostgreSQL; inventario y quiebre necesitan los CSV de inventario. La detección de cartera en la API y `/cartera/control` requieren `DATABASE_URL`. El análisis con agentes necesita una fuente y `ANTHROPIC_API_KEY`; el chat necesita una fuente: con Claude responde con herramientas de solo lectura (políticas vectorizadas, consultas fijas, alertas y controles), verifica sus cifras y rechaza temas ajenos al negocio; sin modelo, usa el selector local de consultas.
-
-## Estructura
-
-| Ruta | Responsabilidad |
+| Necesitas | Para qué |
 |---|---|
-| `backend/datos/`, `backend/vigia/` | Snapshots al corte, reglas de churn, cartera, descuentos, margen, quiebre y ventas bajo costo; verificación de resultados de churn/cartera |
-| `backend/agentes/` | Investigación, verificación, propuestas, JEV con respaldo y ejecución sandbox |
-| `backend/pricing/`, `backend/inventario/` | Modelos globales y cálculos de decisión determinísticos |
-| `backend/precios/` | Módulo independiente de precios y descuentos (detectores, modelo de precio, grafo de agentes y guardrails), todavía no conectado a la API; ver [docs/modulo-precios.md](docs/modulo-precios.md) |
-| `backend/contratos/` | Modelos Pydantic; fuente de los contratos publicados |
-| `backend/plataforma/` | FastAPI, reloj, persistencia opcional, trabajos, SSE y bitácora |
-| `backend/herramientas/` | Entrenamiento, simulación, replay, migración y exportación de OpenAPI |
-| `frontend/` | Next.js 16, React 19, Tailwind 4 y Recharts |
-| `infra/db/` | Inicialización, roles y vistas PostgreSQL; scripts `01` a `08` |
-| `docs/` | Arquitectura, datos, contratos, operación y escenarios |
+| El kit `Kit_Equipos` descomprimido, con `datos/sql` y `datos/csv` | Cargar la base y entrenar los modelos. No se versiona en Git |
+| Docker Desktop con Compose v2 | Levantar todo con un comando, o solo la base para desarrollo |
+| Python 3.12 o 3.13 y [uv](https://docs.astral.sh/uv/) | Backend local y entrenamiento de modelos (`python -m pip install uv` si no lo tienes) |
+| Node.js 22 con Corepack (incluido en Node) | Frontend local; Corepack instala el pnpm fijado en `package.json` |
+| `ANTHROPIC_API_KEY` | Agentes, asistente e informes. Sin ella la detección funciona, pero no hay análisis |
+| `TYPESAFE_API_KEY` (opcional) | Decisor JEV. Sin ella evalúa el respaldo de Claude y el expediente lo indica |
 
-## Desarrollo y comprobaciones
+## Arranque rápido con Docker
 
-Python 3.12+ con `uv`; Node y pnpm según [frontend/README.md](frontend/README.md). `backend/uv.lock` y `frontend/pnpm-lock.yaml` fijan dependencias. CatBoost y LightGBM conviven con `pandas>=2.2,<3`.
+Desde la raíz del repositorio, en PowerShell:
+
+1. Descomprime el kit para que exista `data/Kit_Equipos/datos/sql/01_esquema.sql`. Si lo tienes en otra carpeta, cambia `KIT_DIR` en el `.env`.
+2. Crea el `.env` y edítalo:
+
+   ```powershell
+   Copy-Item .env.example .env
+   ```
+
+   Cambia las tres contraseñas (`POSTGRES_PASSWORD`, `CENTINELA_RO_PASSWORD`, `CENTINELA_APP_PASSWORD`) y pon `ANTHROPIC_API_KEY`. Si la clave empieza por `sk-ant-usr-` (clave de organización), agrega también `ANTHROPIC_WORKSPACE_ID`. `TYPESAFE_API_KEY` es opcional.
+3. Entrena los modelos de pricing e inventario con los comandos de [Modelos entrenados](#modelos-entrenados). Es opcional, pero sin ellos el simulador de precios y el plan de compras responden 503.
+4. Levanta todo:
+
+   ```powershell
+   docker compose up --build
+   ```
+
+5. Abre la aplicación en <http://localhost:3000> y la documentación de la API en <http://localhost:8000/docs>.
+
+La primera vez, la base carga el kit y aplica las migraciones; tarda unos minutos. Después, la API lleva el estado al 2026-09-30, detecta las alertas y empieza a analizar las de Bandeja en segundo plano. Los expedientes pasan de «En análisis» a «Propuesta» a medida que terminan.
+
+Esos análisis hacen llamadas reales y pagas a Claude y JEV. Como referencia, tras analizar los 12 expedientes de Bandeja de la base completa, el panel **Consumo de IA** registró unos 2 USD de Claude y menos de un centavo de JEV.
+
+`docker compose down` detiene los servicios y conserva los datos. `docker compose down -v` borra también la base y el estado de la aplicación.
+
+## Desarrollo local
+
+Ejecuta la API y el frontend en tu máquina para editarlos con recarga automática. La API lee el `.env` de la raíz al arrancar.
+
+### 1. Base de datos
+
+Elige una opción:
+
+- **Base de Compose (recomendada).** Levanta solo PostgreSQL con el kit y aplica las migraciones. Las URL de ejemplo del `.env` ya apuntan a `localhost:5432`; si cambias `DB_PORT`, cámbialo también en las tres URL.
+
+  ```powershell
+  docker compose up -d db
+  docker compose run --rm migraciones
+  ```
+
+- **Una base existente con el kit ya cargado.** Pon sus URL en `DATABASE_URL`, `APP_DATABASE_URL` y `MIGRATION_DATABASE_URL`, y aplica las migraciones desde `backend/`:
+
+  ```powershell
+  uv run --env-file ../.env python -m herramientas.migrar_plataforma
+  ```
+
+  Si la base la comparten otros entornos, ten en cuenta que el estado de la aplicación también es compartido.
+
+- **Sin base, con los CSV del kit.** Funcionan churn, descuentos, margen, quiebre y ventas bajo costo. No hay detección de cartera y el estado se pierde al reiniciar. Los comandos están en [desarrollo local](docs/operacion/desarrollo-local.md#modo-csv-sin-base).
+
+### 2. Backend
 
 ```powershell
 Set-Location backend
 uv sync --locked
-uv run pytest -q
-Set-Location ../frontend
-corepack pnpm install --frozen-lockfile
-corepack pnpm typecheck
-corepack pnpm lint
+uv run uvicorn plataforma.app:app --reload --port 8000
 ```
 
-Al cambiar Pydantic, regenera `backend/openapi.json` y `frontend/src/lib/api-tipos.ts`; consulta [Contratos y API](docs/contratos-y-api.md). Commits en inglés y secretos solo en variables de entorno. Cambios de contratos deben avisarse a sus consumidores.
+`uv sync` crea `backend/.venv` con las versiones de `uv.lock`. Las rutas relativas del `.env` se resuelven desde la carpeta donde corre el proceso, que aquí es `backend/`: usa `../data/Kit_Equipos` o rutas absolutas para `INVENTARIO_KIT_DIR`, `PRICING_MODEL_DIR` e `INVENTARIO_MODELO_DIR`.
 
-## Contexto
+### 3. Frontend
 
-- [Arquitectura actual](docs/arquitectura-actual.md), [datos y políticas](docs/datos-y-politicas.md) y [contexto de producto](PRODUCT.md).
-- Demo de mora con el reloj: `POST /simulacion/reiniciar?dia=2026-07-01` y avanzar día a día; el replay archivado detecta la tendencia de C0496 el 2026-07-09. Con `DATABASE_URL`, fuente disponible y `ANTHROPIC_API_KEY`, se programa su análisis; llegar a propuesta depende de que modelos, evidencia y verificación respondan correctamente.
-- [Material original del reto](<Hackathon By Paseo.pptx.md>): requisitos de la organización, no inventario de funciones construidas.
-- `diagrama_mvp.mmd` y `Diagrama general Hacakthon.json` conservan diseños anteriores; el diagrama actualizado está en la arquitectura actual.
+En otra terminal:
 
-Todos los datos del kit son sintéticos. Exposición histórica, ganancia simulada y efecto causal de una acción son conceptos distintos; cada escenario documenta sus supuestos y límites.
+```powershell
+Set-Location frontend
+corepack pnpm install --frozen-lockfile
+corepack pnpm dev
+```
+
+El frontend llama a la API en `http://localhost:8000`. Para usar otra dirección, crea `frontend/.env.local` con `API_URL=<url>`. El navegador no llama a la API directamente: Next retransmite el chat y los eventos en vivo, así que no hace falta abrir CORS.
+
+### 4. Comprobar
+
+```powershell
+Invoke-RestMethod http://localhost:8000/simulacion
+```
+
+`fecha_simulada` debe ser `2026-09-30`. En <http://localhost:3000>, el Dashboard muestra el dinero en juego y los gráficos por problema, y la Bandeja lista los expedientes.
+
+## Modelos entrenados
+
+Los pesos no van en Git ni en las imágenes. Se entrenan una vez, desde `backend/`, y quedan en `backend/artifacts/`, que Compose monta en la API como solo lectura. Hay dos cortes por modelo porque cada análisis usa el último entrenado hasta su fecha, sin datos del futuro.
+
+```powershell
+Set-Location backend
+uv run python -m herramientas.pricing entrenar --kit ../data/Kit_Equipos --corte 2026-08-14
+uv run python -m herramientas.pricing entrenar --kit ../data/Kit_Equipos --corte 2026-09-30
+uv run python -m herramientas.inventario entrenar --kit ../data/Kit_Equipos --corte 2026-07-31 --meses 2 --folds 3 --modelo artifacts/inventario/2026-07-31
+uv run python -m herramientas.inventario entrenar --kit ../data/Kit_Equipos --corte 2026-09-30 --meses 3 --folds 3 --modelo artifacts/inventario/2026-09-30
+```
+
+Sin modelo de inventario, el control de quiebre usa el promedio de 30 días y lo declara. La búsqueda semántica de políticas usa embeddings locales con pgvector; sin índice, el asistente busca por texto y los agentes usan el catálogo completo. [Modelos y artefactos](docs/operacion/modelos-y-artefactos.md) explica cómo prepararlos.
+
+## Configuración
+
+El `.env` de la raíz configura todo. [.env.example](.env.example) trae cada variable comentada, y [Configuración](docs/operacion/configuracion.md) explica qué hace cada una y qué pasa si falta.
+
+| Variable | Si falta |
+|---|---|
+| `DATABASE_URL` | No hay detección de cartera ni pantalla Cartera. Con `CENTINELA_DATOS=csv` y `KIT_DIR` los demás detectores leen los CSV; sin ninguna fuente, solo se ven los expedientes de ejemplo |
+| `APP_DATABASE_URL` | El estado, la bitácora y la cola de análisis viven en memoria y se pierden al reiniciar la API |
+| `ANTHROPIC_API_KEY` | Las alertas se detectan, pero no se analizan; el asistente responde solo con su catálogo de consultas |
+| `TYPESAFE_API_KEY` | El decisor es Claude en lugar de JEV |
+| `INVENTARIO_KIT_DIR` | Se usa `KIT_DIR`; si tampoco apunta al kit, no hay plan de compras ni control de quiebre |
+
+## Pruebas
+
+```powershell
+Set-Location backend
+uv run pytest -q
+
+Set-Location ../frontend
+corepack pnpm typecheck
+corepack pnpm lint
+corepack pnpm build
+corepack pnpm test:e2e   # Playwright; requiere 'corepack pnpm exec playwright install chromium' una vez
+```
+
+Las pruebas del backend no leen el `.env` ni llaman a proveedores de IA. Las marcadas `db` necesitan una base PostgreSQL desechable y se omiten sin ella. Nunca las apuntes a una base cuyo estado quieras conservar. Los detalles están en [Pruebas](docs/operacion/pruebas.md).
+
+## Estructura del repositorio
+
+| Ruta | Contenido |
+|---|---|
+| `backend/plataforma/` | API FastAPI, estado, persistencia, cola de trabajos, eventos en vivo y bitácora |
+| `backend/datos/` | Lectura de datos al corte (CSV o vistas) y cálculos de cada control |
+| `backend/vigia/` | Detectores y monitor de resultados |
+| `backend/agentes/` | Grafo de agentes, roles, verificador, decisor, ejecutor, memoria de decisiones y asistente |
+| `backend/conocimiento/` | Catálogo de políticas, embeddings y búsqueda en pgvector |
+| `backend/pricing/`, `backend/inventario/` | Modelos CatBoost y LightGBM con sus servicios |
+| `backend/precios/` | Módulo independiente de precios y descuentos, sin conectar a la API |
+| `backend/contratos/` | Modelos Pydantic: la fuente de los contratos de la API |
+| `backend/herramientas/` | CLI de entrenamiento, evaluación, migración y políticas |
+| `frontend/` | Next.js 16, React 19, Tailwind 4 y Recharts |
+| `infra/db/` | Carga del kit, roles, vistas y esquema de la aplicación |
+| `knowledge/` | Políticas en PDF y en JSONL para los agentes |
+| `docs/` | Documentación por arquitectura, módulos y operación |
+
+## Documentación
+
+[docs/README.md](docs/README.md) es el índice. Atajos:
+
+- [Arquitectura](docs/arquitectura/README.md): cómo encajan datos, detectores, agentes, plataforma e interfaz.
+- [Módulos](docs/modulos/README.md): cada problema de negocio, sus reglas, su evidencia y sus límites.
+- [Operación](docs/operacion/configuracion.md): configuración, Docker, desarrollo local, modelos, pruebas y diagnóstico.
+- [Contratos y API](docs/arquitectura/contratos-y-api.md): endpoints, estados y eventos.
+- [Estado y pendientes](docs/estado-y-pendientes.md): qué falta y qué límites conocidos tiene.
+
+Los datos del kit son sintéticos y cubren del 2025-10-01 al 2026-09-30, en pesos colombianos. Dinero expuesto, ganancia estimada y efecto de una acción son cosas distintas; cada módulo documenta sus supuestos.

@@ -35,6 +35,7 @@ services:
       DATABASE_URL: postgresql://centinela_ro:${CENTINELA_RO_PASSWORD}@db:5432/centinela
       APP_DATABASE_URL: postgresql://centinela_app:${CENTINELA_APP_PASSWORD}@db:5432/centinela
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      ANTHROPIC_WORKSPACE_ID: ${ANTHROPIC_WORKSPACE_ID:-}
       TYPESAFE_API_KEY: ${TYPESAFE_API_KEY:-}
       JEV_MODEL: ${JEV_MODEL:-jev-1.13.0}
       CORS_ORIGINS: http://localhost:3000
