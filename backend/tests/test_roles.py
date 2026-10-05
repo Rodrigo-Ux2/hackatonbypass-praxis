@@ -3,48 +3,48 @@ from datetime import datetime, timezone
 import pydantic
 import pytest
 
-from agentes import roles
-from agentes.escenarios import ESCENARIOS
-from contratos.alerta import TipoAlerta
-from contratos.paquete import RechazoPrevio
-from plataforma.app import almacen
+from agents import roles
+from agents.scenarios import SCENARIOS
+from contracts.alert import AlertType
+from contracts.package import PreviousRejection
+from core.app import store
 
-ESCENARIO = ESCENARIOS[TipoAlerta.mora_creciente]
-
-
-def _consultas():
-    return [almacen.consultas[q] for q in ("Q-0001", "Q-0002", "Q-0003")]
+SCENARIO = SCENARIOS[AlertType.growing_arrears]
 
 
-def test_prompt_del_analista_delimita_evidencia_politica_y_rechazos():
-    rechazo = RechazoPrevio(alert_id="A-0001", motivo="Ya existe un acuerdo de pago",
-                            decidido_en=datetime(2026, 9, 1, tzinfo=timezone.utc))
-    prompt = roles.prompt_analista(almacen.alertas["A-0001"], ESCENARIO, _consultas(), [rechazo])
+def _queries():
+    return [store.queries[q] for q in ("Q-0001", "Q-0002", "Q-0003")]
+
+
+def test_analyst_prompt_delimits_evidence_policy_and_rejections():
+    rejection = PreviousRejection(alert_id="A-0001", reason="Ya existe un acuerdo de pago",
+                            decided_at=datetime(2026, 9, 1, tzinfo=timezone.utc))
+    prompt = roles.analyst_prompt(store.alerts["A-0001"], SCENARIO, _queries(), [rejection])
     assert '<consulta query_id="Q-0001"' in prompt and "</consulta>" in prompt
     assert '<politica chunk_id="FIN-POL-004-SEG-31-60">' in prompt
     assert "<rechazo>Ya existe un acuerdo de pago</rechazo>" in prompt
 
 
-def test_esquema_de_redaccion_solo_admite_acciones_permitidas():
-    esquema = roles.esquema_redaccion(["pedidos_solo_contado", "llamada_acuerdo_pago"])
-    assert esquema.__name__ == "RedaccionEstratega"
+def test_drafting_schema_only_admits_allowed_actions():
+    schema = roles.drafting_schema(["cash_only_orders", "payment_agreement_call"])
+    assert schema.__name__ == "StrategistDrafting"
     with pytest.raises(pydantic.ValidationError):
-        esquema.model_validate({"accion_recomendada": "bloquear_todo", "resumen": "x", "riesgos": []})
+        schema.model_validate({"recommended_action": "block_all", "summary": "x", "risks": []})
 
 
-def test_reintento_agrega_al_final_sin_editar_lo_anterior():
-    originales = [{"role": "user", "content": "evidencia"}]
-    nuevos = roles.con_reintento(originales, {"resumen": "x"}, ["«121%» no aparece"])
-    assert originales == [{"role": "user", "content": "evidencia"}]
-    assert [m["role"] for m in nuevos] == ["user", "assistant", "user"]
-    assert "121%" in nuevos[-1]["content"]
+def test_retry_appends_at_the_end_without_editing_the_previous():
+    original = [{"role": "user", "content": "evidence"}]
+    new = roles.with_retry(original, {"summary": "x"}, ["«121%» no aparece"])
+    assert original == [{"role": "user", "content": "evidence"}]
+    assert [m["role"] for m in new] == ["user", "assistant", "user"]
+    assert "121%" in new[-1]["content"]
 
 
-def test_sin_acciones_combinables_el_esquema_no_ofrece_planes():
-    sin_pasos = roles.esquema_redaccion(["pedidos_solo_contado", "revisar_cupo"], [])
-    assert "planes" not in sin_pasos.model_fields
-    con_pasos = roles.esquema_redaccion(["contacto", "oferta"], ["contacto"])
-    assert "planes" in con_pasos.model_fields
-    with pytest.raises(pydantic.ValidationError):  # solo combina las acciones con pasos
-        con_pasos.model_validate({"accion_recomendada": "oferta", "resumen": "x", "riesgos": [],
-                                  "planes": [{"acciones": ["oferta"]}]})
+def test_without_combinable_actions_the_schema_offers_no_plans():
+    without_steps = roles.drafting_schema(["cash_only_orders", "review_credit_limit"], [])
+    assert "plans" not in without_steps.model_fields
+    with_steps = roles.drafting_schema(["contact", "offer"], ["contact"])
+    assert "plans" in with_steps.model_fields
+    with pytest.raises(pydantic.ValidationError):  # it only combines actions that have steps
+        with_steps.model_validate({"recommended_action": "offer", "summary": "x", "risks": [],
+                                  "plans": [{"actions": ["offer"]}]})

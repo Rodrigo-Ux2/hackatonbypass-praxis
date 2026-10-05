@@ -14,7 +14,7 @@ psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" \
 
 psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" \
   -v ro_password="$CENTINELA_RO_PASSWORD" <<'SQL'
--- En public: 08_politicas_vector.sql y backend/conocimiento/vectorial.py usan public.vector. Sin esquema explícito
+-- En public: 08_politicas_vector.sql y backend/knowledge/vector.py usan public.vector. Sin esquema explícito
 -- quedaría en "centinela" (el esquema que coincide con el usuario) y 08 fallaría.
 CREATE EXTENSION IF NOT EXISTS vector WITH SCHEMA public;
 CREATE ROLE centinela_ro LOGIN PASSWORD :'ro_password';

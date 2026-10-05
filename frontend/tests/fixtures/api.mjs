@@ -1,48 +1,48 @@
-// API local y determinista: estas pruebas no usan credenciales ni consumen IA.
+// Local, deterministic API: these tests use no credentials and consume no AI.
 import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
 
-const ejemplo = JSON.parse(readFileSync(new URL("../../../backend/plataforma/datos_ejemplo.json", import.meta.url), "utf8"));
-const fecha = "2026-09-30";
+const example = JSON.parse(readFileSync(new URL("../../../backend/core/example_data.json", import.meta.url), "utf8"));
+const date = "2026-09-30";
 const canales = new Set();
-let alertas;
-let modo;
-function reset() { alertas = structuredClone(ejemplo.alertas); modo = "normal"; }
+let alerts;
+let mode;
+function reset() { alerts = structuredClone(example.alerts); mode = "normal"; }
 reset();
 
-function consumo() {
-  const proveedores = ["claude", "jev"].map((proveedor) => {
-    const llamadas = modo === "vacio" ? 0 : 2;
-    const grupo = {
-      proveedor, llamadas, tokens_entrada: llamadas * 1250, tokens_salida: llamadas * 250,
-      costo_usd: !llamadas || modo === "sin-tarifa" ? 0 : proveedor === "claude" ? 0.015 : 0.000105,
-      llamadas_sin_tarifa: modo === "sin-tarifa" ? llamadas : 0,
+function usage() {
+  const suppliers = ["claude", "jev"].map((supplier) => {
+    const calls = mode === "empty" ? 0 : 2;
+    const group = {
+      supplier, calls, input_tokens: calls * 1250, output_tokens: calls * 250,
+      cost_usd: !calls || mode === "sin-tarifa" ? 0 : supplier === "claude" ? 0.015 : 0.000105,
+      calls_without_rate: mode === "sin-tarifa" ? calls : 0,
     };
-    return { ...grupo, modelos: llamadas ? [{ ...grupo, modelo: proveedor === "claude" ? "claude-sonnet-4-6" : "jev-1.13.0" }] : [] };
+    return { ...group, models: calls ? [{ ...group, model: supplier === "claude" ? "claude-sonnet-4-6" : "jev-1.13.0" }] : [] };
   });
   return {
-    proveedores, llamadas: proveedores.reduce((s, p) => s + p.llamadas, 0),
-    tokens: proveedores.reduce((s, p) => s + p.tokens_entrada + p.tokens_salida, 0),
-    costo_usd: proveedores.reduce((s, p) => s + p.costo_usd, 0),
-    llamadas_sin_tarifa: proveedores.reduce((s, p) => s + p.llamadas_sin_tarifa, 0),
-    desde: modo === "vacio" ? null : "2026-10-03T12:00:00Z",
-    hasta: modo === "vacio" ? null : "2026-10-03T13:00:00Z",
-    persistente: false, alcance: "Datos sintéticos de prueba. Importes estimados con las tarifas configuradas.",
+    suppliers, calls: suppliers.reduce((s, p) => s + p.calls, 0),
+    tokens: suppliers.reduce((s, p) => s + p.input_tokens + p.output_tokens, 0),
+    cost_usd: suppliers.reduce((s, p) => s + p.cost_usd, 0),
+    calls_without_rate: suppliers.reduce((s, p) => s + p.calls_without_rate, 0),
+    since: mode === "empty" ? null : "2026-10-03T12:00:00Z",
+    until: mode === "empty" ? null : "2026-10-03T13:00:00Z",
+    persistent: false, scope: "Datos sintéticos de prueba. Importes estimados con las tarifas configuradas.",
   };
 }
 
 createServer((req, res) => {
   const url = new URL(req.url, "http://127.0.0.1:8011");
-  const json = (datos, status = 200) => { res.writeHead(status, { "content-type": "application/json" }); res.end(JSON.stringify(datos)); };
+  const json = (data, status = 200) => { res.writeHead(status, { "content-type": "application/json" }); res.end(JSON.stringify(data)); };
   if (url.pathname === "/health") return json({ ok: true });
   if (url.pathname === "/__reset" && req.method === "POST") { reset(); return json({ ok: true }); }
-  if (url.pathname === "/__modo" && req.method === "POST") { modo = url.searchParams.get("valor"); return json({ ok: true }); }
+  if (url.pathname === "/__modo" && req.method === "POST") { mode = url.searchParams.get("value"); return json({ ok: true }); }
   if (url.pathname === "/__evento" && req.method === "POST") {
-    alertas.push({ ...alertas[0], alert_id: "A-NUEVA", titulo: "Nueva alerta en tiempo real", estado: "nueva" });
-    canales.forEach((canal) => canal.write('event: alerta_creada\ndata: {"alert_id":"A-NUEVA"}\n\n'));
+    alerts.push({ ...alerts[0], alert_id: "A-NUEVA", title: "Nueva alerta en tiempo real", status: "new" });
+    canales.forEach((channel) => channel.write('event: created_alert\ndata: {"alert_id":"A-NUEVA"}\n\n'));
     return json({ ok: true });
   }
-  if (url.pathname === "/eventos") {
+  if (url.pathname === "/events") {
     res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-cache" });
     res.write(": conectado\n\n");
     canales.add(res);
@@ -50,18 +50,18 @@ createServer((req, res) => {
     res.on("close", () => { clearInterval(latido); canales.delete(res); });
     return;
   }
-  if (modo === "error" && ["/alertas", "/consumo-ia"].includes(url.pathname)) return json({ mensaje: "API no disponible", codigo: "no_disponible" }, 503);
-  if (url.pathname === "/simulacion") return json({ fecha_simulada: fecha, fecha_inicio: "2025-10-01", fecha_fin: fecha });
-  if (url.pathname === "/consumo-ia") return json(consumo());
-  if (url.pathname === "/alertas") return json({ alertas: alertas.filter((a) => !url.searchParams.has("tipo") || a.tipo === url.searchParams.get("tipo")) });
-  if (/^\/alertas\/[^/]+$/.test(url.pathname)) {
-    const alerta = alertas.find((a) => a.alert_id === decodeURIComponent(url.pathname.split("/")[2]));
-    return alerta ? json({ alerta, paquete: null, consultas: [], verificaciones: [], ejecuciones: [] }) : json({ mensaje: "No existe" }, 404);
+  if (mode === "error" && ["/alerts", "/ai-usage"].includes(url.pathname)) return json({ message: "API no disponible", code: "no_disponible" }, 503);
+  if (url.pathname === "/simulation") return json({ simulated_date: date, start_date: "2025-10-01", end_date: date });
+  if (url.pathname === "/ai-usage") return json(usage());
+  if (url.pathname === "/alerts") return json({ alerts: alerts.filter((a) => !url.searchParams.has("type") || a.type === url.searchParams.get("type")) });
+  if (/^\/alerts\/[^/]+$/.test(url.pathname)) {
+    const alert = alerts.find((a) => a.alert_id === decodeURIComponent(url.pathname.split("/")[2]));
+    return alert ? json({ alert, package: null, queries: [], verifications: [], executions: [] }) : json({ message: "No existe" }, 404);
   }
-  if (url.pathname.endsWith("/seguimientos")) return json({ seguimientos: [], ofertas: [], planes: [] });
-  if (url.pathname === "/cartera/control") return json({ fecha_corte: fecha, vencido_total_cop: 0, clientes_mas_15: 0, clientes_sobre_cupo: 0, clientes_concentracion: 0, clientes_tendencia: 0, tramos: [], clientes: [] });
-  if (url.pathname === "/descuentos/control") return json({ semana_inicio: "2026-09-24", semana_fin: url.searchParams.get("semana_fin") || fecha, politica: [], umbral_semanas_consecutivas: 4, pasan: 0, no_pasan: 0, vendedores: [] });
-  if (url.pathname === "/margen/control") return json({ fecha_corte: fecha, politica: [], umbral_caida_pp: 5, umbral_alza_pct: 5, plazo_dias_habiles: 10, lineas: [], revisiones: [], deriva: [], precios_fuera_lista: [] });
-  if (url.pathname === "/inventario/riesgo") return json({ fecha_corte: fecha, politica: [], coberturas: {}, horizonte_dias: 30, modelo_entrenado_hasta: null, filas: [] });
-  return json({ codigo: "no_disponible", mensaje: "Sin datos para este control en la prueba" }, 503);
+  if (url.pathname.endsWith("/follow_ups")) return json({ follow_ups: [], offers: [], plans: [] });
+  if (url.pathname === "/receivables/control") return json({ cutoff_date: date, total_overdue_cop: 0, customers_over_15: 0, customers_over_credit_limit: 0, customers_over_concentration: 0, trend_customers: 0, buckets: [], customers: [] });
+  if (url.pathname === "/discounts/control") return json({ start_week: "2026-09-24", end_week: url.searchParams.get("end_week") || date, policy: [], consecutive_weeks_threshold: 4, pass_: 0, not_pass: 0, salespeople: [] });
+  if (url.pathname === "/margin/control") return json({ cutoff_date: date, policy: [], drop_threshold_pp: 5, rise_threshold_pct: 5, business_days_term: 10, lines: [], reviews: [], drift: [], prices_outside_list: [] });
+  if (url.pathname === "/inventory/risk") return json({ cutoff_date: date, policy: [], coverages: {}, horizon_days: 30, trained_model_until: null, rows: [] });
+  return json({ code: "no_disponible", message: "Sin datos para este control en la prueba" }, 503);
 }).listen(8011, "127.0.0.1");

@@ -20,7 +20,7 @@ services:
 
   migraciones:
     build: ./backend
-    command: ["uv", "run", "--no-dev", "python", "-m", "herramientas.migrar_plataforma"]
+    command: ["uv", "run", "--no-dev", "python", "-m", "tools.migrate_platform"]
     environment:
       MIGRATION_DATABASE_URL: postgresql://centinela:${POSTGRES_PASSWORD}@db:5432/centinela
     volumes:
@@ -41,9 +41,9 @@ services:
       CORS_ORIGINS: http://localhost:3000
       PRICING_MODEL_DIR: /app/artifacts/pricing
       INVENTARIO_KIT_DIR: /kit
-      INVENTARIO_MODELO_DIR: /app/artifacts/inventario
+      INVENTARIO_MODELO_DIR: /app/artifacts/inventory
       POLITICAS_DIR: /knowledge/Vectorizable
-      POLITICAS_MODELO_CACHE: /app/artifacts/politicas/modelo
+      POLITICAS_MODELO_CACHE: /app/artifacts/policies/model
       POLITICAS_BUSQUEDA: ${POLITICAS_BUSQUEDA:-catalogo}
       POLITICAS_DATABASE_URL: ${POLITICAS_DATABASE_URL:-}
     volumes:

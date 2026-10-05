@@ -1,6 +1,6 @@
-import { EnlaceChatAnterior } from "@/componentes/abrir-chat";
+import { PreviousChatLink } from "@/components/open-chat";
 
-export default async function PaginaChat({ searchParams }: PageProps<"/chat">) {
-  const { alerta } = await searchParams;
-  return <EnlaceChatAnterior alertId={typeof alerta === "string" ? alerta : undefined} />;
+export default async function ChatPage({ searchParams }: PageProps<"/chat">) {
+  const { alerta: alert } = await searchParams;
+  return <PreviousChatLink alertId={typeof alert === "string" ? alert : undefined} />;
 }

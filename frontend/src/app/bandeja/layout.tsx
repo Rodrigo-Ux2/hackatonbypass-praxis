@@ -1,37 +1,37 @@
-import { Indicadores } from "@/componentes/control";
-import { ListaExpedientes } from "@/componentes/lista-expedientes";
-import { PanelLista, SoloConLista } from "@/componentes/panel-lista";
-import { api, type ListaAlertas } from "@/lib/api";
-import { resumenBandeja } from "@/lib/digest";
-import { esDeCartera, formatoPesos } from "@/lib/formato";
+import { Indicators } from "@/components/control";
+import { DossiersList } from "@/components/dossiers-list";
+import { ListPanel, OnlyWithList } from "@/components/list-panel";
+import { api, type AlertsList } from "@/lib/api";
+import { inboxSummary } from "@/lib/digest";
+import { receivablesIs, currencyFormat } from "@/lib/format";
 
-export default async function LayoutBandeja({ children }: LayoutProps<"/bandeja">) {
-  const [bandeja, digest] = await Promise.all([
-    api<ListaAlertas>("/alertas?bandeja=bandeja"),
-    api<ListaAlertas>("/alertas?bandeja=digest"),
+export default async function LayoutInbox({ children }: LayoutProps<"/bandeja">) {
+  const [inbox, digest] = await Promise.all([
+    api<AlertsList>("/alerts?inbox=inbox"),
+    api<AlertsList>("/alerts?inbox=digest"),
   ]);
-  const resumen = resumenBandeja(bandeja.alertas);
+  const summary = inboxSummary(inbox.alerts);
   return (
     <div className="px-0 py-0 lg:px-6 lg:pt-6">
-      <SoloConLista>
-        <Indicadores items={[
-          { nombre: "Decisiones pendientes", valor: String(resumen.pendientes.length),
-            detalle: `${resumen.criticas} alta` },
-          { nombre: "Dinero en juego", valor: formatoPesos(resumen.enRiesgo), destacado: resumen.enRiesgo > 0,
-            detalle: resumen.perdidas > 0 ? `+ ${formatoPesos(resumen.perdidas)} facturados bajo costo` : undefined,
-            nota: "Estimado en COP; cada exposición se cuenta una sola vez. Es exposición, no pérdida." },
-          { nombre: "En seguimiento", valor: String(resumen.enSeguimiento), detalle: "7 · 30 · 60 días" },
-          { nombre: "Aprobadas", valor: String(resumen.aprobadas), nota: "Aprobar genera los borradores y tareas del plan." },
+      <OnlyWithList>
+        <Indicators items={[
+          { name: "Decisiones pendientes", value: String(summary.pending_items.length),
+            detail: `${summary.critical} alta` },
+          { name: "Dinero en juego", value: currencyFormat(summary.atRisk), highlighted: summary.atRisk > 0,
+            detail: summary.losses > 0 ? `+ ${currencyFormat(summary.losses)} facturados bajo costo` : undefined,
+            note: "Estimado en COP; cada exposición se cuenta una sola vez. Es exposición, no pérdida." },
+          { name: "En seguimiento", value: String(summary.inFollowUp), detail: "7 · 30 · 60 días" },
+          { name: "Aprobadas", value: String(summary.approved), note: "Aprobar genera los borradores y tareas del plan." },
         ]} />
-      </SoloConLista>
+      </OnlyWithList>
       <div className="lg:mt-6 lg:grid lg:grid-cols-[380px_minmax(0,1fr)] lg:gap-6">
-        <PanelLista>
-          <ListaExpedientes
-            bandeja={bandeja.alertas}
-            // Cartera rutinaria solo en su pestaña; las de cartera que piden decisión sí están en la Bandeja.
-            digest={digest.alertas.filter((a) => !esDeCartera(a))}
+        <ListPanel>
+          <DossiersList
+            inbox={inbox.alerts}
+            // Routine receivables only in their own tab; receivables that need a decision are in the Inbox.
+            digest={digest.alerts.filter((a) => !receivablesIs(a))}
           />
-        </PanelLista>
+        </ListPanel>
         <main className="min-w-0 px-4 py-6 lg:px-0 lg:pt-0 lg:pb-10">{children}</main>
       </div>
     </div>

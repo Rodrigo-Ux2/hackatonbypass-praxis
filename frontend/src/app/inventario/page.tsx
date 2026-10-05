@@ -1,181 +1,181 @@
 import Link from "next/link";
 import Form from "next/form";
 
-import { AvisoError, BOTON_PRIMARIO, CAMPO, CabeceraControl, Cifra, Dato, Indicadores, Lectura } from "@/componentes/control";
-import { Nota } from "@/componentes/etiquetas";
-import { RiesgoQuiebre } from "@/componentes/riesgo-quiebre";
-import { api, FalloApi, type ControlAbastecimiento, type EstadoSimulacion, type PlanInventario } from "@/lib/api";
-import { formatoFechaCorta, formatoNumero, formatoPesos } from "@/lib/formato";
+import { ErrorNotice, PRIMARY_BUTTON, FIELD, ControlHeader, Figure, Data, Indicators, Read } from "@/components/control";
+import { Note } from "@/components/labels";
+import { StockoutRisk } from "@/components/stockout-risk";
+import { api, ApiFailure, type ReplenishmentControl, type SimulationStatus, type InventoryPlan } from "@/lib/api";
+import { shortDateFormat, numberFormat, currencyFormat } from "@/lib/format";
 
 
-const etiquetas = { mantener: "Mantener", aumentar: "Aumentar", reducir: "Reducir", cancelar: "Cancelar" };
-const TAMANO = 20;
+const labels = { keep: "Mantener", increase: "Aumentar", reduce: "Reducir", cancel: "Cancelar" };
+const SIZE = 20;
 
-export default async function Inventario({ searchParams }: PageProps<"/inventario">) {
-  const parametros = await searchParams;
-  const valor = (clave: string) => typeof parametros[clave] === "string" ? parametros[clave] as string : "";
+export default async function Inventory({ searchParams }: PageProps<"/inventario">) {
+  const parameters = await searchParams;
+  const value = (key: string) => typeof parameters[key] === "string" ? parameters[key] as string : "";
   let error = "";
-  let plan: PlanInventario | null = null;
-  const meses = valor("meses") || "3";
-  const sku = valor("sku").trim();
-  const bodega = valor("bodega_id").trim();
+  let plan: InventoryPlan | null = null;
+  const months = value("months") || "3";
+  const sku = value("sku").trim();
+  const warehouse = value("warehouse_id").trim();
   try {
-    // El plan siempre es al último día con datos: el modelo vigente se entrenó hasta esa fecha.
-    const corte = (await api<EstadoSimulacion>("/simulacion")).fecha_simulada;
-    const consulta = new URLSearchParams({ corte, meses });
-    if (sku) consulta.set("sku", sku);
-    if (bodega) consulta.set("bodega_id", bodega);
-    plan = await api<PlanInventario>(`/inventario/plan?${consulta}`);
-  } catch (fallo) {
-    error = fallo instanceof FalloApi ? fallo.message : "No se pudo conectar con el servicio de inventario.";
+    // The plan is always for the last day with data: the current model was trained up to that date.
+    const cutoff = (await api<SimulationStatus>("/simulation")).simulated_date;
+    const query = new URLSearchParams({ cutoff, months });
+    if (sku) query.set("sku", sku);
+    if (warehouse) query.set("warehouse_id", warehouse);
+    plan = await api<InventoryPlan>(`/inventory/plan?${query}`);
+  } catch (failure) {
+    error = failure instanceof ApiFailure ? failure.message : "No se pudo conectar con el servicio de inventario.";
   }
-  let riesgo: ControlAbastecimiento | null = null;
-  let errorRiesgo = "";
+  let risk: ReplenishmentControl | null = null;
+  let riskError = "";
   try {
-    riesgo = await api<ControlAbastecimiento>("/inventario/riesgo");
-  } catch (fallo) {
-    errorRiesgo = fallo instanceof FalloApi ? fallo.message : "No se pudo consultar el riesgo de quiebre.";
+    risk = await api<ReplenishmentControl>("/inventory/risk");
+  } catch (failure) {
+    riskError = failure instanceof ApiFailure ? failure.message : "No se pudo consultar el riesgo de quiebre.";
   }
-  const filas = riesgo?.filas ?? [];
-  const graves = filas.filter((f) => f.estado === "critico" || f.estado === "en_peligro");
-  const ventasEnRiesgo = filas.reduce((s, f) => s + (f.ventas_en_riesgo_cop ?? 0), 0);
-  const primerQuiebre = filas.map((f) => f.fecha_quiebre_estimada).filter((f): f is string => !!f).sort()[0];
-  const ordenesVencidas = filas.filter((f) => f.oc_vencida).length;
-  const totalPaginas = Math.max(1, Math.ceil((plan?.resultados.length ?? 0) / TAMANO));
-  const pagina = Math.min(totalPaginas, Math.max(1, Number.parseInt(valor("pagina"), 10) || 1));
-  const visibles = plan?.resultados.slice((pagina - 1) * TAMANO, pagina * TAMANO) ?? [];
-  const enlacePagina = (p: number) => `/inventario?${new URLSearchParams({ meses, sku, bodega_id: bodega, pagina: String(p) })}`;
-  const primeros = plan?.resultados.flatMap((r) => r.meses.slice(0, 1)) ?? [];
-  const compraAdicional = primeros.reduce((s, m) => s + m.cantidad_recomendada_a_comprar, 0);
-  const ajustes = primeros.reduce((s, m) => s + m.reajustes_ordenes.filter((a) => a.accion !== "mantener").length, 0);
-  const metrica = (nombre: string, grupo = "global") => {
-    const metricas = plan?.validacion_modelo[grupo] as Record<string, number | null> | undefined;
-    const v = metricas?.[nombre];
-    return typeof v === "number" ? formatoNumero(v) : "—";
+  const rows = risk?.rows ?? [];
+  const severe = rows.filter((f) => f.status === "critical" || f.status === "in_danger");
+  const salesInRisk = rows.reduce((s, f) => s + (f.sales_in_risk_cop ?? 0), 0);
+  const firstStockout = rows.map((f) => f.estimated_stockout_date).filter((f): f is string => !!f).sort()[0];
+  const overdueOrders = rows.filter((f) => f.overdue_po).length;
+  const pagesTotal = Math.max(1, Math.ceil((plan?.results.length ?? 0) / SIZE));
+  const page = Math.min(pagesTotal, Math.max(1, Number.parseInt(value("page"), 10) || 1));
+  const visible = plan?.results.slice((page - 1) * SIZE, page * SIZE) ?? [];
+  const pageLink = (p: number) => `/inventario?${new URLSearchParams({ months, sku, warehouse_id: warehouse, page: String(p) })}`;
+  const first = plan?.results.flatMap((r) => r.months.slice(0, 1)) ?? [];
+  const additionalPurchase = first.reduce((s, m) => s + m.recommended_quantity_to_buy, 0);
+  const adjustments = first.reduce((s, m) => s + m.orders_readjustments.filter((a) => a.action !== "keep").length, 0);
+  const metric = (name: string, group = "global") => {
+    const metrics = plan?.model_validation[group] as Record<string, number | null> | undefined;
+    const v = metrics?.[name];
+    return typeof v === "number" ? numberFormat(v) : "—";
   };
 
   return (
     <main className="mx-auto max-w-[1440px] space-y-8 px-4 py-8 lg:px-8">
-      <CabeceraControl area="/inventario" titulo="Quiebre de stock" politicas={["OPE-POL-007"]}
-        nota="Riesgo de quiebre al día y plan de compras por producto y bodega. Las recomendaciones quedan pendientes de revisión; las órdenes existentes conservan sus cantidades." />
+      <ControlHeader area="/inventario" title="Quiebre de stock" policies={["OPE-POL-007"]}
+        note="Riesgo de quiebre al día y plan de compras por producto y bodega. Las recomendaciones quedan pendientes de revisión; las órdenes existentes conservan sus cantidades." />
 
-      {riesgo && (
+      {risk && (
         <>
-          <Indicadores items={[
-            { nombre: "Ventas en riesgo", valor: formatoPesos(ventasEnRiesgo), destacado: ventasEnRiesgo > 0 },
-            { nombre: "Críticos", valor: formatoNumero(graves.length), detalle: `${formatoNumero(filas.length)} bajo mínimo` },
-            { nombre: "Órdenes vencidas", valor: formatoNumero(ordenesVencidas), nota: "Una orden vencida no cuenta como suministro." },
-            { nombre: "Primer quiebre", valor: primerQuiebre ? formatoFechaCorta(primerQuiebre) : "Ninguno" },
+          <Indicators items={[
+            { name: "Ventas en riesgo", value: currencyFormat(salesInRisk), highlighted: salesInRisk > 0 },
+            { name: "Críticos", value: numberFormat(severe.length), detail: `${numberFormat(rows.length)} bajo mínimo` },
+            { name: "Órdenes vencidas", value: numberFormat(overdueOrders), note: "Una orden vencida no cuenta como suministro." },
+            { name: "Primer quiebre", value: firstStockout ? shortDateFormat(firstStockout) : "Ninguno" },
           ]} />
-          <Lectura
-            situacion={filas.length === 0
+          <Read
+            situation={rows.length === 0
               ? <p>Todo con cobertura.</p>
-              : <>{(graves.length > 0 ? graves : filas).slice(0, 4).map((f) => (
-                <Dato key={`${f.sku}:${f.bodega_id}`} tono={graves.length > 0 ? "rechazo" : "tinta"}
-                  valor={f.cobertura_dias == null ? "—" : `${formatoNumero(f.cobertura_dias)} / ${f.cobertura_minima_dias} días`}>{f.sku} · {f.bodega_id}</Dato>))}
+              : <>{(severe.length > 0 ? severe : rows).slice(0, 4).map((f) => (
+                <Data key={`${f.sku}:${f.warehouse_id}`} tone={severe.length > 0 ? "rejection" : "ink"}
+                  value={f.coverage_days == null ? "—" : `${numberFormat(f.coverage_days)} / ${f.min_coverage_days} días`}>{f.sku} · {f.warehouse_id}</Data>))}
               </>}
-            sinActuar={<>
-              {ventasEnRiesgo > 0 ? <>
-                <Cifra tono="rechazo">{formatoPesos(ventasEnRiesgo)}</Cifra>
+            unactioned={<>
+              {salesInRisk > 0 ? <>
+                <Figure tone="rejection">{currencyFormat(salesInRisk)}</Figure>
                 <p className="text-[14px]">en ventas sin atender</p>
               </> : <p>Sin ventas en riesgo cuantificadas.</p>}
-              {primerQuiebre && <Dato valor={formatoFechaCorta(primerQuiebre)} tono="rechazo">Primer quiebre</Dato>}
-              {ordenesVencidas > 0 && <Dato valor={formatoNumero(ordenesVencidas)}>Órdenes que no llegaron</Dato>}
+              {firstStockout && <Data value={shortDateFormat(firstStockout)} tone="rejection">Primer quiebre</Data>}
+              {overdueOrders > 0 && <Data value={numberFormat(overdueOrders)}>Órdenes que no llegaron</Data>}
             </>}
-            accion={<>
+            action={<>
               {plan && <>
-                <Dato tono="exito" valor={`${formatoNumero(compraAdicional)} u.`}>Comprar adicional</Dato>
-                <Dato tono="exito" valor={formatoNumero(ajustes)}>Órdenes a reajustar</Dato>
+                <Data tone="success" value={`${numberFormat(additionalPurchase)} u.`}>Comprar adicional</Data>
+                <Data tone="success" value={numberFormat(adjustments)}>Órdenes a reajustar</Data>
               </>}
-              {!plan && filas.length > 0 && <p>Adelantar entregas antes del quiebre.</p>}
-              {filas.some((f) => f.alert_id) && <Dato tono="exito" valor={formatoNumero(filas.filter((f) => f.alert_id).length)}>Casos con opciones JEV</Dato>}
+              {!plan && rows.length > 0 && <p>Adelantar entregas antes del quiebre.</p>}
+              {rows.some((f) => f.alert_id) && <Data tone="success" value={numberFormat(rows.filter((f) => f.alert_id).length)}>Casos con opciones JEV</Data>}
             </>}
           />
         </>
       )}
 
-      <RiesgoQuiebre control={riesgo} error={errorRiesgo} />
+      <StockoutRisk control={risk} error={riskError} />
 
-      <Form action="/inventario" scroll={false} className="superficie flex flex-wrap items-end gap-4 p-4">
+      <Form action="/inventario" scroll={false} className="surface flex flex-wrap items-end gap-4 p-4">
         <label className="text-sm font-semibold">Meses
-          <select className={CAMPO} name="meses" defaultValue={meses}>
+          <select className={FIELD} name="months" defaultValue={months}>
             {[1, 2, 3, 4, 5, 6].map((n) => <option key={n} value={n}>{n}</option>)}
           </select>
         </label>
         <label className="text-sm font-semibold">SKU
-          <input className={`${CAMPO} w-36`} name="sku" placeholder="Todos" defaultValue={sku} />
+          <input className={`${FIELD} w-36`} name="sku" placeholder="Todos" defaultValue={sku} />
         </label>
         <label className="text-sm font-semibold">Bodega
-          <input className={`${CAMPO} w-40`} name="bodega_id" placeholder="Todas" defaultValue={bodega} />
+          <input className={`${FIELD} w-40`} name="warehouse_id" placeholder="Todas" defaultValue={warehouse} />
         </label>
-        <button className={BOTON_PRIMARIO} type="submit">Consultar plan</button>
+        <button className={PRIMARY_BUTTON} type="submit">Consultar plan</button>
       </Form>
 
-      {error && <AvisoError>{error}</AvisoError>}
+      {error && <ErrorNotice>{error}</ErrorNotice>}
       {plan && <>
         <h2 className="font-display text-[22px] font-semibold">Plan de compras</h2>
-        <Indicadores items={[
-          { nombre: "Productos / bodegas", valor: formatoNumero(plan.resultados.length) },
-          { nombre: "Unidades adicionales", valor: formatoNumero(compraAdicional), detalle: "primer periodo" },
-          { nombre: "Órdenes a reajustar", valor: formatoNumero(ajustes), detalle: "primer periodo" },
+        <Indicators items={[
+          { name: "Productos / bodegas", value: numberFormat(plan.results.length) },
+          { name: "Unidades adicionales", value: numberFormat(additionalPurchase), detail: "primer periodo" },
+          { name: "Órdenes a reajustar", value: numberFormat(adjustments), detail: "primer periodo" },
         ]} />
-        <p className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-doc bg-marino-suave px-4 py-3 text-sm">
-          <span>Error del modelo <strong className="cifra">{metrica("mae")} u.</strong> · WAPE <strong className="cifra">{metrica("wape_pct")}%</strong></span>
-          <span className="text-tinta-2">referencia 30 días: {metrica("mae", "baseline_30d")} u. · {metrica("wape_pct", "baseline_30d")}%</span>
-          <Nota alinear="derecha" className="ml-auto" texto={`Validación temporal. Modelo entrenado hasta ${formatoFechaCorta(plan.modelo_entrenado_hasta)}. Cobertura: A 10 días, B 7 y C 5. Demanda objetivo: ${plan.objetivo_demanda === "pedidos" ? "unidades solicitadas, incluidas cancelaciones sin fecha conocida" : "salidas de inventario atendidas"}. Las unidades adicionales aumentan una orden existente o crean una nueva; cada mes parte del plan del anterior.`} />
+        <p className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-doc bg-navy-soft px-4 py-3 text-sm">
+          <span>Error del modelo <strong className="figure">{metric("mae")} u.</strong> · WAPE <strong className="figure">{metric("wape_pct")}%</strong></span>
+          <span className="text-ink-2">referencia 30 días: {metric("mae", "baseline_30d")} u. · {metric("wape_pct", "baseline_30d")}%</span>
+          <Note align="right" className="ml-auto" text={`Validación temporal. Modelo entrenado hasta ${shortDateFormat(plan.trained_model_until)}. Cobertura: A 10 días, B 7 y C 5. Demanda objetivo: ${plan.demand_target === "orders" ? "unidades solicitadas, incluidas cancelaciones sin fecha conocida" : "salidas de inventario atendidas"}. Las unidades adicionales aumentan una orden existente o crean una nueva; cada mes parte del plan del anterior.`} />
         </p>
         <div className="space-y-6">
-          {visibles.map((serie) => (
-            <article key={`${serie.sku}:${serie.bodega_id}`} className="rounded-doc border border-linea bg-papel p-4 sm:p-6">
-              <h3 className="font-display text-[18px] font-semibold">{serie.sku} <span className="text-tinta-3">/</span> {serie.bodega_id}</h3>
-              <p className="mt-1 text-sm text-tinta-2">Clase {serie.clase_abc} · {serie.fuente_clase_abc === "catalogo_vigente" ? "catálogo vigente" : "calculada al corte"}
-                {" · "}Inventario actual: <strong>{formatoNumero(serie.inventario_actual)}</strong>
-                {" · "}Pendiente total: {formatoNumero(serie.ordenes_pendientes_total)}
-                {" · "}Retrasado: {formatoNumero(serie.ordenes_retrasadas_unidades)}</p>
+          {visible.map((series) => (
+            <article key={`${series.sku}:${series.warehouse_id}`} className="rounded-doc border border-line bg-paper p-4 sm:p-6">
+              <h3 className="font-display text-[18px] font-semibold">{series.sku} <span className="text-ink-3">/</span> {series.warehouse_id}</h3>
+              <p className="mt-1 text-sm text-ink-2">Clase {series.abc_class} · {series.abc_class_source === "current_catalog" ? "catálogo vigente" : "calculada al corte"}
+                {" · "}Inventario actual: <strong>{numberFormat(series.current_inventory)}</strong>
+                {" · "}Pendiente total: {numberFormat(series.total_pending_orders)}
+                {" · "}Retrasado: {numberFormat(series.delayed_orders_units)}</p>
               <div className="mt-4 overflow-x-auto">
                 <table className="w-full text-sm">
-                  <caption className="sr-only">Plan mensual de {serie.sku} en {serie.bodega_id}; cifras en unidades.</caption>
-                  <thead><tr className="border-b border-linea text-left text-tinta-2">
+                  <caption className="sr-only">Plan mensual de {series.sku} en {series.warehouse_id}; cifras en unidades.</caption>
+                  <thead><tr className="border-b border-line text-left text-ink-2">
                     {["Mes", "Demanda prevista", "Stock inicial", "OC del mes", "Seguridad", "Compra adicional", "Orden nueva", "Stock final"].map((c) =>
                       <th scope="col" key={c} className="px-3 py-2 font-semibold first:pl-0">{c}</th>)}
                   </tr></thead>
-                  <tbody>{serie.meses.map((m) => <tr key={m.mes} className="border-b border-linea-suave">
-                    <th scope="row" className="whitespace-nowrap py-3 pr-3 text-left font-medium">{m.mes}{m.periodo_parcial ? " (parcial)" : ""}</th>
-                    {[m.demanda_pronosticada, m.inventario_inicial_proyectado, m.ordenes_pendientes, m.stock_seguridad,
-                      m.cantidad_recomendada_a_comprar, m.cantidad_orden_nueva, m.inventario_final_proyectado].map((n, i) =>
-                      <td key={i} className={`cifra px-3 py-3 ${i === 4 ? "font-semibold text-marino" : ""}`}>{formatoNumero(n)}</td>)}
+                  <tbody>{series.months.map((m) => <tr key={m.month} className="border-b border-line-soft">
+                    <th scope="row" className="whitespace-nowrap py-3 pr-3 text-left font-medium">{m.month}{m.partial_period ? " (parcial)" : ""}</th>
+                    {[m.forecast_demand, m.projected_initial_inventory, m.pending_orders, m.stock_security,
+                      m.recommended_quantity_to_buy, m.new_order_quantity, m.projected_final_inventory].map((n, i) =>
+                      <td key={i} className={`figure px-3 py-3 ${i === 4 ? "font-semibold text-navy" : ""}`}>{numberFormat(n)}</td>)}
                   </tr>)}</tbody>
                 </table>
               </div>
               <details className="mt-4">
-                <summary className="cursor-pointer font-semibold text-marino">Ver reajustes exactos y condiciones de entrega</summary>
-                {serie.meses.map((m) => <div key={m.mes} className="mt-4 border-t border-linea-suave pt-3 text-sm">
-                  <h3 className="font-semibold">{m.mes} · {formatoFechaCorta(m.inicio)} — {formatoFechaCorta(m.fin)}</h3>
-                  {m.reajustes_ordenes.length > 0 && <ul className="mt-2 space-y-2">{m.reajustes_ordenes.map((a) => <li key={a.oc_id}>
-                    <strong>{etiquetas[a.accion]} {a.oc_id}</strong> · {a.proveedor_id} · llegada {formatoFechaCorta(a.fecha_esperada)}:
-                    {" "}{formatoNumero(a.cantidad_actual)} → {formatoNumero(a.cantidad_recomendada)} unidades
-                    {" "}({a.diferencia_unidades > 0 ? "+" : ""}{formatoNumero(a.diferencia_unidades)}).
+                <summary className="cursor-pointer font-semibold text-navy">Ver reajustes exactos y condiciones de entrega</summary>
+                {series.months.map((m) => <div key={m.month} className="mt-4 border-t border-line-soft pt-3 text-sm">
+                  <h3 className="font-semibold">{m.month} · {shortDateFormat(m.start)} — {shortDateFormat(m.end)}</h3>
+                  {m.orders_readjustments.length > 0 && <ul className="mt-2 space-y-2">{m.orders_readjustments.map((a) => <li key={a.po_id}>
+                    <strong>{labels[a.action]} {a.po_id}</strong> · {a.supplier_id} · llegada {shortDateFormat(a.expected_date)}:
+                    {" "}{numberFormat(a.current_quantity)} → {numberFormat(a.recommended_quantity)} unidades
+                    {" "}({a.difference_units > 0 ? "+" : ""}{numberFormat(a.difference_units)}).
                   </li>)}</ul>}
-                  {m.cantidad_orden_nueva > 0 && <p className="mt-2">Crear una orden por <strong>{formatoNumero(m.cantidad_orden_nueva)} unidades</strong>.</p>}
-                  {m.reajustes_ordenes.length === 0 && m.cantidad_orden_nueva === 0 && <p className="mt-2">El stock proyectado cubre este periodo.</p>}
-                  {m.metodo === "baseline_historia_corta" && <p className="mt-2">Historia corta: se utilizó el promedio observado.</p>}
-                  {m.advertencias.map((a) => <p key={a} className="mt-2 text-tinta-2">{a}</p>)}
+                  {m.new_order_quantity > 0 && <p className="mt-2">Crear una orden por <strong>{numberFormat(m.new_order_quantity)} unidades</strong>.</p>}
+                  {m.orders_readjustments.length === 0 && m.new_order_quantity === 0 && <p className="mt-2">El stock proyectado cubre este periodo.</p>}
+                  {m.method === "baseline_short_history" && <p className="mt-2">Historia corta: se utilizó el promedio observado.</p>}
+                  {m.warnings.map((a) => <p key={a} className="mt-2 text-ink-2">{a}</p>)}
                 </div>)}
-                {serie.ordenes_fuera_plan.map((a) => <p key={a.oc_id} className="mt-3 text-sm">
-                  <strong>Mantener {a.oc_id}: {formatoNumero(a.cantidad_recomendada)} unidades</strong> (diferencia: 0). {a.motivo}
+                {series.orders_outside_plan.map((a) => <p key={a.po_id} className="mt-3 text-sm">
+                  <strong>Mantener {a.po_id}: {numberFormat(a.recommended_quantity)} unidades</strong> (diferencia: 0). {a.reason}
                 </p>)}
               </details>
             </article>
           ))}
         </div>
         <nav aria-label="Páginas del plan" className="flex items-center justify-between text-sm">
-          {pagina > 1 ? <Link href={enlacePagina(pagina - 1)}>← Anterior</Link> : <span />}
-          <p>Página {pagina} de {totalPaginas} · {plan.resultados.length} combinaciones</p>
-          {pagina < totalPaginas ? <Link href={enlacePagina(pagina + 1)}>Siguiente →</Link> : <span />}
+          {page > 1 ? <Link href={pageLink(page - 1)}>← Anterior</Link> : <span />}
+          <p>Página {page} de {pagesTotal} · {plan.results.length} combinaciones</p>
+          {page < pagesTotal ? <Link href={pageLink(page + 1)}>Siguiente →</Link> : <span />}
         </nav>
-        <details className="rounded-doc border border-linea bg-papel p-4 text-sm text-tinta-2">
+        <details className="rounded-doc border border-line bg-paper p-4 text-sm text-ink-2">
           <summary className="cursor-pointer font-semibold">Supuestos y alcance del plan</summary>
-          <ul className="mt-3 list-disc space-y-2 pl-5">{plan.advertencias.map((a) => <li key={a}>{a}</li>)}</ul>
+          <ul className="mt-3 list-disc space-y-2 pl-5">{plan.warnings.map((a) => <li key={a}>{a}</li>)}</ul>
         </details>
       </>}
     </main>

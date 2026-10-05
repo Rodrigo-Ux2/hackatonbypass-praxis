@@ -1,42 +1,42 @@
 import "server-only";
 
-import type { components } from "./api-tipos";
+import type { components } from "./api-types";
 
-export type Alerta = components["schemas"]["Alerta"];
-export type DetalleAlerta = components["schemas"]["DetalleAlerta"];
-export type ListaAlertas = components["schemas"]["ListaAlertas"];
-export type EstadoSimulacion = components["schemas"]["EstadoSimulacion"];
-export type Bitacora = components["schemas"]["Bitacora"];
-export type ConsultaRegistrada = components["schemas"]["ConsultaRegistrada"];
-export type DecisionHumana = components["schemas"]["DecisionHumana"];
+export type Alert = components["schemas"]["Alert"];
+export type AlertDetail = components["schemas"]["AlertDetail"];
+export type AlertsList = components["schemas"]["AlertsList"];
+export type SimulationStatus = components["schemas"]["SimulationStatus"];
+export type Log = components["schemas"]["Log"];
+export type RecordedQuery = components["schemas"]["RecordedQuery"];
+export type HumanDecision = components["schemas"]["HumanDecision"];
 export type ErrorApi = components["schemas"]["Error"];
-export type VerificacionResultado = components["schemas"]["VerificacionResultado"];
-export type PlanInventario = components["schemas"]["PlanInventario"];
-export type ControlSemanal = components["schemas"]["ControlSemanal"];
-export type ControlMargen = components["schemas"]["ControlMargen"];
-export type ControlCartera = components["schemas"]["ControlCartera"];
-export type ControlAbastecimiento = components["schemas"]["ControlAbastecimiento"];
+export type ResultVerification = components["schemas"]["ResultVerification"];
+export type InventoryPlan = components["schemas"]["InventoryPlan"];
+export type WeeklyControl = components["schemas"]["WeeklyControl"];
+export type MarginControl = components["schemas"]["MarginControl"];
+export type ReceivablesControl = components["schemas"]["ReceivablesControl"];
+export type ReplenishmentControl = components["schemas"]["ReplenishmentControl"];
 
 export const API_URL = process.env.API_URL ?? "http://localhost:8000";
 
-export class FalloApi extends Error {
+export class ApiFailure extends Error {
   constructor(
     readonly status: number,
-    readonly cuerpo: ErrorApi | null,
+    readonly body: ErrorApi | null,
   ) {
-    super(cuerpo?.mensaje ?? `La API respondió ${status}`);
+    super(body?.message ?? `La API respondió ${status}`);
   }
 }
 
-export async function api<T>(ruta: string, init?: RequestInit): Promise<T> {
-  const respuesta = await fetch(`${API_URL}${ruta}`, {
+export async function api<T>(route: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(`${API_URL}${route}`, {
     cache: "no-store",
     ...init,
     headers: { "content-type": "application/json", ...init?.headers },
   });
-  if (!respuesta.ok) {
-    const cuerpo = (await respuesta.json().catch(() => null)) as ErrorApi | null;
-    throw new FalloApi(respuesta.status, cuerpo);
+  if (!response.ok) {
+    const body = (await response.json().catch(() => null)) as ErrorApi | null;
+    throw new ApiFailure(response.status, body);
   }
-  return respuesta.json() as Promise<T>;
+  return response.json() as Promise<T>;
 }

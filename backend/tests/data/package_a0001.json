@@ -1,0 +1,143 @@
+{
+ "version_schema": "1.0",
+ "alert_id": "A-0001",
+ "package_version": 1,
+ "summary": "C0496 paga cada vez más tarde: de 29,8 a 65,9 días, y sigue comprando con el saldo sobre su cupo.",
+ "what_happened": "Desde abril de 2026 los días de pago del cliente subieron mes a mes. Hoy tiene un saldo vencido que es el 14,1% de toda la cartera vencida y su factura más atrasada lleva 34 días vencida.",
+ "cause": {
+  "text": "Deterioro progresivo del comportamiento de pago, no un atraso puntual: el aumento es sostenido mes a mes y el cliente mantiene compras.",
+  "confidence": {
+   "value": 0.85,
+   "level": "high",
+   "reason": "Cuatro meses consecutivos de aumento"
+  },
+  "query_ids": [
+   "Q-0001",
+   "Q-0003"
+  ]
+ },
+ "claims": [
+  {
+   "text": "Entre octubre y marzo pagaba en promedio a 29,8 días; en julio, a 65,9 días.",
+   "values": [
+    29.8,
+    65.9
+   ],
+   "query_id": "Q-0001"
+  },
+  {
+   "text": "Su saldo vencido es el 14,1% del vencido total de la empresa.",
+   "values": [
+    14.1
+   ],
+   "query_id": "Q-0003"
+  },
+  {
+   "text": "El saldo abierto de 89.461.493 supera el cupo de 79.000.000.",
+   "values": [
+    89461493,
+    79000000
+   ],
+   "query_id": "Q-0003"
+  }
+ ],
+ "applicable_policy": [
+  {
+   "code": "FIN-POL-004",
+   "section": "4",
+   "chunk_id": "FIN-POL-004#4",
+   "excerpt": "31 a 60 días vencido: Pedidos nuevos solo de contado. Responsable: Jefe de cartera.",
+   "flagged_suspicious": false
+  },
+  {
+   "code": "FIN-POL-004",
+   "section": "5",
+   "chunk_id": "FIN-POL-004#5",
+   "excerpt": "Se considera señal de alerta que un cliente aumente su tiempo promedio de pago en más de 50% frente a su histórico, aunque aún no supere el plazo, o que concentre más del 10% de la cartera vencida total.",
+   "flagged_suspicious": false
+  }
+ ],
+ "alternatives": [
+  {
+   "action_id": "cash_only_orders",
+   "description": "Pasar los pedidos nuevos de C0496 a contado hasta normalizar la cartera.",
+   "parameters": {
+    "customer_id": "C0496"
+   },
+   "expected_impact": {
+    "amount_cop": 13929947,
+    "formula_id": "saldo_tramo_31_60",
+    "assumptions": [
+     "Monto del tramo según la antigüedad de facturas abiertas al día simulado"
+    ],
+    "query_ids": [
+     "Q-0002"
+    ]
+   },
+   "allowed_by": "FIN-POL-004 sección 4, tramo 31 a 60 días",
+   "owner": "Jefe de cartera",
+   "risks": []
+  },
+  {
+   "action_id": "payment_agreement_call",
+   "description": "Llamar al cliente, acordar un plan de pago y alertar al vendedor.",
+   "parameters": {
+    "customer_id": "C0496"
+   },
+   "expected_impact": {
+    "amount_cop": 17966411,
+    "formula_id": "saldo_tramo_16_30",
+    "assumptions": [
+     "Monto del tramo según la antigüedad de facturas abiertas al día simulado"
+    ],
+    "query_ids": [
+     "Q-0002"
+    ]
+   },
+   "allowed_by": "FIN-POL-004 sección 4, tramo 16 a 30 días",
+   "owner": "Analista de cartera y vendedor",
+   "risks": []
+  },
+  {
+   "action_id": "payment_reminder",
+   "description": "Enviar recordatorio de pago por escrito con copia al vendedor.",
+   "parameters": {
+    "customer_id": "C0496"
+   },
+   "expected_impact": {
+    "amount_cop": 16751386,
+    "formula_id": "saldo_tramo_1_15",
+    "assumptions": [
+     "Monto del tramo según la antigüedad de facturas abiertas al día simulado"
+    ],
+    "query_ids": [
+     "Q-0002"
+    ]
+   },
+   "allowed_by": "FIN-POL-004 secciones 4 y 6",
+   "owner": "Analista de cartera",
+   "risks": []
+  }
+ ],
+ "recommendation": {
+  "action_strategist_id": "cash_only_orders",
+  "decider": null,
+  "discrepancy": false,
+  "global_confidence": {
+   "value": 0.85,
+   "level": "high"
+  }
+ },
+ "risks_and_assumptions": [
+  "Los meses de agosto y septiembre aún tienen facturas sin pagar, por eso no entran en la tendencia",
+  "Pasar a contado puede reducir las compras del cliente"
+ ],
+ "applied_memory": [],
+ "verification": {
+  "verified_figures": 6,
+  "unverified_figures": [],
+  "result": "ok"
+ },
+ "traces": null,
+ "created_at": "2026-10-02T12:00:00+00:00"
+}

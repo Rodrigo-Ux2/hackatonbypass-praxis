@@ -3,43 +3,43 @@ from urllib.error import HTTPError
 
 import pytest
 
-from agentes.errores import FalloAgente
-from agentes.jev import ClienteJev
+from agents.errors import AgentFailure
+from agents.jev import JevClient
 
-PREGUNTAS={'accion':{'type':'choice','instructions':'Elija','criteria':{'a':'Contacto','b':'Revisión'}},
-           'evidencia':{'type':'noul','instructions':'¿Suficiente?'}}
-RESPUESTA={'model':'jev-1.13.0','answers':{'accion':{'type':'choice','choice':'a',
-    'probabilities':{'a':.8,'b':.2},'confidence':.6},'evidencia':{'type':'noul','noul':.7}},
+QUESTIONS={'action':{'type':'choice','instructions':'Elija','criteria':{'a':'Contacto','b':'Revisión'}},
+           'evidence':{'type':'noul','instructions':'¿Suficiente?'}}
+RESPONSE={'model':'jev-1.13.0','answers':{'action':{'type':'choice','choice':'a',
+    'probabilities':{'a':.8,'b':.2},'confidence':.6},'evidence':{'type':'noul','noul':.7}},
     'usage':{'input_tokens':500,'output_tokens':10}}
 
 
-def test_preserva_probabilidad_y_confidence_distintas():
-    recibidos=[]
-    def transporte(payload): recibidos.append(payload); return copy.deepcopy(RESPUESTA)
-    r=ClienteJev('prueba',transporte=transporte).evaluar({'cliente':'C1'},PREGUNTAS)
-    assert r['answers']['accion']['confidence']==.6
-    assert r['answers']['accion']['probabilities']['a']==.8
-    assert recibidos[0]['model']=='jev-1.13.0'
+def test_preserves_distinct_probability_and_confidence():
+    received=[]
+    def transport(payload): received.append(payload); return copy.deepcopy(RESPONSE)
+    r=JevClient('test',transport=transport).evaluate({'customer':'C1'},QUESTIONS)
+    assert r['answers']['action']['confidence']==.6
+    assert r['answers']['action']['probabilities']['a']==.8
+    assert received[0]['model']=='jev-1.13.0'
 
 
-@pytest.mark.parametrize('cambio',['incompleto','opcion','nan','suma'])
-def test_respuestas_invalidas_no_se_consumen(cambio):
-    r=copy.deepcopy(RESPUESTA)
-    if cambio=='incompleto': del r['answers']['evidencia']
-    if cambio=='opcion': r['answers']['accion']['choice']='transferir_dinero'
-    if cambio=='nan': r['answers']['evidencia']['noul']=float('nan')
-    if cambio=='suma': r['answers']['accion']['probabilities']['a']=.1
-    with pytest.raises(FalloAgente): ClienteJev('prueba',transporte=lambda _:r).evaluar({},PREGUNTAS)
+@pytest.mark.parametrize('change',['incomplete','option','nan','total_sum'])
+def test_invalid_responses_are_not_consumed(change):
+    r=copy.deepcopy(RESPONSE)
+    if change=='incomplete': del r['answers']['evidence']
+    if change=='option': r['answers']['action']['choice']='transfer_money'
+    if change=='nan': r['answers']['evidence']['noul']=float('nan')
+    if change=='total_sum': r['answers']['action']['probabilities']['a']=.1
+    with pytest.raises(AgentFailure): JevClient('test',transport=lambda _:r).evaluate({},QUESTIONS)
 
 
-def test_429_respeta_retry_after_y_no_reintenta_401():
-    esperas=[]; respuestas=[HTTPError('url',429,'limited',{'Retry-After':'2'},None),RESPUESTA]
-    def transporte(_):
-        r=respuestas.pop(0)
+def test_429_honors_retry_after_and_does_not_retry_401():
+    waits=[]; responses=[HTTPError('url',429,'limited',{'Retry-After':'2'},None),RESPONSE]
+    def transport(_):
+        r=responses.pop(0)
         if isinstance(r,Exception): raise r
         return r
-    ClienteJev('prueba',transporte=transporte,esperar=esperas.append).evaluar({},PREGUNTAS)
-    assert esperas==[2]
-    respuestas[:]=[HTTPError('url',401,'invalid',{},None)]
-    with pytest.raises(FalloAgente): ClienteJev('prueba',transporte=transporte,esperar=esperas.append).evaluar({},PREGUNTAS)
-    assert esperas==[2]
+    JevClient('test',transport=transport,wait=waits.append).evaluate({},QUESTIONS)
+    assert waits==[2]
+    responses[:]=[HTTPError('url',401,'invalid',{},None)]
+    with pytest.raises(AgentFailure): JevClient('test',transport=transport,wait=waits.append).evaluate({},QUESTIONS)
+    assert waits==[2]

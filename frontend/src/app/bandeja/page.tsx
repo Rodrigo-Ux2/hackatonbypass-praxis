@@ -1,66 +1,66 @@
 import Link from "next/link";
 
-import { Severidad } from "@/componentes/etiquetas";
-import { IconoTipo } from "@/componentes/iconos";
-import { api, type EstadoSimulacion, type ListaAlertas } from "@/lib/api";
-import { agruparDigest, resumenBandeja } from "@/lib/digest";
-import { contar, ETIQUETA_IMPACTO, ETIQUETA_TIPO, esDeCartera, formatoFechaLarga, formatoPesos, porDecidir } from "@/lib/formato";
+import { Severity } from "@/components/labels";
+import { TypeIcon } from "@/components/icons";
+import { api, type SimulationStatus, type AlertsList } from "@/lib/api";
+import { groupDigest, inboxSummary } from "@/lib/digest";
+import { count, IMPACT_LABEL, TYPE_LABEL, receivablesIs, longDateFormat, currencyFormat, byDecide } from "@/lib/format";
 
-/** Resumen del día: el dinero en juego y las tres decisiones de mayor valor, en lenguaje de negocio. */
-export default async function ResumenDelDia() {
-  const [lista, digest, simulacion] = await Promise.all([
-    api<ListaAlertas>("/alertas?bandeja=bandeja"),
-    api<ListaAlertas>("/alertas?bandeja=digest"),
-    api<EstadoSimulacion>("/simulacion"),
+/** Summary of the day: the money at stake and the three highest-value decisions, in business language. */
+export default async function DaySummary() {
+  const [list_price, digest, simulation] = await Promise.all([
+    api<AlertsList>("/alerts?inbox=inbox"),
+    api<AlertsList>("/alerts?inbox=digest"),
+    api<SimulationStatus>("/simulation"),
   ]);
-  const { pendientes, enRiesgo, perdidas } = resumenBandeja(lista.alertas);
-  const rutinarios = agruparDigest(digest.alertas.filter((a) => porDecidir(a.estado) && !esDeCartera(a)));
-  const vencidoRutinario = rutinarios.reduce((total, g) => total + (g.vencido ?? 0), 0);
-  // La cartera rutinaria solo vive en su pestaña: aquí el aviso, con el vencido contado una vez por cliente.
-  const carteraRutinaria = agruparDigest(digest.alertas.filter((a) => porDecidir(a.estado) && esDeCartera(a)));
-  const vencidoCartera = carteraRutinaria.reduce((total, g) => total + (g.vencido ?? 0), 0);
-  const claves = [...pendientes].sort((a, b) => (b.impacto.monto_cop ?? 0) - (a.impacto.monto_cop ?? 0)).slice(0, 3);
+  const { pending_items, atRisk, losses } = inboxSummary(list_price.alerts);
+  const routine = groupDigest(digest.alerts.filter((a) => byDecide(a.status) && !receivablesIs(a)));
+  const routineOverdue = routine.reduce((total, g) => total + (g.overdue ?? 0), 0);
+  // Routine receivables only live in their own tab: here is the notice, with the overdue amount counted once per customer.
+  const routineReceivables = groupDigest(digest.alerts.filter((a) => byDecide(a.status) && receivablesIs(a)));
+  const receivablesOverdue = routineReceivables.reduce((total, g) => total + (g.overdue ?? 0), 0);
+  const keys = [...pending_items].sort((a, b) => (b.impact.amount_cop ?? 0) - (a.impact.amount_cop ?? 0)).slice(0, 3);
 
   return (
-    <article className="rounded-doc border border-linea bg-papel">
-      <header className="border-b border-linea-suave px-5 py-6 sm:px-8 sm:py-8">
-        <p className="text-[14px] text-tinta-2">Resumen del {formatoFechaLarga(simulacion.fecha_simulada)}</p>
+    <article className="rounded-doc border border-line bg-paper">
+      <header className="border-b border-line-soft px-5 py-6 sm:px-8 sm:py-8">
+        <p className="text-[14px] text-ink-2">Resumen del {longDateFormat(simulation.simulated_date)}</p>
         <h1 className="mt-2 max-w-[24ch] font-display text-[30px] leading-[1.15] font-semibold tracking-[-0.02em] text-balance sm:text-[40px]">
-          {pendientes.length === 0
+          {pending_items.length === 0
             ? "No hay expedientes esperando decisión."
-            : `${pendientes.length} ${pendientes.length === 1 ? "expediente espera" : "expedientes esperan"} su revisión`}
+            : `${pending_items.length} ${pending_items.length === 1 ? "expediente espera" : "expedientes esperan"} su revisión`}
         </h1>
-        {enRiesgo > 0 && (
-          <p className="mt-4 inline-flex items-center rounded-doc bg-ambar px-3 py-2 font-display text-[18px] font-semibold text-dark">
-            <span className="cifra">{formatoPesos(enRiesgo)}</span>&nbsp;en juego
+        {atRisk > 0 && (
+          <p className="mt-4 inline-flex items-center rounded-doc bg-amber px-3 py-2 font-display text-[18px] font-semibold text-dark">
+            <span className="figure">{currencyFormat(atRisk)}</span>&nbsp;en juego
           </p>
         )}
-        {perdidas > 0 && (
-          <p className="mt-3 text-[16px] text-rechazo">
-            <span className="cifra font-semibold">{formatoPesos(perdidas)}</span> en ventas bajo costo por revisar
+        {losses > 0 && (
+          <p className="mt-3 text-[16px] text-rejection">
+            <span className="figure font-semibold">{currencyFormat(losses)}</span> en ventas bajo costo por revisar
           </p>
         )}
       </header>
 
-      {claves.length > 0 && (
-        <section aria-labelledby="claves" className="px-5 py-6 sm:px-8">
-          <h2 id="claves" className="text-[16px] font-semibold text-tinta">Mayor valor</h2>
+      {keys.length > 0 && (
+        <section aria-labelledby="keys" className="px-5 py-6 sm:px-8">
+          <h2 id="keys" className="text-[16px] font-semibold text-ink">Mayor valor</h2>
           <ol className="mt-4 space-y-2.5">
-            {claves.map((a) => (
+            {keys.map((a) => (
               <li key={a.alert_id}>
                 <Link
                   href={`/bandeja/${a.alert_id}`}
-                  className="group grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 gap-y-2 rounded-doc border border-linea p-4 no-underline transition-[border-color] duration-150 ease-[var(--ease-salida)] hover:border-tinta-3 sm:grid-cols-[auto_minmax(0,1fr)_auto]"
+                  className="group grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 gap-y-2 rounded-doc border border-line p-4 no-underline transition-[border-color] duration-150 ease-[var(--ease-exit)] hover:border-ink-3 sm:grid-cols-[auto_minmax(0,1fr)_auto]"
                 >
-                  <IconoTipo tipo={a.tipo} className="mt-0.5 text-tinta-2" />
+                  <TypeIcon type={a.type} className="mt-0.5 text-ink-2" />
                   <span>
-                    <span className="block text-[15px] font-semibold text-tinta">{ETIQUETA_TIPO[a.tipo] ?? a.tipo} · {a.entidad.etiqueta}</span>
-                    <span className="mt-1 block text-[15px] leading-snug text-tinta-2">{a.titulo}</span>
+                    <span className="block text-[15px] font-semibold text-ink">{TYPE_LABEL[a.type] ?? a.type} · {a.entity.label}</span>
+                    <span className="mt-1 block text-[15px] leading-snug text-ink-2">{a.title}</span>
                   </span>
                   <span className="col-start-2 flex items-center gap-3 sm:col-start-3 sm:row-start-1 sm:flex-col sm:items-end sm:gap-1">
-                    <span className="cifra font-display text-[18px] font-semibold text-tinta">{formatoPesos(a.impacto.monto_cop)}</span>
-                    <span className="text-[13px] text-tinta-3">{a.impacto.monto_cop != null && ETIQUETA_IMPACTO[a.impacto.tipo_impacto]}</span>
-                    <Severidad nivel={a.severidad} />
+                    <span className="figure font-display text-[18px] font-semibold text-ink">{currencyFormat(a.impact.amount_cop)}</span>
+                    <span className="text-[13px] text-ink-3">{a.impact.amount_cop != null && IMPACT_LABEL[a.impact.impact_type]}</span>
+                    <Severity level={a.severity} />
                   </span>
                 </Link>
               </li>
@@ -69,20 +69,20 @@ export default async function ResumenDelDia() {
         </section>
       )}
 
-      {(carteraRutinaria.length > 0 || rutinarios.length > 0) && (
-        <section aria-labelledby="ademas" className="border-t border-linea-suave px-5 py-6 sm:px-8">
-          <h2 id="ademas" className="text-[16px] font-semibold text-tinta">Rutinario, sin decisión inmediata</h2>
+      {(routineReceivables.length > 0 || routine.length > 0) && (
+        <section aria-labelledby="also" className="border-t border-line-soft px-5 py-6 sm:px-8">
+          <h2 id="also" className="text-[16px] font-semibold text-ink">Rutinario, sin decisión inmediata</h2>
           <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
-            {carteraRutinaria.length > 0 && (
-              <Link href="/cartera" className="rounded-doc border border-linea p-4 no-underline transition-[border-color] duration-150 ease-[var(--ease-salida)] hover:border-tinta-3">
-                <p className="text-[14px] text-tinta-2">Cartera · {contar(carteraRutinaria.length, "cliente")}</p>
-                <p className="cifra mt-1 font-display text-[20px] font-semibold text-tinta">{formatoPesos(vencidoCartera)}</p>
+            {routineReceivables.length > 0 && (
+              <Link href="/cartera" className="rounded-doc border border-line p-4 no-underline transition-[border-color] duration-150 ease-[var(--ease-exit)] hover:border-ink-3">
+                <p className="text-[14px] text-ink-2">Cartera · {count(routineReceivables.length, "cliente")}</p>
+                <p className="figure mt-1 font-display text-[20px] font-semibold text-ink">{currencyFormat(receivablesOverdue)}</p>
               </Link>
             )}
-            {rutinarios.length > 0 && (
-              <div className="rounded-doc border border-linea p-4">
-                <p className="text-[14px] text-tinta-2">Otros incumplimientos · {contar(rutinarios.length, "cliente")}</p>
-                <p className="cifra mt-1 font-display text-[20px] font-semibold text-tinta">{vencidoRutinario > 0 ? formatoPesos(vencidoRutinario) : "—"}</p>
+            {routine.length > 0 && (
+              <div className="rounded-doc border border-line p-4">
+                <p className="text-[14px] text-ink-2">Otros incumplimientos · {count(routine.length, "cliente")}</p>
+                <p className="figure mt-1 font-display text-[20px] font-semibold text-ink">{routineOverdue > 0 ? currencyFormat(routineOverdue) : "—"}</p>
               </div>
             )}
           </div>

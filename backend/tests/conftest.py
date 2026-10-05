@@ -4,30 +4,30 @@ from pathlib import Path
 
 import pytest
 
-# Las pruebas nunca toman las conexiones ni las claves del .env de la raíz.
+# Tests never take the connections or keys from the root .env.
 os.environ['CENTINELA_ENV_FILE'] = ''
 
-from contratos.alerta import EstadoAlerta
-from contratos.paquete import DecisionPackage
-from plataforma import app as aplicacion
-from plataforma.app import almacen
+from contracts.alert import AlertStatus
+from contracts.package import DecisionPackage
+from core import app as application
+from core.app import store
 
-PAQUETE_A0001 = Path(__file__).parent / "datos" / "paquete_a0001.json"
+PACKAGE_A0001 = Path(__file__).parent / "data" / "package_a0001.json"
 
 
 @pytest.fixture(autouse=True)
-def _estado_limpio(monkeypatch):
-    # Con DATABASE_URL y clave de Claude en el entorno, ninguna prueba usa el Vigía ni Claude reales.
-    monkeypatch.setattr(aplicacion, "vigia", None)
-    monkeypatch.setattr(aplicacion, "monitor", None)
-    monkeypatch.setattr(aplicacion, "orquestador", None)
-    almacen.reiniciar(None)
+def _clean_status(monkeypatch):
+    # With DATABASE_URL and a Claude key in the environment, no test uses the real Lookout or Claude.
+    monkeypatch.setattr(application, "lookout", None)
+    monkeypatch.setattr(application, "monitor", None)
+    monkeypatch.setattr(application, "orchestrator", None)
+    store.restart(None)
 
 
 @pytest.fixture
-def propuesta_a0001():
-    """A-0001 en estado propuesta con el Decision Package de ejemplo, como si lo hubiera armado el orquestador."""
-    almacen.paquetes["A-0001"] = DecisionPackage.model_validate(json.loads(PAQUETE_A0001.read_text(encoding="utf-8")))
-    almacen.cambiar_estado("A-0001", EstadoAlerta.en_analisis, "prueba")
-    almacen.cambiar_estado("A-0001", EstadoAlerta.propuesta, "prueba")
-    return almacen.alertas["A-0001"]
+def proposal_a0001():
+    """A-0001 in proposal status with the example Decision Package, as if the orchestrator had built it."""
+    store.packages["A-0001"] = DecisionPackage.model_validate(json.loads(PACKAGE_A0001.read_text(encoding="utf-8")))
+    store.change_status("A-0001", AlertStatus.in_analysis, "test")
+    store.change_status("A-0001", AlertStatus.proposal, "test")
+    return store.alerts["A-0001"]

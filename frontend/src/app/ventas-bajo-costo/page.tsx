@@ -1,3 +1,3 @@
-import { PaginaArea } from "@/componentes/pagina-area";
+import { AreaPage } from "@/components/area-page";
 
-export default function VentasBajoCosto() { return <PaginaArea tipo="venta_bajo_costo" />; }
+export default function BelowCostSales() { return <AreaPage type="sale_below_cost" />; }

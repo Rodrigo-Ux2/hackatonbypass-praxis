@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
 
-export default function Inicio() {
+export default function Start() {
   redirect("/dashboard");
 }

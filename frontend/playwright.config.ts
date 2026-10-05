@@ -9,8 +9,8 @@ export default defineConfig({
   reporter: "list",
   use: { baseURL: "http://127.0.0.1:3100", trace: "retain-on-failure", screenshot: "only-on-failure" },
   projects: [
-    { name: "escritorio", use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 1000 } } },
-    { name: "movil", use: { ...devices["Pixel 7"] } },
+    { name: "desktop", use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 1000 } } },
+    { name: "mobile", use: { ...devices["Pixel 7"] } },
   ],
   webServer: [
     { command: "node tests/fixtures/api.mjs", url: "http://127.0.0.1:8011/health", reuseExistingServer: false },

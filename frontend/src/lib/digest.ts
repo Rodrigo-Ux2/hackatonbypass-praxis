@@ -1,72 +1,72 @@
-import type { Alerta } from "@/lib/api";
-import { esDeCartera, porDecidir } from "@/lib/formato";
+import type { Alert } from "@/lib/api";
+import { receivablesIs, byDecide } from "@/lib/format";
 
-const GRAVEDAD = ["baja", "media", "alta", "critica"];
+const SEVERITY = ["low", "medium", "high", "critical"];
 
-export type GrupoDigest = {
-  clave: string;
-  entidadId: string;
-  alertas: Alerta[];
-  peor: string;
-  /** Saldo vencido según el aviso de cartera más reciente; null si el grupo no es de cartera. */
-  vencido: number | null;
-  sobreCupo: boolean;
+export type DigestGroup = {
+  key: string;
+  entityId: string;
+  alerts: Alert[];
+  worst: string;
+  /** Overdue balance according to the most recent receivables notice; null if the group is not receivables. */
+  overdue: number | null;
+  overCreditLimit: boolean;
 };
 
-const masGrave = (a: Alerta, b: Alerta) =>
-  GRAVEDAD.indexOf(b.severidad) - GRAVEDAD.indexOf(a.severidad) || b.fecha_simulada.localeCompare(a.fecha_simulada);
+const mostSevere = (a: Alert, b: Alert) =>
+  SEVERITY.indexOf(b.severity) - SEVERITY.indexOf(a.severity) || b.simulated_date.localeCompare(a.simulated_date);
 
-/** Digest por entidad: el peor caso primero y una sola cifra por cliente, sin sumar los avisos de cada tramo. */
-export function agruparDigest(alertas: Alerta[]): GrupoDigest[] {
-  const porEntidad = new Map<string, Alerta[]>();
-  for (const alerta of alertas) {
-    const clave = `${alerta.entidad.tipo_entidad}:${alerta.entidad.entidad_id}`;
-    porEntidad.set(clave, [...(porEntidad.get(clave) ?? []), alerta]);
+/** Digest per entity: the worst case first and a single figure per customer, without adding up each bucket's notices. */
+export function groupDigest(alerts: Alert[]): DigestGroup[] {
+  const byEntity = new Map<string, Alert[]>();
+  for (const alert of alerts) {
+    const key = `${alert.entity.entity_type}:${alert.entity.entity_id}`;
+    byEntity.set(key, [...(byEntity.get(key) ?? []), alert]);
   }
-  const grupos = [...porEntidad].map(([clave, grupo]) => {
-    const ordenadas = [...grupo].sort(masGrave);
-    const ultimaVencida = grupo
-      .filter((a) => a.tipo === "cartera_vencida")
-      .sort((a, b) => b.fecha_simulada.localeCompare(a.fecha_simulada))[0];
+  const groups = [...byEntity].map(([key, group]) => {
+    const sorted = [...group].sort(mostSevere);
+    const lastOverdue = group
+      .filter((a) => a.type === "overdue_receivables")
+      .sort((a, b) => b.simulated_date.localeCompare(a.simulated_date))[0];
     return {
-      clave,
-      entidadId: grupo[0].entidad.entidad_id,
-      alertas: ordenadas,
-      peor: ordenadas[0].severidad,
-      vencido: ultimaVencida?.impacto.monto_cop ?? null,
-      sobreCupo: grupo.some((a) => a.tipo === "sobrecupo"),
+      key,
+      entityId: group[0].entity.entity_id,
+      alerts: sorted,
+      worst: sorted[0].severity,
+      overdue: lastOverdue?.impact.amount_cop ?? null,
+      overCreditLimit: group.some((a) => a.type === "over_credit_limit"),
     };
   });
-  return grupos.sort(
-    (a, b) => GRAVEDAD.indexOf(b.peor) - GRAVEDAD.indexOf(a.peor) || (b.vencido ?? 0) - (a.vencido ?? 0),
+  return groups.sort(
+    (a, b) => SEVERITY.indexOf(b.worst) - SEVERITY.indexOf(a.worst) || (b.overdue ?? 0) - (a.overdue ?? 0),
   );
 }
 
-const pendiente = (a: Alerta) => porDecidir(a.estado) && !a.cerrada_por_recompra && a.estado_episodio !== "cerrado";
+const pending = (a: Alert) => byDecide(a.status) && !a.closed_by_repurchase && a.episode_status !== "closed";
 
-/** Dinero en juego de las alertas pendientes: cada exposición una sola vez, con el tipo de alerta que la aporta.
- * Las pérdidas ya facturadas quedan fuera: no son exposición. */
-export function exposiciones(alertas: Alerta[]): Map<string, { monto: number; tipo: string }> {
-  const resultado = new Map<string, { monto: number; tipo: string }>();
-  alertas.filter(pendiente).filter((a) => a.impacto.tipo_impacto !== "perdida_realizada").forEach((a) => {
-    // Las alertas de cartera no traen exposicion_id: el vencido de un cliente se cuenta una sola vez.
-    const clave = a.impacto.exposicion_id ?? (esDeCartera(a) ? `cartera:${a.entidad.entidad_id}` : a.alert_id);
-    const monto = a.impacto.monto_cop ?? 0;
-    if (monto >= (resultado.get(clave)?.monto ?? 0)) resultado.set(clave, { monto, tipo: a.tipo });
+/** Money at stake of pending alerts: each exposure only once, with the alert type that contributes it.
+ * Losses already invoiced are left out: they are not exposure. */
+export function exposures(alerts: Alert[]): Map<string, { amount: number; type: string }> {
+  const result = new Map<string, { amount: number; type: string }>();
+  alerts.filter(pending).filter((a) => a.impact.impact_type !== "realized_loss").forEach((a) => {
+    // Receivables alerts carry no exposure_id: a customer's overdue amount is counted only once.
+    const key = a.impact.exposure_id ?? (receivablesIs(a) ? `cartera:${a.entity.entity_id}` : a.alert_id);
+    const amount = a.impact.amount_cop ?? 0;
+    if (amount >= (result.get(key)?.amount ?? 0)) result.set(key, { amount, type: a.type });
   });
-  return resultado;
+  return result;
 }
 
-/** Cifras de la Bandeja: lo pendiente y el dinero comprometido, contando cada exposición una sola vez. */
-export function resumenBandeja(bandeja: Alerta[]) {
-  const pendientes = bandeja.filter(pendiente);
+/** Inbox figures: what is pending and the money committed, counting each exposure only once. */
+export function inboxSummary(inbox: Alert[]) {
+  const pending_items = inbox.filter(pending);
   return {
-    pendientes,
-    criticas: pendientes.filter((a) => a.severidad === "alta" || a.severidad === "critica").length,
-    enRiesgo: [...exposiciones(bandeja).values()].reduce((total, e) => total + e.monto, 0),
-    perdidas: pendientes.filter((a) => a.impacto.tipo_impacto === "perdida_realizada")
-      .reduce((total, a) => total + (a.impacto.monto_cop ?? 0), 0),
-    enSeguimiento: bandeja.filter((a) => a.estado === "ejecutada").length,
-    aprobadas: bandeja.filter((a) => a.historial_estados.some((c) => c.estado === "aprobada")).length,
+    pending_items,
+    critical: pending_items.filter((a) => a.severity === "high" || a.severity === "critical").length,
+    atRisk: [...exposures(inbox).values()].reduce((total, e) => total + e.amount, 0),
+    losses: pending_items.filter((a) => a.impact.impact_type === "realized_loss")
+      .reduce((total, a) => total + (a.impact.amount_cop ?? 0), 0),
+    inFollowUp: inbox.filter((a) => a.status === "executed").length,
+    approved: inbox.filter((a) => a.statuses_history.some((c) => c.status === "approved")).length,
   };
 }

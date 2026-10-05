@@ -1,1 +1,1 @@
-"""Demanda global y simulación de precios; no publica cambios comerciales."""
+"""Global demand and price simulation; it does not publish commercial changes."""

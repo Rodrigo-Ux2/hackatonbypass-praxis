@@ -1,4 +1,4 @@
--- Vistas que necesita el módulo de precios y descuentos (backend/precios) para trabajar con el rol
+-- Vistas que necesita el módulo de precios y descuentos (backend/prices) para trabajar con el rol
 -- de solo lectura. Corre después de 01_cargar_kit.sh. No exponen nombres de clientes ni vendedores.
 -- Las consultas del módulo filtran por la fecha de corte que reciben como parámetro (reloj simulado).
 SET search_path TO centinela;

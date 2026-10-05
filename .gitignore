@@ -10,6 +10,15 @@ Kit_Equipos-*.zip
 .tools/
 backend/artifacts/
 
-data/
+/data/
 .impeccable/review/
 .impeccable/questions/
+
+# Secrets and local test output
+.env.*
+!.env.example
+backend/.pytest-*/
+docs/e2e-local/*.xml
+docs/e2e-local/*.sse
+__pycache__/
+*.pyc

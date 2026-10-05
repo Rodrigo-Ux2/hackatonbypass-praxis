@@ -1,0 +1,968 @@
+{
+ "notice": "Datos de ejemplo generados con consultas reales sobre el dataset del kit al 2026-09-30. Los detectores reales los reemplazan.",
+ "cutoff_date": "2026-09-30",
+ "alerts": [
+  {
+   "version_schema": "1.0",
+   "grouped_alerts": 1,
+   "policy_refs": [
+    {
+     "code": "FIN-POL-004",
+     "section": "4"
+    },
+    {
+     "code": "FIN-POL-004",
+     "section": "5"
+    }
+   ],
+   "simulated_date": "2026-09-30",
+   "created_at": "2026-10-02T12:00:00+00:00",
+   "alert_id": "A-0001",
+   "type": "growing_arrears",
+   "entity": {
+    "entity_type": "customer",
+    "entity_id": "C0496",
+    "label": "Cliente C0496 · Mayoristas"
+   },
+   "cause_key": "customer:C0496",
+   "title": "C0496 pasó de pagar en 29,8 a 65,9 días y concentra el 14,1% del vencido",
+   "severity": "high",
+   "inbox": "inbox",
+   "impact": {
+    "amount_cop": 48647744,
+    "impact_type": "at_risk",
+    "formula_id": "overdue_balance",
+    "query_ids": [
+     "Q-0003"
+    ]
+   },
+   "confidence": {
+    "value": 0.9,
+    "level": "high",
+    "reason": "Tendencia sostenida de cuatro meses y saldo vencido verificable"
+   },
+   "metrics": [
+    {
+     "name": "avg_payment_days",
+     "value": 65.9,
+     "baseline": 29.8,
+     "unit": "días",
+     "threshold": "aumento > 50% vs histórico",
+     "query_id": "Q-0001"
+    },
+    {
+     "name": "pct_total_overdue",
+     "value": 14.1,
+     "unit": "%",
+     "threshold": "> 10% del vencido total",
+     "query_id": "Q-0003"
+    },
+    {
+     "name": "open_balance",
+     "value": 89461493,
+     "baseline": 79000000,
+     "unit": "COP",
+     "threshold": "saldo > cupo",
+     "query_id": "Q-0003"
+    }
+   ],
+   "evidence_refs": [
+    "Q-0001",
+    "Q-0002",
+    "Q-0003"
+   ],
+   "detector": {
+    "detector_id": "trend_arrears",
+    "detector_version": "ejemplo-0"
+   },
+   "status": "new",
+   "statuses_history": [
+    {
+     "status": "new",
+     "actor": "lookout",
+     "at": "2026-10-02T12:00:00+00:00"
+    }
+   ]
+  },
+  {
+   "version_schema": "1.0",
+   "grouped_alerts": 4,
+   "policy_refs": [
+    {
+     "code": "OPE-POL-007",
+     "section": "4"
+    }
+   ],
+   "simulated_date": "2026-09-30",
+   "created_at": "2026-10-02T12:00:00+00:00",
+   "alert_id": "A-0002",
+   "type": "erosion_margin",
+   "entity": {
+    "entity_type": "line",
+    "entity_id": "Hogar",
+    "label": "Línea Hogar"
+   },
+   "cause_key": "supplier:PR08",
+   "title": "El margen de Hogar bajó a 22,4% frente a 24,9% de base; el proveedor PR08 subió costos en 4 SKU",
+   "severity": "high",
+   "inbox": "inbox",
+   "impact": {
+    "amount_cop": 39768978,
+    "impact_type": "recoverable",
+    "formula_id": "lost_margin_by_rise",
+    "query_ids": [
+     "Q-0006"
+    ]
+   },
+   "confidence": {
+    "value": 0.9,
+    "level": "high",
+    "reason": "Alza de costo registrada y precio de lista sin cambio"
+   },
+   "metrics": [
+    {
+     "name": "margin_pct",
+     "value": 22.38,
+     "baseline": 24.9,
+     "unit": "%",
+     "threshold": "caída > 3 puntos vs. 8 semanas previas o bajo 25%",
+     "query_id": "Q-0004"
+    }
+   ],
+   "evidence_refs": [
+    "Q-0004",
+    "Q-0005",
+    "Q-0006"
+   ],
+   "detector": {
+    "detector_id": "line_margin",
+    "detector_version": "ejemplo-0"
+   },
+   "status": "in_analysis",
+   "statuses_history": [
+    {
+     "status": "new",
+     "actor": "lookout",
+     "at": "2026-10-02T12:00:00+00:00"
+    },
+    {
+     "status": "in_analysis",
+     "actor": "orchestrator",
+     "at": "2026-10-02T12:00:00+00:00"
+    }
+   ]
+  },
+  {
+   "version_schema": "1.0",
+   "grouped_alerts": 1,
+   "policy_refs": [
+    {
+     "code": "OPE-POL-007",
+     "section": "2"
+    },
+    {
+     "code": "OPE-POL-007",
+     "section": "3"
+    }
+   ],
+   "simulated_date": "2026-09-30",
+   "created_at": "2026-10-02T12:00:00+00:00",
+   "alert_id": "A-0003",
+   "type": "stockout_stock",
+   "entity": {
+    "entity_type": "warehouse_sku",
+    "entity_id": "P0119@BOD-MDE",
+    "label": "Gaseosa 3 L (BEB-09) · Bodega Medellín"
+   },
+   "cause_key": "po:OC-003421",
+   "title": "Gaseosa 3 L (BEB-09) tiene 3,5 días de cobertura en Medellín y la orden OC-003421 lleva 34 días de retraso",
+   "severity": "critical",
+   "inbox": "inbox",
+   "impact": {
+    "amount_cop": 1278959,
+    "impact_type": "at_risk",
+    "formula_id": "pending_orders_value",
+    "query_ids": [
+     "Q-0009"
+    ]
+   },
+   "confidence": {
+    "value": 0.95,
+    "level": "high",
+    "reason": "Existencia y orden retrasada registradas"
+   },
+   "metrics": [
+    {
+     "name": "coverage_days",
+     "value": 3.5,
+     "baseline": 10,
+     "unit": "días",
+     "threshold": "< 5 días con pedidos pendientes (crítico)",
+     "query_id": "Q-0007"
+    }
+   ],
+   "evidence_refs": [
+    "Q-0007",
+    "Q-0008",
+    "Q-0009"
+   ],
+   "detector": {
+    "detector_id": "inventory_coverage",
+    "detector_version": "ejemplo-0"
+   },
+   "status": "new",
+   "statuses_history": [
+    {
+     "status": "new",
+     "actor": "lookout",
+     "at": "2026-10-02T12:00:00+00:00"
+    }
+   ]
+  },
+  {
+   "version_schema": "1.0",
+   "grouped_alerts": 14,
+   "policy_refs": [
+    {
+     "code": "COM-POL-002",
+     "section": "2"
+    },
+    {
+     "code": "COM-POL-002",
+     "section": "5"
+    }
+   ],
+   "simulated_date": "2026-09-30",
+   "created_at": "2026-10-02T12:00:00+00:00",
+   "alert_id": "A-0004",
+   "type": "discount_outside_policy",
+   "entity": {
+    "entity_type": "salesperson",
+    "entity_id": "V03",
+    "label": "Vendedor V03 · Caribe"
+   },
+   "cause_key": "salesperson:V03",
+   "title": "El vendedor V03 dio 316 descuentos sobre el tope sin aprobación en 14 semanas",
+   "severity": "medium",
+   "inbox": "inbox",
+   "impact": {
+    "amount_cop": 8096844,
+    "impact_type": "recoverable",
+    "formula_id": "excess_discount",
+    "query_ids": [
+     "Q-0010"
+    ]
+   },
+   "confidence": {
+    "value": 0.95,
+    "level": "high",
+    "reason": "Incumplimiento directo de la política"
+   },
+   "metrics": [
+    {
+     "name": "lines_outside_policy",
+     "value": 316,
+     "unit": "líneas",
+     "threshold": "cualquier línea",
+     "query_id": "Q-0010"
+    }
+   ],
+   "evidence_refs": [
+    "Q-0010"
+   ],
+   "detector": {
+    "detector_id": "salesperson_discounts",
+    "detector_version": "ejemplo-0"
+   },
+   "status": "new",
+   "statuses_history": [
+    {
+     "status": "new",
+     "actor": "lookout",
+     "at": "2026-10-02T12:00:00+00:00"
+    }
+   ]
+  },
+  {
+   "version_schema": "1.0",
+   "grouped_alerts": 1,
+   "policy_refs": [],
+   "simulated_date": "2026-09-30",
+   "created_at": "2026-10-02T12:00:00+00:00",
+   "alert_id": "A-0005",
+   "type": "churning_customer",
+   "entity": {
+    "entity_type": "customer",
+    "entity_id": "C0061",
+    "label": "Cliente C0061 · Mayoristas"
+   },
+   "cause_key": "customer:C0061",
+   "title": "C0061 compraba cada 6,6 días y lleva 83 sin comprar",
+   "severity": "high",
+   "inbox": "inbox",
+   "impact": {
+    "amount_cop": 16021623,
+    "impact_type": "at_risk",
+    "formula_id": "avg_month_sales",
+    "query_ids": [
+     "Q-0012"
+    ]
+   },
+   "confidence": {
+    "value": 0.85,
+    "level": "high",
+    "reason": "Comprador muy regular, silencio de más de diez intervalos"
+   },
+   "metrics": [
+    {
+     "name": "times_usual_interval",
+     "value": 12.5,
+     "baseline": 3,
+     "unit": "times",
+     "threshold": "> 3 veces en compradores regulares",
+     "query_id": "Q-0011"
+    }
+   ],
+   "evidence_refs": [
+    "Q-0011",
+    "Q-0012"
+   ],
+   "detector": {
+    "detector_id": "customer_activity",
+    "detector_version": "ejemplo-0"
+   },
+   "status": "new",
+   "statuses_history": [
+    {
+     "status": "new",
+     "actor": "lookout",
+     "at": "2026-10-02T12:00:00+00:00"
+    }
+   ]
+  },
+  {
+   "version_schema": "1.0",
+   "grouped_alerts": 1,
+   "policy_refs": [
+    {
+     "code": "COM-POL-002",
+     "section": "4"
+    }
+   ],
+   "simulated_date": "2026-09-30",
+   "created_at": "2026-10-02T12:00:00+00:00",
+   "alert_id": "A-0006",
+   "type": "price_outside_list",
+   "entity": {
+    "entity_type": "sku",
+    "entity_id": "P0097",
+    "label": "Leche en polvo x1 (ALI-32)"
+   },
+   "cause_key": "sku:P0097:precio",
+   "title": "Leche en polvo x1 (ALI-32) se vendió 37,9% bajo el precio de lista en 42 líneas",
+   "severity": "high",
+   "inbox": "inbox",
+   "impact": {
+    "amount_cop": 4839410,
+    "impact_type": "recoverable",
+    "formula_id": "difference_vs_list",
+    "query_ids": [
+     "Q-0013"
+    ]
+   },
+   "confidence": {
+    "value": 0.8,
+    "level": "medium",
+    "reason": "La lista de precios no cambió; falta confirmar si hubo una promoción"
+   },
+   "metrics": [
+    {
+     "name": "pct_vs_list",
+     "value": -37.9,
+     "baseline": 0,
+     "unit": "%",
+     "threshold": "precio distinto a lista",
+     "query_id": "Q-0013"
+    }
+   ],
+   "evidence_refs": [
+    "Q-0013"
+   ],
+   "detector": {
+    "detector_id": "price_vs_list",
+    "detector_version": "ejemplo-0"
+   },
+   "status": "new",
+   "statuses_history": [
+    {
+     "status": "new",
+     "actor": "lookout",
+     "at": "2026-10-02T12:00:00+00:00"
+    }
+   ]
+  },
+  {
+   "version_schema": "1.0",
+   "grouped_alerts": 1,
+   "policy_refs": [
+    {
+     "code": "FIN-POL-004",
+     "section": "4"
+    }
+   ],
+   "simulated_date": "2026-09-30",
+   "created_at": "2026-10-02T12:00:00+00:00",
+   "alert_id": "A-0007",
+   "type": "overdue_receivables",
+   "entity": {
+    "entity_type": "customer",
+    "entity_id": "C0063",
+    "label": "Cliente C0063 · Grandes superficies"
+   },
+   "cause_key": "customer:C0063",
+   "title": "C0063 tiene facturas con 249 días de vencidas",
+   "severity": "medium",
+   "inbox": "digest",
+   "impact": {
+    "amount_cop": 25363667,
+    "impact_type": "at_risk",
+    "formula_id": "overdue_balance",
+    "query_ids": [
+     "Q-0014"
+    ]
+   },
+   "confidence": {
+    "value": 0.95,
+    "level": "high",
+    "reason": "Saldo vencido registrado"
+   },
+   "metrics": [
+    {
+     "name": "max_overdue_days",
+     "value": 249,
+     "baseline": 60,
+     "unit": "días",
+     "threshold": "> 60 días",
+     "query_id": "Q-0014"
+    }
+   ],
+   "evidence_refs": [
+    "Q-0014"
+   ],
+   "detector": {
+    "detector_id": "overdue_receivables",
+    "detector_version": "ejemplo-0"
+   },
+   "status": "new",
+   "statuses_history": [
+    {
+     "status": "new",
+     "actor": "lookout",
+     "at": "2026-10-02T12:00:00+00:00"
+    }
+   ]
+  }
+ ],
+ "packages": [],
+ "queries": [
+  {
+   "query_id": "Q-0001",
+   "name": "payment_days_trend",
+   "parameters": {
+    "customer_id": "C0496"
+   },
+   "cutoff_date": "2026-09-30",
+   "columns": [
+    "month",
+    "avg_payment_days",
+    "paid_invoices"
+   ],
+   "rows": [
+    [
+     "2025-10",
+     29.9,
+     33
+    ],
+    [
+     "2025-11",
+     29.4,
+     23
+    ],
+    [
+     "2025-12",
+     29.8,
+     30
+    ],
+    [
+     "2026-01",
+     30.3,
+     18
+    ],
+    [
+     "2026-02",
+     29.1,
+     23
+    ],
+    [
+     "2026-03",
+     30.3,
+     22
+    ],
+    [
+     "2026-04",
+     37.9,
+     22
+    ],
+    [
+     "2026-05",
+     46.2,
+     21
+    ],
+    [
+     "2026-06",
+     54.1,
+     25
+    ],
+    [
+     "2026-07",
+     65.9,
+     17
+    ]
+   ],
+   "trimmed": false,
+   "sql_hash": "2c74c7332a523b6e",
+   "executed_at": "2026-10-02T12:00:00+00:00"
+  },
+  {
+   "query_id": "Q-0002",
+   "name": "receivables_aging",
+   "parameters": {
+    "customer_id": "C0496"
+   },
+   "cutoff_date": "2026-09-30",
+   "columns": [
+    "bucket",
+    "invoices",
+    "balance_cop"
+   ],
+   "rows": [
+    [
+     "16_30",
+     11,
+     17966411
+    ],
+    [
+     "1_15",
+     8,
+     16751386
+    ],
+    [
+     "31_60",
+     5,
+     13929947
+    ],
+    [
+     "on_time",
+     20,
+     40813749
+    ]
+   ],
+   "trimmed": false,
+   "sql_hash": "07f88a31144d4557",
+   "executed_at": "2026-10-02T12:00:00+00:00"
+  },
+  {
+   "query_id": "Q-0003",
+   "name": "customer_exposure",
+   "parameters": {
+    "customer_id": "C0496"
+   },
+   "cutoff_date": "2026-09-30",
+   "columns": [
+    "customer_id",
+    "segment",
+    "term_days",
+    "credit_limit_cop",
+    "open_balance_cop",
+    "overdue_balance_cop",
+    "max_overdue_days",
+    "pct_total_overdue",
+    "last_invoice"
+   ],
+   "rows": [
+    [
+     "C0496",
+     "Mayoristas",
+     30,
+     79000000,
+     89461493,
+     48647744,
+     34,
+     14.1,
+     "2026-09-23"
+    ]
+   ],
+   "trimmed": false,
+   "sql_hash": "1a6d3e115505e835",
+   "executed_at": "2026-10-02T12:00:00+00:00"
+  },
+  {
+   "query_id": "Q-0004",
+   "name": "line_margin_history",
+   "parameters": {
+    "line": "Hogar",
+    "weeks": 12
+   },
+   "cutoff_date": "2026-09-30",
+   "columns": [
+    "week",
+    "margin_pct"
+   ],
+   "rows": [
+    [
+     "2026-09-28",
+     22.38
+    ],
+    [
+     "2026-09-21",
+     21.43
+    ],
+    [
+     "2026-09-14",
+     22.12
+    ],
+    [
+     "2026-09-07",
+     23.18
+    ],
+    [
+     "2026-08-31",
+     22.68
+    ],
+    [
+     "2026-08-24",
+     21.47
+    ],
+    [
+     "2026-08-17",
+     23.16
+    ],
+    [
+     "2026-08-10",
+     27.07
+    ],
+    [
+     "2026-08-03",
+     26.84
+    ],
+    [
+     "2026-07-27",
+     27.57
+    ],
+    [
+     "2026-07-20",
+     26.89
+    ],
+    [
+     "2026-07-13",
+     26.72
+    ]
+   ],
+   "trimmed": false,
+   "sql_hash": "e2f17364367940f5",
+   "executed_at": "2026-10-02T12:00:00+00:00"
+  },
+  {
+   "query_id": "Q-0005",
+   "name": "cost_rise_without_adjustment",
+   "parameters": {
+    "supplier_id": "PR08"
+   },
+   "cutoff_date": "2026-09-30",
+   "columns": [
+    "sku",
+    "rise_date",
+    "costo_previo",
+    "unit_cost",
+    "rise_pct"
+   ],
+   "rows": [
+    [
+     "P0001",
+     "2026-08-15",
+     30838.0,
+     38548.0,
+     25.0
+    ],
+    [
+     "P0006",
+     "2026-08-15",
+     10178.0,
+     12722.0,
+     25.0
+    ],
+    [
+     "P0011",
+     "2026-08-15",
+     15647.0,
+     19559.0,
+     25.0
+    ],
+    [
+     "P0021",
+     "2026-08-15",
+     16896.0,
+     21120.0,
+     25.0
+    ]
+   ],
+   "trimmed": false,
+   "sql_hash": "b73a3e5c0b3bc1eb",
+   "executed_at": "2026-10-02T12:00:00+00:00"
+  },
+  {
+   "query_id": "Q-0006",
+   "name": "lost_margin_by_rise",
+   "parameters": {
+    "skus": [
+     "P0001",
+     "P0006",
+     "P0011",
+     "P0021"
+    ],
+    "since": "2026-08-15"
+   },
+   "cutoff_date": "2026-09-30",
+   "columns": [
+    "lost_margin_cop"
+   ],
+   "rows": [
+    [
+     39768978
+    ]
+   ],
+   "trimmed": false,
+   "sql_hash": "767b4c50c9f0ad8f",
+   "executed_at": "2026-10-02T12:00:00+00:00"
+  },
+  {
+   "query_id": "Q-0007",
+   "name": "inventory_status",
+   "parameters": {
+    "sku": "P0119",
+    "warehouse_id": "BOD-MDE"
+   },
+   "cutoff_date": "2026-09-30",
+   "columns": [
+    "sku",
+    "name",
+    "abc_class",
+    "stock",
+    "demanda_prom_30d",
+    "coverage_days"
+   ],
+   "rows": [
+    [
+     "P0119",
+     "Gaseosa 3 L (BEB-09)",
+     "A",
+     208,
+     59.6,
+     3.5
+    ]
+   ],
+   "trimmed": false,
+   "sql_hash": "6e39479c7b923849",
+   "executed_at": "2026-10-02T12:00:00+00:00"
+  },
+  {
+   "query_id": "Q-0008",
+   "name": "delayed_po",
+   "parameters": {
+    "sku": "P0119",
+    "warehouse_id": "BOD-MDE"
+   },
+   "cutoff_date": "2026-09-30",
+   "columns": [
+    "po_id",
+    "supplier_id",
+    "po_date",
+    "expected_date",
+    "quantity",
+    "delay_days"
+   ],
+   "rows": [
+    [
+     "OC-003421",
+     "PR23",
+     "2026-08-19",
+     "2026-08-27",
+     1518,
+     34
+    ]
+   ],
+   "trimmed": false,
+   "sql_hash": "68dc727fa36bef9a",
+   "executed_at": "2026-10-02T12:00:00+00:00"
+  },
+  {
+   "query_id": "Q-0009",
+   "name": "pending_orders",
+   "parameters": {
+    "sku": "P0119",
+    "warehouse_id": "BOD-MDE"
+   },
+   "cutoff_date": "2026-09-30",
+   "columns": [
+    "lines",
+    "units",
+    "value_cop"
+   ],
+   "rows": [
+    [
+     3,
+     85,
+     1278959
+    ]
+   ],
+   "trimmed": false,
+   "sql_hash": "4bf6028e23f653d8",
+   "executed_at": "2026-10-02T12:00:00+00:00"
+  },
+  {
+   "query_id": "Q-0010",
+   "name": "discounts_by_salesperson",
+   "parameters": {
+    "salesperson_id": "V03"
+   },
+   "cutoff_date": "2026-09-30",
+   "columns": [
+    "salesperson_id",
+    "lines",
+    "weeks",
+    "since",
+    "excess_discount_cop"
+   ],
+   "rows": [
+    [
+     "V03",
+     316,
+     14,
+     "2026-07-01",
+     8096844
+    ]
+   ],
+   "trimmed": false,
+   "sql_hash": "509835a7af6eed69",
+   "executed_at": "2026-10-02T12:00:00+00:00"
+  },
+  {
+   "query_id": "Q-0011",
+   "name": "customer_activity",
+   "parameters": {
+    "customer_id": "C0061"
+   },
+   "cutoff_date": "2026-09-30",
+   "columns": [
+    "orders",
+    "avg_interval_days",
+    "coef_variacion",
+    "last_purchase",
+    "days_without_purchase",
+    "times_usual_interval"
+   ],
+   "rows": [
+    [
+     43,
+     6.6,
+     0.11,
+     "2026-07-09",
+     83,
+     12.5
+    ]
+   ],
+   "trimmed": false,
+   "sql_hash": "5b9ef8316a31e5ae",
+   "executed_at": "2026-10-02T12:00:00+00:00"
+  },
+  {
+   "query_id": "Q-0012",
+   "name": "customer_sales_12m",
+   "parameters": {
+    "customer_id": "C0061"
+   },
+   "cutoff_date": "2026-09-30",
+   "columns": [
+    "ventas_12m_cop",
+    "avg_month_sales_cop"
+   ],
+   "rows": [
+    [
+     192259481,
+     16021623
+    ]
+   ],
+   "trimmed": false,
+   "sql_hash": "6d4231a7b815c095",
+   "executed_at": "2026-10-02T12:00:00+00:00"
+  },
+  {
+   "query_id": "Q-0013",
+   "name": "price_vs_list",
+   "parameters": {
+    "sku": "P0097"
+   },
+   "cutoff_date": "2026-09-30",
+   "columns": [
+    "sku",
+    "name",
+    "lines",
+    "since",
+    "until",
+    "pct_vs_list",
+    "salespeople",
+    "customers",
+    "difference_cop"
+   ],
+   "rows": [
+    [
+     "P0097",
+     "Leche en polvo x1 (ALI-32)",
+     42,
+     "2026-09-01",
+     "2026-09-14",
+     -37.9,
+     4,
+     31,
+     4839410
+    ]
+   ],
+   "trimmed": false,
+   "sql_hash": "3a7b92ce5f41d4ad",
+   "executed_at": "2026-10-02T12:00:00+00:00"
+  },
+  {
+   "query_id": "Q-0014",
+   "name": "customer_exposure",
+   "parameters": {
+    "customer_id": "C0063"
+   },
+   "cutoff_date": "2026-09-30",
+   "columns": [
+    "customer_id",
+    "overdue_balance_cop",
+    "max_overdue_days"
+   ],
+   "rows": [
+    [
+     "C0063",
+     25363667,
+     249
+    ]
+   ],
+   "trimmed": false,
+   "sql_hash": "f2e2e080600ffc44",
+   "executed_at": "2026-10-02T12:00:00+00:00"
+  }
+ ]
+}

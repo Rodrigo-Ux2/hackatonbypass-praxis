@@ -1,3 +1,3 @@
-import { PaginaArea } from "@/componentes/pagina-area";
+import { AreaPage } from "@/components/area-page";
 
-export default function Churn() { return <PaginaArea tipo="cliente_en_fuga" />; }
+export default function Churn() { return <AreaPage type="churning_customer" />; }
