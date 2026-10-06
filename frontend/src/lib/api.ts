@@ -16,6 +16,7 @@ export type WeeklyControl = components["schemas"]["WeeklyControl"];
 export type MarginControl = components["schemas"]["MarginControl"];
 export type ReceivablesControl = components["schemas"]["ReceivablesControl"];
 export type ReplenishmentControl = components["schemas"]["ReplenishmentControl"];
+export type DashboardOverview = components["schemas"]["DashboardOverview"];
 
 export const API_URL = process.env.API_URL ?? "http://localhost:8000";
 

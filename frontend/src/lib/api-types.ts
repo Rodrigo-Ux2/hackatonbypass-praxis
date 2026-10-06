@@ -140,6 +140,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Dashboard */
+        get: operations["dashboard_dashboard_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/pricing/simulate": {
         parameters: {
             query?: never;
@@ -981,6 +998,97 @@ export interface components {
              */
             alert_ids: string[];
         };
+        /** DashboardOverview */
+        DashboardOverview: {
+            /**
+             * Cutoff Date
+             * Format: date
+             */
+            cutoff_date: string;
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            /**
+             * History Start
+             * Format: date
+             */
+            history_start: string;
+            /** Inactive Months */
+            inactive_months: number;
+            /**
+             * Inactive Since
+             * Format: date
+             */
+            inactive_since: string;
+            summary: components["schemas"]["DashboardSummary"];
+            /** Series */
+            series: {
+                [key: string]: components["schemas"]["DashboardPoint"][];
+            };
+            /** Inactive Products */
+            inactive_products: components["schemas"]["InactiveProduct"][];
+            /** Notes */
+            notes: string[];
+        };
+        /** DashboardPoint */
+        DashboardPoint: {
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            /** Active Customers */
+            active_customers: number;
+            /** Sales Cop */
+            sales_cop: number;
+            /** Gross Profit Cop */
+            gross_profit_cop: number;
+            /** Margin Pct */
+            margin_pct: number | null;
+            /** Stock Products */
+            stock_products: number | null;
+            /** Stock Units */
+            stock_units: number | null;
+            /** Inactive Products */
+            inactive_products: number | null;
+        };
+        /** DashboardSummary */
+        DashboardSummary: {
+            /** Total Customers */
+            total_customers: number;
+            /** Active Customers */
+            active_customers: number;
+            /** Sales Cop */
+            sales_cop: number;
+            /** Gross Profit Cop */
+            gross_profit_cop: number;
+            /** Margin Pct */
+            margin_pct: number | null;
+            /** Stock Products */
+            stock_products: number | null;
+            /** Stock Units */
+            stock_units: number | null;
+            /** Inactive Products */
+            inactive_products: number | null;
+            /** Inactive Stock Products */
+            inactive_stock_products: number | null;
+            /** Inactive Stock Value Cop */
+            inactive_stock_value_cop: number | null;
+            /** Below Cost Loss Cop */
+            below_cost_loss_cop: number;
+        };
         /** Decider */
         Decider: {
             supplier: components["schemas"]["DeciderSupplier"];
@@ -1362,6 +1470,21 @@ export interface components {
          * @enum {string}
          */
         ImpactType: "at_risk" | "recoverable" | "tied_up_capital" | "realized_loss";
+        /** InactiveProduct */
+        InactiveProduct: {
+            /** Sku */
+            sku: string;
+            /** Name */
+            name: string;
+            /** Line */
+            line: string;
+            /** Stock Units */
+            stock_units: number | null;
+            /** Stock Value Cop */
+            stock_value_cop: number | null;
+            /** Last Sale */
+            last_sale: string | null;
+        };
         /**
          * Inbox
          * @enum {string}
@@ -3079,6 +3202,66 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SimulationStatus"];
+                };
+            };
+        };
+    };
+    dashboard_dashboard_get: {
+        parameters: {
+            query?: {
+                start?: string | null;
+                end?: string | null;
+                inactive_months?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DashboardOverview"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
                 };
             };
         };

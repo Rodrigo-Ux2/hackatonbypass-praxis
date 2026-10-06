@@ -361,6 +361,112 @@
         }
       }
     },
+    "/dashboard": {
+      "get": {
+        "summary": "Dashboard",
+        "operationId": "dashboard_dashboard_get",
+        "parameters": [
+          {
+            "name": "start",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Start"
+            }
+          },
+          {
+            "name": "end",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "End"
+            }
+          },
+          {
+            "name": "inactive_months",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 12,
+              "minimum": 1,
+              "default": 3,
+              "title": "Inactive Months"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardOverview"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
+      }
+    },
     "/pricing/simulate": {
       "post": {
         "summary": "Simulate Pricing",
@@ -2671,6 +2777,276 @@
         ],
         "title": "CustomerReceivables"
       },
+      "DashboardOverview": {
+        "properties": {
+          "cutoff_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Cutoff Date"
+          },
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "format": "date",
+            "title": "End"
+          },
+          "history_start": {
+            "type": "string",
+            "format": "date",
+            "title": "History Start"
+          },
+          "inactive_months": {
+            "type": "integer",
+            "title": "Inactive Months"
+          },
+          "inactive_since": {
+            "type": "string",
+            "format": "date",
+            "title": "Inactive Since"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/DashboardSummary"
+          },
+          "series": {
+            "additionalProperties": {
+              "items": {
+                "$ref": "#/components/schemas/DashboardPoint"
+              },
+              "type": "array"
+            },
+            "propertyNames": {
+              "enum": [
+                "day",
+                "week",
+                "month",
+                "quarter"
+              ]
+            },
+            "type": "object",
+            "title": "Series"
+          },
+          "inactive_products": {
+            "items": {
+              "$ref": "#/components/schemas/InactiveProduct"
+            },
+            "type": "array",
+            "title": "Inactive Products"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cutoff_date",
+          "start",
+          "end",
+          "history_start",
+          "inactive_months",
+          "inactive_since",
+          "summary",
+          "series",
+          "inactive_products",
+          "notes"
+        ],
+        "title": "DashboardOverview"
+      },
+      "DashboardPoint": {
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "format": "date",
+            "title": "End"
+          },
+          "active_customers": {
+            "type": "integer",
+            "title": "Active Customers"
+          },
+          "sales_cop": {
+            "type": "number",
+            "title": "Sales Cop"
+          },
+          "gross_profit_cop": {
+            "type": "number",
+            "title": "Gross Profit Cop"
+          },
+          "margin_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margin Pct"
+          },
+          "stock_products": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stock Products"
+          },
+          "stock_units": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stock Units"
+          },
+          "inactive_products": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inactive Products"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start",
+          "end",
+          "active_customers",
+          "sales_cop",
+          "gross_profit_cop",
+          "margin_pct",
+          "stock_products",
+          "stock_units",
+          "inactive_products"
+        ],
+        "title": "DashboardPoint"
+      },
+      "DashboardSummary": {
+        "properties": {
+          "total_customers": {
+            "type": "integer",
+            "title": "Total Customers"
+          },
+          "active_customers": {
+            "type": "integer",
+            "title": "Active Customers"
+          },
+          "sales_cop": {
+            "type": "number",
+            "title": "Sales Cop"
+          },
+          "gross_profit_cop": {
+            "type": "number",
+            "title": "Gross Profit Cop"
+          },
+          "margin_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margin Pct"
+          },
+          "stock_products": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stock Products"
+          },
+          "stock_units": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stock Units"
+          },
+          "inactive_products": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inactive Products"
+          },
+          "inactive_stock_products": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inactive Stock Products"
+          },
+          "inactive_stock_value_cop": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inactive Stock Value Cop"
+          },
+          "below_cost_loss_cop": {
+            "type": "number",
+            "title": "Below Cost Loss Cop"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total_customers",
+          "active_customers",
+          "sales_cop",
+          "gross_profit_cop",
+          "margin_pct",
+          "stock_products",
+          "stock_units",
+          "inactive_products",
+          "inactive_stock_products",
+          "inactive_stock_value_cop",
+          "below_cost_loss_cop"
+        ],
+        "title": "DashboardSummary"
+      },
       "Decider": {
         "properties": {
           "supplier": {
@@ -3617,6 +3993,66 @@
           "realized_loss"
         ],
         "title": "ImpactType"
+      },
+      "InactiveProduct": {
+        "properties": {
+          "sku": {
+            "type": "string",
+            "title": "Sku"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "line": {
+            "type": "string",
+            "title": "Line"
+          },
+          "stock_units": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stock Units"
+          },
+          "stock_value_cop": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stock Value Cop"
+          },
+          "last_sale": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Sale"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sku",
+          "name",
+          "line",
+          "stock_units",
+          "stock_value_cop",
+          "last_sale"
+        ],
+        "title": "InactiveProduct"
       },
       "Inbox": {
         "type": "string",

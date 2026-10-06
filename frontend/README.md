@@ -7,7 +7,7 @@ Interfaz Next.js 16.3.8 (App Router) con React 19.2.8, Tailwind 4 y Recharts, se
 | Ruta | Función |
 |---|---|
 | `/` | Entrada que redirige a Dashboard |
-| `/dashboard` | Resumen básico, indicadores de alertas y accesos a las seis áreas |
+| `/dashboard` | Clientes activos, margen bruto, stock y productos sin ventas; gráficos por día, semana, mes o trimestre y una métrica rápida por cada una de las seis áreas |
 | `/churn` | Fuga de clientes: indicadores, búsqueda y filtros de expedientes activos e históricos |
 | `/ventas-bajo-costo` | Pérdidas facturadas: informes por revisar e historial de revisiones |
 | `/consumo-ia` | Llamadas, tokens de entrada/salida y costo estimado en USD por proveedor y modelo |
@@ -26,6 +26,18 @@ La navegación principal tiene ocho secciones: Dashboard, Fuga de clientes, Mora
 El asistente y las notificaciones se despliegan desde dos botones fijos en la esquina inferior derecha. Solo un panel está abierto a la vez; se cierran con el botón, minimizar o Escape, incluso con el foco fuera del panel. El chat conserva conversación y borrador durante la navegación, al minimizarlo y al consultar los filtros de Descuentos e Inventario mediante `next/form`. El mensaje enviado aparece mientras llega la respuesta; si falla, conserva la pregunta para reintentar. El enlace del expediente permite elegir su contexto y cada respuesta identifica el contexto con el que se envió. Los avisos muestran las alertas pendientes y se refrescan por SSE; el contador indica las no leídas. Leer un aviso es una preferencia local del navegador y no cambia el estado del expediente ni sustituye el acuse de gerencia.
 
 Los avisos rutinarios de cartera viven en Cartera; los que requieren decisión aparecen también en Bandeja. El expediente permite revisar versiones y ofertas comerciales, aprobar artefactos sandbox y registrar tareas. El cierre manual con evidencia está limitado a churn/mora creciente; las notificaciones de bajo costo tienen acuse de revisión. Pricing está integrado en Margen, sin ruta `/pricing` propia. El plan de inventario necesita artefacto; el control de quiebre puede recurrir al promedio histórico y lo declara.
+
+### Dashboard gerencial
+
+El esquema de referencia es el original de `Kit_Equipos/datos/sql`. El adaptador del dashboard consulta directamente sus tablas `pedidos`, `pedidos_detalle`, `clientes`, `costos_proveedor`, `productos` e `inventario_diario` dentro de transacciones de solo lectura. No requiere crear vistas, conceder permisos ni ejecutar migraciones en la base del kit. Si la conexión no dispone de lectura, se informa el error; el dashboard no cambia permisos automáticamente.
+
+La vista comercial consulta `GET /dashboard` con `start`, `end` e `inactive_months`. Permite elegir los últimos 30 días, 3, 6 o 12 meses, o un rango personalizado dentro del historial y hasta el corte. Los filtros aplicados quedan en la URL. La granularidad global cambia los cuatro gráficos; cada gráfico puede usar una agrupación independiente por día, semana (lunes a domingo), mes o trimestre. Los extremos del rango pueden producir intervalos parciales, cuyas fechas aparecen en el detalle y en la tabla accesible de cada gráfico.
+
+Los clientes activos son compradores únicos de ventas **facturadas** con unidades positivas. El margen bruto divide la utilidad bruta agregada por las ventas netas agregadas, sin promediar porcentajes diarios. El stock cuenta SKU distintos entre bodegas y muestra el saldo al cierre del intervalo, nunca la suma de saldos diarios. Los períodos sin ventas tienen margen no disponible; un cierre de inventario ausente tampoco se representa como cero.
+
+La ventana sin ventas (1 a 12 meses) es independiente del rango visible y termina en cada cierre. Incluye el catálogo actual completo, también los productos que nunca se vendieron y los que no tienen stock. Requiere historia suficiente para cubrir toda la ventana; el catálogo no permite reconstruir altas históricas de productos. La tabla permite buscar, paginar y mostrar solo productos con existencias; el capital inmovilizado usa el costo vigente al cierre y queda sin cuantificar si falta algún costo o saldo.
+
+Las seis tarjetas resumen clientes en riesgo de fuga, cartera vencida, vendedores fuera de política, pérdida facturada bajo costo, líneas bajo el margen mínimo y SKU en riesgo de quiebre. Los controles conservan sus ventanas de política y las indican en cada tarjeta; la pérdida facturada sigue el período comercial seleccionado. Las alertas y decisiones conservan el corte vigente. Esta pantalla requiere desplegar el backend actualizado; no genera cifras ficticias si la consulta falla.
 
 ### Consumo de IA
 

@@ -23,6 +23,8 @@ Fechas de negocio en ISO; horas de eventos con zona horaria. Moneda COP. Los con
 
 ## Endpoints de negocio
 
+El dashboard gerencial usa `GET /dashboard` (`backend/contracts/dashboard.py`): recibe `start`, `end` e `inactive_months` (1–12, por defecto 3). Valida que el rango quede dentro del historial y hasta el corte vigente; responde 422 ante fechas inválidas y 503 si no hay fuente disponible. Devuelve compradores únicos, ventas netas, utilidad y margen bruto ponderado, stock al cierre, pérdida facturada bajo costo y SKU sin ventas, junto con series diarias, semanales, mensuales y trimestrales. Consulta los CSV o las tablas PostgreSQL originales de `Kit_Equipos/datos/sql`, con transacciones de solo lectura; no requiere vistas adicionales, no cambia el esquema ni ejecuta agentes. Ver definiciones y filtros en [Dashboard gerencial](../../frontend/README.md#dashboard-gerencial).
+
 | Método | Ruta | Comportamiento |
 |---|---|---|
 | GET | `/simulacion` | Fecha actual y límites |

@@ -30,6 +30,7 @@ from contracts.discounts import WeeklyControl
 from contracts.margin import MarginControl
 from contracts.inventory import ReplenishmentControl
 from contracts.receivables import ReceivablesControl
+from contracts.dashboard import DashboardOverview
 from contracts.api import Log, AlertDetail, Error, SimulationStatus, AlertsList, ProgressResult
 from contracts.package import HumanDecision
 from contracts.offer import OfferRequest
@@ -168,6 +169,33 @@ def _simulation_status() -> SimulationStatus:
 @atomic
 def simulation_status() -> SimulationStatus:
     return _simulation_status()
+
+
+@app.get('/dashboard', response_model=DashboardOverview, responses=ERROR_RESPONSES)
+def dashboard(start: Date | None = None, end: Date | None = None,
+              inactive_months: int = Query(3, ge=1, le=12)) -> DashboardOverview:
+    from data.dashboard import configured_source as dashboard_source, load_inventory, months_before, overview
+    cutoff = _current_cutoff()
+    end = end or cutoff
+    start = start or max(START_DATE, months_before(end, 3) + timedelta(days=1))
+    if start < START_DATE or end > cutoff or start > end:
+        raise HTTPException(422, ('invalid_period', 'El período debe estar dentro del historial y no superar el corte vigente'))
+    data_source = dashboard_source()
+    if data_source is None:
+        raise HTTPException(503, ('without_source', 'Configure DATABASE_URL o CENTINELA_DATOS=csv y KIT_DIR'))
+    try:
+        snapshot = data_source(end)
+        key = ('dashboard:inventory', start, end)
+        if key not in snapshot.cache:
+            # Bound range-specific inventory copies within the shared snapshot cache.
+            previous = [k for k in snapshot.cache if isinstance(k, tuple) and k[0] == 'dashboard:inventory']
+            if len(previous) >= 4:
+                snapshot.cache.pop(previous[0], None)
+            snapshot.cache[key] = load_inventory(start, end)
+        products, stock = snapshot.cache[key]
+        return overview(snapshot, products, stock, start, end, inactive_months, START_DATE, cutoff)
+    except (FileNotFoundError, KeyError, ValueError) as error:
+        raise HTTPException(503, ('dashboard_unavailable', 'No se pudieron leer los datos completos del dashboard')) from error
 
 
 @app.post('/pricing/simulate',response_model=PricingResult,responses=ERROR_RESPONSES)
