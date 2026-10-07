@@ -27,8 +27,8 @@ def _changes(edition: dict) -> str | None:
     return '; '.join(parts) or None
 
 
-def _result(store, alert_id: str) -> tuple[str | None, str | None]:
-    verifications = store.verifications.get(alert_id, [])
+def _result(store, alert_id: str, cutoff: date) -> tuple[str | None, str | None]:
+    verifications = [v for v in store.verifications.get(alert_id, []) if v.review_date <= cutoff]
     if not verifications:
         return None, None
     v = verifications[-1]
@@ -39,6 +39,9 @@ def memory(store, alert: Alert, limit: int = LIMIT) -> tuple[list[Precedent], li
     """Precedents of the same alert type, the same case and the same entity first, and the history per action."""
     by_alert: dict[str, list[dict]] = {}
     for d in store.decisions:
+        if (date.fromisoformat(d['simulated_date']) > alert.simulated_date
+                or d.get('environment_id', store.environment_id) != store.environment_id):
+            continue
         other = store.alerts.get(d.get('alert_id'))
         if other is not None and other.type == alert.type:
             by_alert.setdefault(other.alert_id, []).append(d)
@@ -52,8 +55,8 @@ def memory(store, alert: Alert, limit: int = LIMIT) -> tuple[list[Precedent], li
         rejected = final['decision'] == 'reject'
         status = 'rejected' if rejected else 'edited' if edition else 'approved'
         package = store.packages.get(alert_id)  # decisions prior to this record did not store the recommendation
-        recommended = final.get('recommended_action') or (package.recommendation.action_strategist_id if package else None)
-        result, result_value = _result(store, alert_id)
+        recommended = final.get('recommended_action') or (package.recommendation.action_strategist_id if package and package.recommendation else None)
+        result, result_value = _result(store, alert_id, alert.simulated_date)
         proximity = ('same_case' if alert_id == alert.alert_id else
                     'same_entity' if other.entity.entity_id == alert.entity.entity_id else 'same_type')
         precedents.append(Precedent(

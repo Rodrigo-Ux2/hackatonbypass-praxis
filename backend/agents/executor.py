@@ -74,7 +74,7 @@ def _artifacts(alert: Alert, alternative: Alternative, parameters: dict[str, Any
 def execute(store: Store, alert: Alert, alternative: Alternative, parameters: dict[str, Any],
              queries: dict[str, RecordedQuery]) -> dict[str, Any]:
     key = f"{alert.alert_id}:{alternative.action_id}"
-    if alternative.steps:
+    if alternative.steps or (alert.alert_id in store.packages and store.packages[alert.alert_id].analysis_id):
         package=store.packages[alert.alert_id]
         key=f'{key}:v{package.package_version}'
     if key in store.sandbox:  # idempotent per alert and action

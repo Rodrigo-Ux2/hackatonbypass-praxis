@@ -62,7 +62,7 @@ def test_restart_while_paused_and_with_pending_decision_does_not_duplicate(isola
         c.execute('SET search_path TO centinela_app')
         orq=Orchestrator(FakeClaude({}),store,evidence(store),checkpointer=PostgresSaver(c))
         assert orq.paused('A-0001')
-        decision=HumanDecision(decision='approve',action_id='cash_only_orders',user='cfo.demo',role='management',package_version=1)
+        decision=HumanDecision(decision='approve',option_id='required__cash_only_orders__review_credit_limit',user='cfo.demo',role='management',package_version=1)
         with store.transaction():
             orq.validate_decision('A-0001',decision)
             store.decide('A-0001',decision)
@@ -143,3 +143,78 @@ def test_reconnects_if_the_database_closes_the_connection(isolated_base):
         store.record('after_reconectar', None, {})
     assert store._repository._connection.info.backend_pid != pid
     assert Store(isolated_base).event_log[-1].type == 'after_reconectar'
+
+
+def test_v2_pending_migration_preserves_history_and_invalidates_checkpoints_once(isolated_base):
+    from tests.conftest import PACKAGE_A0001
+    from contracts.package import DecisionPackage
+    from psycopg.types.json import Jsonb
+    import json
+    store=Store(isolated_base)
+    with store.transaction():
+        store.packages['A-0001']=DecisionPackage.model_validate(json.loads(PACKAGE_A0001.read_text()))
+        store.change_status('A-0001','in_analysis','legacy')
+        store.change_status('A-0001','proposal','legacy')
+        store.change_status('A-0003','in_analysis','legacy')  # no package/checkpoint yet
+        store.threads['A-0001']='old-checkpoint'
+        store.enqueue('analyze','A-0001')
+        store.record('legacy_history',None,{'preserve':True})
+    state=store._snapshot();state.pop('agent_schema_version')
+    with psycopg.connect(isolated_base) as c:
+        c.execute('UPDATE centinela_app.estado SET contenido=%s, actualizado_en=clock_timestamp() WHERE id=1',(Jsonb(state),))
+    migrated=Store(isolated_base)
+    assert migrated.agent_schema_version==3 and not migrated.threads
+    assert migrated.alerts['A-0001'].status=='error' and migrated.alerts['A-0003'].status=='error'
+    assert migrated.packages['A-0001'].requires_reanalysis
+    assert all(o.decision_type=='ACT' for o in migrated.packages['A-0001'].options)
+    assert all(j['status']=='cancelled' for j in migrated.jobs.values())
+    again=Store(isolated_base)
+    assert len([e for e in again.event_log if e.type=='agent_schema_migrated'])==1
+    assert any(e.type=='legacy_history' for e in again.event_log) and again.integrates_log()
+
+
+def test_postgres_knowledge_versions_filter_like_memory_and_review_audit_persists(isolated_base,monkeypatch):
+    from fastapi.testclient import TestClient
+    from core import app as api
+    from knowledge.decision_memory import repository,retrieve
+    from tests.test_decision_knowledge import hypothesis,NOW
+    store=Store(isolated_base)
+    with store.transaction():
+        store.environment_id='test';store.simulated_date=NOW
+        store.queries['Q-0001'].cutoff_date=NOW
+        repository(store).append(hypothesis(rule_id=None))
+    other=Store(isolated_base)
+    assert retrieve(repository(other),scenario='churning_customer',entity_id='C1',case_id='test',as_of=NOW,
+                    environment_id='test')[0].item.version==1
+    monkeypatch.setattr(api,'store',other);client=TestClient(api.app)
+    review={'user':'manager','role':'commercial','version':1,'decision':'validate',
+        'reason':'Evidencia revisada de resultados existentes.','evidence_refs':['Q-0001']}
+    assert client.post('/knowledge/hypothesis/review',json=review).status_code==403
+    review['role']='management'
+    assert client.post('/knowledge/hypothesis/review',json=review).status_code==200
+    final=Store(isolated_base)
+    assert len(final.knowledge_items['hypothesis'])==2
+    assert {'knowledge_reviewed','knowledge_review_rejected'}<={e.type for e in final.event_log}
+    assert final.integrates_log()
+
+
+def test_retry_keeps_consumed_budget_and_context_after_postgres_restart(isolated_base,monkeypatch):
+    from agents.errors import AgentFailure
+    monkeypatch.setenv('AGENT_MAX_LLM_CALLS','1')
+    store=Store(isolated_base)
+    with store.transaction():store.change_status('A-0001','in_analysis','test')
+    with psycopg.connect(isolated_base,autocommit=True,row_factory=dict_row,prepare_threshold=0) as c:
+        c.execute('SET search_path TO centinela_app')
+        orq=Orchestrator(FakeClaude({'LlmAnalysis':[AgentFailure('model_unavailable','offline')]}),
+            store,evidence(store),checkpointer=PostgresSaver(c))
+        orq.analyze('A-0001')
+    ident=store.threads['A-0001'];revisions=store.contexts[ident]
+    new=Store(isolated_base);fake=FakeClaude({})
+    with psycopg.connect(isolated_base,autocommit=True,row_factory=dict_row,prepare_threshold=0) as c:
+        c.execute('SET search_path TO centinela_app')
+        orq=Orchestrator(fake,new,evidence(new),checkpointer=PostgresSaver(c))
+        orq.analyze('A-0001',retry=True)
+    final=Store(isolated_base)
+    assert final.threads['A-0001']==ident and final.contexts[ident]==revisions
+    assert final.analyses[ident]['budget']['llm_calls']==1 and not fake.calls
+    assert final.packages['A-0001'].stop_reason=='budget_exhausted'

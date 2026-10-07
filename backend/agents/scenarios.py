@@ -45,8 +45,20 @@ RECEIVABLES_EVIDENCE = (
 def _receivables_queries(connection: psycopg.Connection, alert: Alert) -> list[RecordedQuery]:
     """Same evidence for all receivables cases of a customer: trend, aging, exposure and model."""
     customer, cutoff = alert.entity.entity_id, alert.simulated_date
-    return [detection_query(connection, customer, cutoff), *arrears_queries(connection, customer, cutoff),
-            *arrears_risk(connection, customer, cutoff)]
+    base = receivables_observations(connection, alert)
+    try:
+        return [*base, *arrears_risk(connection, customer, cutoff)]
+    except Exception as error:
+        from agents.queries import recorded
+        from time import perf_counter
+        return [*base, recorded('ml_arrears_risk', 'optional-provider-unavailable-v1',
+            {'customer_id': customer, 'cutoff': cutoff}, ['status', 'reason'],
+            [['unavailable', type(error).__name__]], perf_counter())]
+
+
+def receivables_observations(connection, alert):
+    return [detection_query(connection, alert.entity.entity_id, alert.simulated_date),
+            *arrears_queries(connection, alert.entity.entity_id, alert.simulated_date)]
 
 
 def _receivables(type: AlertType, context: str) -> Scenario:

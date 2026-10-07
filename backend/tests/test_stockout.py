@@ -243,17 +243,16 @@ def _orchestrate(kit, monkeypatch, jev=None, decider=None):
     return ident, orchestrator, claude
 
 
-def test_jev_validates_the_danger_and_evaluates_each_option(kit, monkeypatch):
+def test_jev_never_authorizes_stockout_actions(kit, monkeypatch):
     sent = []
     jev = JevClient("test", transport=lambda p: sent.append(p) or _response_jev(p))
     ident, orchestrator, _ = _orchestrate(kit, monkeypatch, jev=jev)
     package = store.packages[ident]
-    ev = package.options_evaluation
-    assert ev.supplier == "jev" and ev.danger_probability == .9 and not ev.calibrated_in_domain
-    by_option = {o.action_id: o for o in ev.options}
-    assert by_option["change_supplier"].success_probability == .8 and by_option["change_supplier"].risk_probability == .35
-    assert {"danger", "success:change_supplier", "risk:alternate_supplier_bridge"} <= set(sent[0]["questions"])
-    assert "replenishment" in sent[0]["state"]["computed_evidence"]
+    assert package.options_evaluation is None  # routing confidence is not an action authorization
+    # JEV only screens policy passages for injected instructions; it is never asked to choose or authorize actions.
+    assert sent and all(set(p['questions']) and all(k.startswith('injection:') for k in p['questions']) for p in sent)
+    assert not any(a.flagged_suspicious for a in package.applicable_policy)
+    assert package.obligations and all(o.decision_type == 'ACT' for o in package.options)
     decision = HumanDecision(decision="approve", action_id="change_supplier", package_version=1, **MANAGEMENT)
     store.decide(ident, decision)
     orchestrator.resume(ident, decision)
@@ -262,15 +261,15 @@ def test_jev_validates_the_danger_and_evaluates_each_option(kit, monkeypatch):
     assert store.alerts[ident].status == AlertStatus.executed
 
 
-def test_without_jev_the_fallback_evaluates_the_options(kit, monkeypatch):
+def test_without_jev_deterministic_fallback_preserves_stockout_options(kit, monkeypatch):
     decider = {**decider_ok("change_supplier"), "danger_probability": .4,
                "options": [{"action_id": a, "success_probability": .5, "risk_probability": .3}
                             for a in ("expedite_current_supplier", "change_supplier", "alternate_supplier_bridge")]}
     ident, _, claude = _orchestrate(kit, monkeypatch, decider=decider)
     package = store.packages[ident]
-    assert package.options_evaluation.supplier == "alternative" and len(package.options_evaluation.options) == 3
-    assert package.recommendation.discrepancy          # the evaluator does not confirm the danger (0.4 < 0.5)
-    assert "danger_probability" in claude.calls[-1]["messages"][0]["content"]
+    assert package.options_evaluation is None and len(package.options) == 3
+    assert not package.recommendation.discrepancy
+    assert all(call['schema'] != 'DeciderResponse' for call in claude.calls)
 
 
 def test_api_replenishment_risk(kit, monkeypatch):

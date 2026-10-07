@@ -21,18 +21,28 @@ class JevClient:
         self.transport=transport or self._http
         self.wait=wait
         self._record_use=record_use
+        self.timeout = 10
+        self.max_attempts = 3
+
+    def with_limits(self, *, timeout):
+        clone = JevClient(self.key, self.model, wait=self.wait, record_use=self._record_use)
+        if getattr(self.transport, '__self__', None) is not self:
+            clone.transport = self.transport
+        clone.timeout = min(10, timeout)
+        clone.max_attempts = 1
+        return clone
 
     def _http(self,payload):
         req=Request('https://api.typesafe.ai/v1/systemone',data=json.dumps(payload).encode(),
                     headers={'Authorization':f'Bearer {self.key}','Content-Type':'application/json'})
-        with urlopen(req,timeout=10) as response:
+        with urlopen(req,timeout=self.timeout) as response:
             return json.loads(response.read(2_000_000))
 
     def evaluate(self,status,questions):
         if not self.key: raise AgentFailure('jev_without_key','Falta TYPESAFE_API_KEY')
         payload={'model':self.model,'state':status,'questions':questions}
         start=time.perf_counter()
-        for attempt in range(3):
+        for attempt in range(self.max_attempts):
             try:
                 response=self.transport(payload)
                 # Record even if the validation of the responses fails afterwards.
@@ -47,14 +57,14 @@ class JevClient:
                 self._validate(response,questions)
                 return {**response,'duration_ms':round((time.perf_counter()-start)*1000)}
             except HTTPError as error:
-                if error.code not in (408,429,500,502,503,504,529) or attempt==2:
+                if error.code not in (408,429,500,502,503,504,529) or attempt==self.max_attempts-1:
                     raise AgentFailure('jev_unavailable',f'Jev respondió HTTP {error.code}') from error
                 retry=error.headers.get('Retry-After','') if error.headers else ''
                 delay=float(retry) if retry.isdigit() else 2**attempt
                 if delay>10: raise AgentFailure('jev_limit','Retry-After supera el presupuesto de la petición') from error
                 self.wait(delay)
             except (URLError,TimeoutError) as error:
-                if attempt==2: raise AgentFailure('jev_unavailable','Timeout o error de conexión con Jev') from error
+                if attempt==self.max_attempts-1: raise AgentFailure('jev_unavailable','Timeout o error de conexión con Jev') from error
                 self.wait(2**attempt)
             except (ValueError,KeyError,TypeError) as error:
                 raise AgentFailure('jev_invalid_response','La respuesta de Jev no cumple el contrato') from error

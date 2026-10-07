@@ -106,7 +106,7 @@ def test_flow_edit_reapprove_and_continue_without_attributing(monkeypatch,snapsh
     package=store.packages[ident]
     assert package.cause.status=='unknown'
     assert all(a.expected_impact.amount_cop is None for a in package.alternatives)
-    base={'action_id':'diagnosis_contact','user':'comercial.demo','role':'commercial','package_version':1}
+    base={'option_id':'diagnosis_contact','user':'comercial.demo','role':'commercial','package_version':1}
     assert customer.post(f'/alerts/{ident}/decision',json={**base,'decision':'edit',
         'parameters':{'customer_id':'C1','note':'Priorizar contacto telefónico','term_days':3}}).status_code==200
     assert store.alerts[ident].status=='proposal' and not store.sandbox
@@ -127,8 +127,8 @@ def test_flow_edit_reapprove_and_continue_without_attributing(monkeypatch,snapsh
 
 def test_role_and_stale_context_prevent_approving(monkeypatch,snapshot):
     store,customer,ident=prepare_flow(monkeypatch,snapshot)
-    base={'action_id':'diagnosis_contact','user':'demo','role':'purchases','package_version':1,'decision':'approve'}
-    assert customer.post(f'/alerts/{ident}/decision',json=base).status_code==409
+    base={'option_id':'diagnosis_contact','user':'demo','role':'purchases','package_version':1,'decision':'approve'}
+    assert customer.post(f'/alerts/{ident}/decision',json=base).status_code==403
     store.simulated_date+=timedelta(days=1)
     assert customer.post(f'/alerts/{ident}/decision',json={**base,'role':'management'}).status_code==409
     assert not store.sandbox

@@ -92,4 +92,4 @@ def test_the_decision_saves_the_recommendation_and_the_category():
     store.decide("A-0001", HumanDecision(decision="reject", reason="El cliente ya pagó por transferencia",
                                              category_reason="already_handled", package_version=1, **MANAGEMENT))
     record = store.decisions[-1]
-    assert record["recommended_action"] == "cash_only_orders" and record["category_reason"] == "already_handled"
+    assert record["recommended_action"] == "required__cash_only_orders__review_credit_limit" and record["category_reason"] == "already_handled"

@@ -46,7 +46,7 @@ def invented_analysis() -> dict[str, Any]:
     return analysis
 
 
-def drafting_ok(action: str = "cash_only_orders") -> dict[str, Any]:
+def drafting_ok(action: str = "required__cash_only_orders__review_credit_limit") -> dict[str, Any]:
     return {"recommended_action": action,
             "summary": "C0496 paga cada vez más tarde y tiene $ 13.929.947 en el tramo de 31 a 60 días.",
             "risks": ["Pasar a contado puede reducir sus compras."]}

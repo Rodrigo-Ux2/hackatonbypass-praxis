@@ -41,8 +41,9 @@ EXAMPLE_DATA = Path(os.environ.get("CENTINELA_DATOS_EJEMPLO") or Path(__file__).
 START_DATE = date(2025, 10, 1)
 END_DATE = date(2026, 9, 30)
 INITIAL_FINGERPRINT = "0" * 64
+# A recorded NO_ACTION no longer covers its cause: related detections get their own alert instead of being suppressed.
 CLOSED = frozenset({AlertStatus.rejected, AlertStatus.resolved, AlertStatus.unresolved,
-                      AlertStatus.insufficient_evidence})
+                      AlertStatus.insufficient_evidence, AlertStatus.decision_recorded})
 SEVERITY = [Severity.low, Severity.medium, Severity.high, Severity.critical]
 
 
@@ -93,6 +94,19 @@ class Store:
         self.decisions: list[dict[str, Any]] = []
         self.threads: dict[str, str] = {}
         self.jobs: dict[str, dict[str, Any]] = {}
+        self.agent_schema_version = 3
+        self.environment_id = uuid.uuid4().hex
+        from contracts.agentic import Provenance
+        self.source_origin = Provenance(origin=os.getenv('AGENT_DATA_ORIGIN','synthetic_kit'),
+                                         environment_id=self.environment_id).origin
+        self.analyses: dict[str, dict[str, Any]] = {}
+        self.contexts: dict[str, list[dict[str, Any]]] = {}
+        # Policy sets referenced by context revisions, keyed by their digest.
+        self.policy_sets: dict[str, list[dict[str, Any]]] = {}
+        self.knowledge_items: dict[str, list[dict[str, Any]]] = {}
+        self.knowledge_pending: list[int] = []
+        self.review_schedule: dict[str, dict[str, Any]] = {}
+        self.review_batches: dict[str, list[str]] = {}
         if not self.examples:
             self.alerts.clear(); self.packages.clear(); self.queries.clear()
             self.simulated_date = START_DATE
@@ -103,7 +117,9 @@ class Store:
 
     def _snapshot(self):
         return serializable({**{k:getattr(self,k) for k in ('alerts','packages','queries','simulated_date',
-            'event_log','memory','sandbox','follow_ups','verifications','decisions','threads','jobs')},
+            'event_log','memory','sandbox','follow_ups','verifications','decisions','threads','jobs',
+            'agent_schema_version','environment_id','source_origin','analyses','contexts','policy_sets','knowledge_items',
+            'knowledge_pending','review_schedule','review_batches')},
             'merged':sorted(self.merged)})
 
     def _restore(self,d):
@@ -118,6 +134,27 @@ class Store:
         self.verifications={k:[ResultVerification.model_validate(x) for x in v] for k,v in d.get('verifications',{}).items()}
         self.merged={(AlertType(t),c) for t,c in d.get('merged',[])}
         for k,default in [('sandbox',{}),('decisions',[]),('threads',{}),('jobs',{})]: setattr(self,k,d.get(k,default))
+        for k, default in [('agent_schema_version', 3), ('environment_id', 'legacy'),
+                           ('source_origin', 'synthetic_kit'), ('analyses', {}), ('contexts', {}), ('policy_sets', {}),
+                           ('knowledge_items', {}), ('knowledge_pending', []), ('review_schedule', {}), ('review_batches', {})]:
+            setattr(self, k, d.get(k, default))
+        if d.get('agent_schema_version', 0) < 3:
+            if any(j['status'] == 'executing' for j in self.jobs.values()) or any(a.status == 'approved' for a in self.alerts.values()):
+                raise RuntimeError('Termine las ejecuciones y trabajos v2 antes de migrar a agentes v3')
+            self.agent_schema_version = 3
+            self.threads.clear()
+            for job in self.jobs.values():
+                if job['type'] != 'inform' and job['status'] == 'pending':
+                    job['status'] = 'cancelled'
+            for ident, package in self.packages.items():
+                if self.alerts[ident].status in ('proposal', 'in_analysis'):
+                    package.requires_reanalysis = True
+                    package.package_version += 1
+                    self.alerts[ident].status = AlertStatus.error
+            for alert in self.alerts.values():
+                if alert.status in ('proposal', 'in_analysis'):
+                    alert.status = AlertStatus.error
+            self.record('agent_schema_migrated', None, {'from': d.get('agent_schema_version', 2), 'to': 3})
 
     @contextmanager
     def transaction(self):
@@ -137,7 +174,7 @@ class Store:
                 with self._repository.unit(known) as (c,d,version):
                     self._local.connection=c
                     if d is not None: self._restore(d)
-                    read=self._snapshot() if d is not None else previous if version is not None else None
+                    read=d if d is not None else previous if version is not None else None
                     yield
                     current=self._snapshot()
                     if current!=read:  # a read-only query does not rewrite the state
@@ -176,8 +213,28 @@ class Store:
             for alert_id, (follow_up, queries) in reviews:
                 self._apply_follow_up(alert_id, follow_up, queries)
             created = [alert for d in detections if (alert := self._add(d)) is not None]
+            if moved:  # after detection: a cause that came back today competes for today's review slots
+                self.schedule_reviews(new)
         self._publish_created(created)
         return new, created
+
+    def schedule_reviews(self, cutoff):
+        if str(cutoff) in self.review_batches:
+            return
+        waiting = (AlertStatus.awaiting_review, AlertStatus.decision_recorded)
+        pending = [(aid, review) for aid, review in self.review_schedule.items()
+                   if review['status'] == 'pending' and date.fromisoformat(review['review_on']) <= cutoff
+                   and self.alerts[aid].status in waiting
+                   and (self.alerts[aid].status == AlertStatus.awaiting_review or review.get('reason') == 'recurrence')
+                   and self.alerts[aid].episode_status in ('active', 'under_observation')]
+        pending.sort(key=lambda x: (-SEVERITY.index(self.alerts[x[0]].severity), x[1]['review_on'], x[0]))
+        self.review_batches[str(cutoff)] = [aid for aid,_ in pending[:3]]
+        for aid, review in pending[:3]:
+            review['status'] = 'queued'
+            self.alerts[aid].simulated_date = cutoff
+            self.change_status(aid, AlertStatus.in_analysis, 'review_scheduler')
+            self.enqueue('analyze', aid, {'cutoff': str(cutoff), 'scheduled_review': True})
+            self.record('scheduled_agent_review', aid, {'cutoff': str(cutoff), 'review_on': review['review_on']})
 
     def detect(self, lookout: Callable[[date], list[Detection]] | None) -> list[Alert]:
         """Repeats the Lookout detection on the current day without moving the date: picks up what the source added that day."""
@@ -265,11 +322,25 @@ class Store:
         self.record("merged_alert", alert.alert_id, {"type": detection.type, "cause_key": detection.cause_key})
         self.publish("merged_alert", {"alert_id": alert.alert_id, "type": detection.type})
 
+    def _recurrence(self, alert: Alert) -> None:
+        """The detector fires again after a recorded NO_ACTION: the case is queued for a bounded reanalysis instead of
+        being silently discarded as an already known cause."""
+        review = self.review_schedule.get(alert.alert_id)
+        if review and review.get('reason') == 'recurrence' and review['status'] == 'pending':
+            return  # already waiting for a slot; a finished reanalysis left the alert recorded again
+        self.review_schedule[alert.alert_id] = {'review_on': str(self.simulated_date), 'status': 'pending',
+                                                'reason': 'recurrence'}
+        self.record('recurrence_after_no_action', alert.alert_id, {'cutoff': str(self.simulated_date)})
+        self.publish('recurrence_after_no_action', {'alert_id': alert.alert_id})
+
     def _add(self, detection: Detection) -> Alert | None:
         # ponytail: one alert per cause in each simulation, even if it was rejected; reopening it when the problem
         # comes back after being resolved arrives with the result verification.
         cause = (detection.type, detection.cause_key)
-        if cause in self.merged or any((a.type, a.cause_key) == cause for a in self.alerts.values()):
+        existing = next((a for a in self.alerts.values() if (a.type, a.cause_key) == cause), None)
+        if cause in self.merged or existing is not None:
+            if existing is not None and existing.status == AlertStatus.decision_recorded:
+                self._recurrence(existing)
             return None
         if detection.suppressed_by and self._open(*detection.suppressed_by):
             return None  # an open alert already covers the case (plan, section 8: Inbox if there is a trend)
@@ -304,14 +375,27 @@ class Store:
             package=self.packages.get(alert_id)
             if package and decision.package_version is not None and decision.package_version!=package.package_version:
                 raise InvalidTransition('La versión del paquete cambió; revise la propuesta actual')
-            if self.alerts[alert_id].closed_by_repurchase and decision.decision!='reject':
+            option = next((o for o in package.options if o.option_id == (decision.option_id or decision.action_id)), None) if package else None
+            if (self.alerts[alert_id].closed_by_repurchase and decision.decision=='approve'
+                    and (option is None or option.decision_type=='ACT')):
                 raise InvalidTransition('El cliente ya recompró; esta propuesta quedó obsoleta')
             to = AlertStatus.rejected if decision.decision == DecisionType.reject else AlertStatus.approved
+            if decision.decision == DecisionType.request_more_analysis:
+                to = AlertStatus.in_analysis
+            elif decision.decision == DecisionType.approve and option and option.decision_type != 'ACT':
+                to = (AlertStatus.awaiting_review if option.decision_type in ('WAIT', 'MONITOR') else
+                      AlertStatus.decision_recorded if option.decision_type == 'NO_ACTION' else AlertStatus.awaiting_input)
+                if to == AlertStatus.awaiting_review:
+                    self.review_schedule[alert_id] = {'review_on': str(option.review_on), 'status': 'pending',
+                                                     'package_version': package.package_version}
             alert = self.change_status(alert_id, to, actor=decision.user)
-            self.record("human_decision", alert_id, decision.model_dump(mode="json"))
+            self.record("human_decision", alert_id, {**decision.model_dump(mode="json"),
+                'policy_version': package.policy_version if package else 'kit-3',
+                'recommended_option_id': package.recommended_option_id if package else None})
             self.decisions.append({'decision_id':uuid.uuid4().hex,'alert_id':alert_id,
                 'simulated_date':str(self.simulated_date),'package_version':package.package_version if package else None,
-                'recommended_action':package.recommendation.action_strategist_id if package else None,
+                'recommended_action':package.recommendation.action_strategist_id if package and package.recommendation else None,
+                'environment_id': self.environment_id,
                 **decision.model_dump(mode='json')})
             return alert
 
@@ -322,11 +406,14 @@ class Store:
 
     def remember_rejection(self, alert: Alert, reason: str) -> None:
         with self._lock:
-            previous = PreviousRejection(alert_id=alert.alert_id, reason=reason, decided_at=_now())
+            previous = PreviousRejection(alert_id=alert.alert_id, reason=reason, decided_at=_now(),
+                                         as_of=self.simulated_date, environment_id=self.environment_id)
             self.memory.setdefault(self._memory_key(alert), []).append(previous)
 
     def rejections(self, alert: Alert) -> list[PreviousRejection]:
-        return list(self.memory.get(self._memory_key(alert), []))
+        return [p for p in self.memory.get(self._memory_key(alert), [])
+                if p.as_of is not None and p.as_of <= alert.simulated_date
+                and p.environment_id == self.environment_id]
 
     # --- chained event log
     def record_ai_use(self, data: dict[str, Any]) -> None:
@@ -342,10 +429,14 @@ class Store:
 
     def record(self, type: str, alert_id: str | None, data: dict[str, Any]) -> LogEvent:
         with self._lock:
+            if type in ('human_decision', 'verified_result'):
+                data = {**data, 'environment_id': self.environment_id, 'available_on': str(self.simulated_date)}
             previous = self.event_log[-1].fingerprint if self.event_log else INITIAL_FINGERPRINT
             body = {"sequence": len(self.event_log) + 1, "type": type, "alert_id": alert_id, "data": data, "at": _now()}
             event = LogEvent(**body, previous_fingerprint=previous, fingerprint=_fingerprint(previous, body))
             self.event_log.append(event)
+            if type in ('human_decision', 'verified_result'):
+                self.knowledge_pending.append(event.sequence)
             return event
 
     def integrates_log(self) -> bool:

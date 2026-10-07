@@ -295,3 +295,22 @@ def test_api_margin_control(monkeypatch, data):
     assert next(l for l in body["lines"] if l["line"] == "Hogar")["explained_by"] == body["reviews"][0]["alert_id"]
     store.simulated_date = date(2025, 12, 15)
     assert customer.get("/margin/control").status_code == 422
+
+
+def test_analyze_refuses_a_margin_cause_without_evidence_at_the_cutoff(monkeypatch, data):
+    """The Inbox refresh still answers synchronously when the scenario can no longer compute its evidence."""
+    from types import SimpleNamespace
+    from core import app as api
+    from core.store import Store
+    local = Store()
+    local.simulated_date = date(2026, 8, 22)
+    alert = local.alerts['A-0001'].model_copy(update={
+        'alert_id': 'P-1', 'type': 'price_outside_list', 'episode': m.price_episode('H3', 80), 'data_version': 'v',
+        'status': AlertStatus.new, 'simulated_date': local.simulated_date}, deep=True)
+    local.alerts['P-1'] = alert
+    monkeypatch.setattr(api, 'store', local)
+    monkeypatch.setattr(api, 'source', lambda c: data.snapshot(c))
+    monkeypatch.setattr(api, 'orchestrator', SimpleNamespace(supports=lambda a: True))
+    r = TestClient(api.app).post('/alerts/P-1/analyze')
+    assert r.status_code == 409 and 'without_evidence' in r.text
+    assert local.alerts['P-1'].status == AlertStatus.new

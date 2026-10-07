@@ -14,6 +14,8 @@ from agents.queries import connect
 from agents.errors import AgentFailure
 from agents.scenarios import SCENARIOS, Scenario
 from agents.graph import Dependencies, create_graph
+from agents.environment import GRAPH_VERSION, revalidate
+from agents.runtime import new_budget, rebase
 from agents.models import ClaudeAnthropic, ClaudeClient
 from agents.jev import JevClient
 from agents.research import CustomerEvidence
@@ -35,15 +37,25 @@ def postgres_evidence(url: str) -> Evidence:
         except psycopg.Error as error:
             raise AgentFailure("data_unavailable",
                               f"No se pudo consultar la base de datos ({error.__class__.__name__})") from error
+    def recheck(alert, scenario, dependencies=()):
+        from agents.decision_catalog import RECEIVABLES
+        from agents.scenarios import receivables_observations
+        with connect(url) as connection:
+            optional = any(d.name.startswith('ml_') for d in dependencies)
+            return (receivables_observations(connection, alert) if str(alert.type) in RECEIVABLES and not optional
+                    else scenario.queries(connection, alert))
+    evidence.revalidate = recheck
     return evidence
 
 
 class Orchestrator:
-    def __init__(self, claude: ClaudeClient, store: Store, evidence: Evidence, jev=None, checkpointer=None) -> None:
+    def __init__(self, claude: ClaudeClient, store: Store, evidence: Evidence, jev=None, checkpointer=None,
+                 simulator=None, signal_provider=None, evaluation=False) -> None:
         self._store = store
         self._evidence = evidence
-        self._graph = create_graph(Dependencies(claude=claude, store=store, evidence=evidence,
-                                             jev=jev, checkpointer=checkpointer))
+        self._dependencies = Dependencies(claude=claude, store=store, evidence=evidence,
+            jev=jev, checkpointer=checkpointer, simulator=simulator, signal_provider=signal_provider, evaluation=evaluation)
+        self._graph = create_graph(self._dependencies)
 
     @property
     def _threads(self):
@@ -52,37 +64,39 @@ class Orchestrator:
     def supports(self, alert: Alert) -> bool:
         return alert.type in SCENARIOS
 
-    def analyze(self, alert_id: str) -> None:
-        # A new thread per analysis: a retry from `error` does not inherit state from the previous attempt.
-        thread = f"{alert_id}-{uuid.uuid4().hex[:8]}"
+    def analyze(self, alert_id: str, retry=False) -> None:
         with self._store.transaction():
-            self._threads[alert_id] = thread
-        self._run(alert_id, {"alert_id": alert_id, "thread": thread})
+            existing = self._threads.get(alert_id)
+            if retry and existing and existing in self._store.analyses:
+                thread = existing
+                self._store.alerts[alert_id].status = AlertStatus.in_analysis
+                rebase(self._store.analyses[thread])
+            else:
+                thread = f"{alert_id}-{uuid.uuid4().hex[:12]}"
+                self._threads[alert_id] = thread
+                self._store.analyses[thread] = {'alert_id': alert_id, 'graph_version': GRAPH_VERSION,
+                    'budget': new_budget().model_dump(mode='json'),
+                    'questions': self._store.review_schedule.get(alert_id, {}).get('questions', [])}
+                self._store.alerts[alert_id].simulated_date = self._store.simulated_date
+        checkpoint = self._graph.get_state(self._config(thread))
+        self._run(alert_id, None if retry and checkpoint.values else {"alert_id": alert_id, "thread": thread})
 
     def paused(self, alert_id: str) -> bool:
         thread = self._threads.get(alert_id)
         return thread is not None and self._graph.get_state(self._config(thread)).next == ("approval",)
 
     def validate_decision(self, alert_id: str, decision: HumanDecision) -> None:
-        if decision.decision == DecisionType.reject:
-            return
         package = self._store.packages[alert_id]
-        alternative = next((a for a in package.alternatives if a.action_id == decision.action_id), None)
-        if alternative is not None:
-            executor.validate(alternative, decision.parameters or alternative.parameters)
-            if alternative.allowed_roles and decision.role not in alternative.allowed_roles:
-                raise executor.ActionNotAllowed('El rol no está habilitado para esta acción')
-        alert=self._store.alerts[alert_id]
-        if alert.data_version:
-            if decision.package_version!=package.package_version:
-                raise executor.ActionNotAllowed('Revise y apruebe la versión vigente del paquete')
-            if alert.episode_status not in ('active','under_observation') or package.cutoff_date!=self._store.simulated_date:
-                raise executor.ActionNotAllowed('El contexto cambió; vuelva a analizar antes de aprobar')
-            source=getattr(self._evidence,'source',None)
-            if source:
-                s=source(self._store.simulated_date)
-                if s.version!=package.data_version:
-                    raise executor.ActionNotAllowed('Los datos cambiaron; vuelva a analizar la propuesta')
+        if decision.package_version != package.package_version:
+            raise executor.ActionNotAllowed('Revise y apruebe la versión vigente del paquete')
+        if decision.decision in (DecisionType.reject, DecisionType.request_more_analysis):
+            return
+        option = next((o for o in package.options if o.option_id == (decision.option_id or decision.action_id)), None)
+        if option is None:
+            raise executor.ActionNotAllowed('La opción no pertenece al paquete')
+        if decision.decision == DecisionType.approve and decision.parameters is not None and decision.parameters != option.parameters:
+            raise executor.ActionNotAllowed('Guarde los cambios como una nueva versión antes de aprobar')
+        revalidate(self._dependencies, self._store.alerts[alert_id], package, option, decision.role)
 
     def resume(self, alert_id: str, decision: HumanDecision) -> None:
         self._run(alert_id, Command(resume=decision.model_dump(mode="json")))
@@ -92,7 +106,7 @@ class Orchestrator:
 
     @staticmethod
     def _config(thread: str) -> dict[str, Any]:
-        return {"configurable": {"thread_id": thread}}
+        return {"configurable": {"thread_id": thread}, "recursion_limit": 100}
 
     def _run(self, alert_id: str, input: Any) -> None:
         thread=self._threads[alert_id]

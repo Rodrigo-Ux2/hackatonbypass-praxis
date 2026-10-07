@@ -58,6 +58,11 @@ class ClaudeAnthropic:
     def with_record(self, record_use: Callable[[dict], None]) -> 'ClaudeAnthropic':
         return ClaudeAnthropic(customer=self._customer, record_use=record_use)
 
+    def with_limits(self, *, timeout: float) -> 'ClaudeAnthropic':
+        # The graph owns retries and charges every attempt to its durable budget.
+        return ClaudeAnthropic(customer=self._customer.with_options(timeout=timeout, max_retries=0),
+                               record_use=self._record_use)
+
     def structured(self, *, model: str, system: str, messages: list[dict[str, Any]],
                      schema: type[T], max_tokens: int = 16000) -> Response[T]:
         extra = BACKING if model in (REASON_MODEL, REPORT_MODEL) else {}
@@ -68,10 +73,11 @@ class ClaudeAnthropic:
         except pydantic.ValidationError as error:
             raise AgentFailure("invalid_response",
                               f"La respuesta no cumple el esquema ({error.error_count()} errores)") from error
-        except anthropic.APIConnectionError as error:
-            raise AgentFailure("model_unavailable", "No hubo conexión con la API de Claude") from error
+        except anthropic.APIConnectionError as error:  # includes APITimeoutError
+            raise AgentFailure("model_unavailable", "No hubo conexión con la API de Claude", retryable=True) from error
         except anthropic.APIStatusError as error:
-            raise AgentFailure("model_unavailable", f"La API de Claude respondió {error.status_code}") from error
+            raise AgentFailure("model_unavailable", f"La API de Claude respondió {error.status_code}",
+                               retryable=error.status_code in (408, 409, 429) or error.status_code >= 500) from error
 
         self._record(response)
         if response.stop_reason == "refusal":

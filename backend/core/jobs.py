@@ -10,6 +10,9 @@ log=logging.getLogger(__name__)
 def process_one(store,orchestrator):
     now=datetime.now(timezone.utc)
     with store.transaction():
+        if store.knowledge_pending:
+            from knowledge.decision_memory import process_pending
+            process_pending(store)
         job=next((t for t in store.jobs.values() if (orchestrator is not None or t['type']=='inform')
                      and (t['status']=='pending' or
                      (t['status']=='executing' and datetime.fromisoformat(t['lease_until'])<now))),None)
@@ -26,9 +29,9 @@ def process_one(store,orchestrator):
             inform(store, aid)
         elif type=='analyze':
             if store.alerts[aid].status in ('in_analysis','error'):
-                orchestrator.analyze(aid)
+                orchestrator.analyze(aid, retry=job['attempts'] > 1 or data.get('retry',False))
         else:
-            if store.alerts[aid].status in ('approved','rejected'):
+            if store.alerts[aid].status in ('approved','rejected','awaiting_review','awaiting_input','decision_recorded'):
                 orchestrator.resume(aid,HumanDecision.model_validate(data))
         with store.transaction():
             store.jobs[ident]['status']='error' if store.alerts[aid].status=='error' else 'completed'

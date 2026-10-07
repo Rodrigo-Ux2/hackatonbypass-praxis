@@ -32,7 +32,7 @@ from contracts.inventory import ReplenishmentControl
 from contracts.receivables import ReceivablesControl
 from contracts.dashboard import DashboardOverview
 from contracts.api import Log, AlertDetail, Error, SimulationStatus, AlertsList, ProgressResult
-from contracts.package import HumanDecision
+from contracts.package import HumanDecision, DecisionRequest
 from contracts.offer import OfferRequest
 from contracts.execution import SandboxArtifact
 from contracts.pricing import PricingResult, PricingRequest
@@ -79,7 +79,7 @@ async def life_cycle(app):
     if thread: thread.join(timeout=5)
 
 
-app = FastAPI(title="Centinela API", version="0.2.0", lifespan=life_cycle)
+app = FastAPI(title="Centinela API", version="0.3.0", lifespan=life_cycle)
 app.include_router(inventory_router)
 app.include_router(policies_router)
 app.include_router(support_router)
@@ -119,10 +119,10 @@ def _current_cutoff() -> Date:
         return store.simulated_date
 
 
-def schedule(type, alert_id, tasks, decision=None):
+def schedule(type, alert_id, tasks, decision=None, retry=False):
     if store.persistent:
-        store.enqueue(type, alert_id, decision.model_dump(mode='json') if decision else None)
-    elif type == 'analyze': tasks.add_task(orchestrator.analyze, alert_id)
+        store.enqueue(type, alert_id, decision.model_dump(mode='json') if decision else {'retry':True} if retry else None)
+    elif type == 'analyze': tasks.add_task(orchestrator.analyze, alert_id, retry=retry)
     else: tasks.add_task(orchestrator.resume, alert_id, decision)
 
 
@@ -140,7 +140,12 @@ async def _http_error(_: Request, exc: HTTPException) -> JSONResponse:
 
 
 @app.exception_handler(RequestValidationError)
-async def _validation_error(_: Request, exc: RequestValidationError) -> JSONResponse:
+async def _validation_error(request: Request, exc: RequestValidationError) -> JSONResponse:
+    if request.url.path.startswith('/knowledge/') and request.url.path.endswith('/review'):
+        body=exc.body if isinstance(exc.body,dict) else {}
+        with store.transaction():
+            store.record('knowledge_review_rejected',None,{'knowledge_id':request.path_params.get('knowledge_id'),
+                'user':str(body.get('user',''))[:100], 'role':str(body.get('role',''))[:100], 'reason':'invalid_request'})
     detail = [{"field": ".".join(map(str, e["loc"])), "message": e["msg"]} for e in exc.errors()]
     return _error(422, "validation", "La solicitud no cumple el contrato", detail)
 
@@ -227,8 +232,9 @@ def _dispatch(new, tasks):
     for ident in new:
         alert = store.alerts[ident]
         if orchestrator and alert.inbox == 'inbox' and orchestrator.supports(alert):
+            retry = alert.status == AlertStatus.error and alert.simulated_date == store.simulated_date
             store.change_status(ident, AlertStatus.in_analysis, 'lookout')
-            schedule('analyze', ident, tasks)
+            schedule('analyze', ident, tasks, retry=retry)
     _dispatch_reports(tasks)
 
 
@@ -370,6 +376,10 @@ def advance(tasks: BackgroundTasks, days: int = Query(1, ge=1, le=31)) -> Progre
         for day in range(1, (date - start).days + 1):
             new.extend(_sweep_all(source(start + timedelta(days=day))))
     _dispatch(new, tasks)
+    if not store.persistent and date != start and orchestrator is not None:
+        for _ in range(min(3, sum(j['status'] == 'pending' and j['data'].get('scheduled_review', False)
+                                 for j in store.jobs.values()))):
+            tasks.add_task(process_one, store, orchestrator)
     return ProgressResult(simulated_date=date, created_alerts=new)
 
 
@@ -476,7 +486,8 @@ def alert_detail(alert_id: str) -> AlertDetail:
     ids |= {q for e in store.event_log if e.alert_id == alert_id and e.type == 'queried_chat'
             for q in e.data.get('query_ids', [])}
     if package:
-        ids |= {a.query_id for a in package.claims} | set(package.cause.query_ids)
+        ids |= {a.query_id for a in package.claims} | set(package.cause.query_ids if package.cause else [])
+        ids |= {q for option in package.options for q in option.evidence_refs}
         ids |= {q for alt in package.alternatives for q in alt.expected_impact.query_ids}
     verifications = store.verifications.get(alert_id, [])
     ids |= {m.query_id for v in verifications for m in v.metrics}
@@ -484,6 +495,59 @@ def alert_detail(alert_id: str) -> AlertDetail:
     executions=[v for v in store.sandbox.values() if v.get('alert_id')==alert_id or v['key'].startswith(alert_id+':')]
     return AlertDetail(alert=alert, package=package, queries=queries, verifications=verifications,
                          executions=executions)
+
+
+def _refresh_view(alert: Alert, snapshot) -> None:
+    """Updates what the Inbox shows with the detector at the current cutoff. It never decides the case: a trigger
+    that disappeared reaches the option catalog, the only place that can offer NO_ACTION. It refuses only when the
+    scenario can no longer compute its evidence at all."""
+    alert.data_version = snapshot.version
+    if alert.type == 'churning_customer':
+        from lookout.customers import CHURN_QUERIES, detect as detect_churn
+        current = next((a for a in detect_churn(snapshot) if a.entity.entity_id == alert.entity.entity_id), None)
+        if current:
+            for field in ('title', 'metrics', 'impact', 'evidence_refs', 'confidence', 'detector'):
+                setattr(alert, field, getattr(current, field))
+        else:
+            alert.episode_status = 'under_observation'
+            alert.title = f'{alert.entity.entity_id}: revisar desaparición de las señales'
+            alert.metrics = []
+            alert.impact.amount_cop = None
+        qs = [snapshot.query(n, alert.entity.entity_id) for n in CHURN_QUERIES]
+        alert.evidence_refs = [q.query_id for q in qs]
+    elif alert.type == 'discount_outside_policy':
+        from data.discounts import weekly_control, salesperson_evidence
+        end = discounts_lookout.week_of(alert)
+        control = weekly_control(snapshot, end)
+        row = next((v for v in control['salespeople'] if v['salesperson_id'] == alert.entity.entity_id), None) if control else None
+        if row is None:
+            raise HTTPException(409, ('without_evidence', 'No hay control vigente para este vendedor'))
+        qs = salesperson_evidence(snapshot, alert.entity.entity_id, end)
+        current = discounts_lookout._alert(row, control, qs, snapshot, datetime.now(timezone.utc))
+        for field in ('title', 'metrics', 'impact', 'evidence_refs', 'confidence'):
+            setattr(alert, field, getattr(current, field))
+        if row['result'] == 'PASA':
+            alert.episode_status = 'under_observation'
+            alert.title = f'{alert.entity.entity_id}: el control actualizado pasa; revisar el cierre'
+    elif alert.type == 'stockout_stock':
+        data_inv, inventory_model = stockout_lookout.load_inventory(snapshot.cutoff)
+        result = stockout_lookout.build(snapshot, data_inv, inventory_model, alert.episode) if data_inv is not None else None
+        if result is None:
+            return  # no longer in danger: the catalog checks coverage and overdue orders with positive evidence
+        current, qs = result
+        for field in ('title', 'metrics', 'impact', 'evidence_refs', 'confidence', 'severity'):
+            setattr(alert, field, getattr(current, field))
+    elif alert.type in ('erosion_margin', 'price_outside_list'):
+        result = margin_lookout.build(snapshot, alert.episode)
+        if result is None:
+            raise HTTPException(409, ('without_evidence', 'La causa ya no tiene evidencia al corte actual'))
+        current, qs = result
+        for field in ('title', 'metrics', 'impact', 'evidence_refs', 'confidence', 'severity', 'episode_status'):
+            setattr(alert, field, getattr(current, field))
+    else:
+        return
+    for q in qs:
+        store.queries[q.query_id] = q
 
 
 @app.post("/alerts/{alert_id}/analyze", status_code=202, response_model=Alert, responses=ERROR_RESPONSES)
@@ -495,122 +559,27 @@ def analyze(alert_id: str, tasks: BackgroundTasks) -> Alert:
         raise HTTPException(503, ("without_credentials", "Falta ANTHROPIC_API_KEY o DATABASE_URL en el entorno de la API"))
     if not orchestrator.supports(alert):
         raise HTTPException(409, ("type_not_supported", f"Todavía no hay agentes para alertas de tipo {spanish(str(alert.type))}"))
-    if alert.status not in (AlertStatus.new, AlertStatus.error, AlertStatus.proposal, AlertStatus.insufficient_evidence):
+    if alert.status not in (AlertStatus.new, AlertStatus.error, AlertStatus.proposal, AlertStatus.insufficient_evidence,
+                            AlertStatus.awaiting_review, AlertStatus.awaiting_input, AlertStatus.decision_recorded):
         raise HTTPException(409, ("invalid_transition", f"No se puede analizar una alerta en estado {spanish(str(alert.status))}"))
     if alert.episode_status not in ('active','under_observation'):
         raise HTTPException(409, ('closed_episode', 'El episodio está cerrado'))
     if alert.data_version and source:
-        snapshot = source(store.simulated_date)
-        if alert.closed_by_repurchase:
-            raise HTTPException(409, ('closed_episode', 'El cliente ya recompró'))
-        alert.simulated_date = store.simulated_date
-        alert.data_version = snapshot.version
-        if alert.type == 'churning_customer':
-            from lookout.customers import CHURN_QUERIES, detect as detect_churn
-            current=next((a for a in detect_churn(snapshot) if a.entity.entity_id==alert.entity.entity_id),None)
-            if current:
-                for field in ('title','metrics','impact','evidence_refs','confidence','detector'):
-                    setattr(alert,field,getattr(current,field))
-            qs=[snapshot.query(n,alert.entity.entity_id) for n in CHURN_QUERIES]
-            if current is None:
-                alert.episode_status='under_observation'
-                alert.title=f'{alert.entity.entity_id}: revisar desaparición de las señales'
-                alert.metrics=[]
-                alert.impact.amount_cop=None
-            alert.evidence_refs=[q.query_id for q in qs]
-            for q in qs: store.queries[q.query_id]=q
-        elif alert.type == 'discount_outside_policy':
-            from data.discounts import weekly_control, salesperson_evidence
-            end = discounts_lookout.week_of(alert)
-            control = weekly_control(snapshot, end)
-            row = next((v for v in control['salespeople'] if v['salesperson_id'] == alert.entity.entity_id), None) if control else None
-            if row is None:
-                raise HTTPException(409, ('without_evidence', 'No hay control vigente para este vendedor'))
-            qs = salesperson_evidence(snapshot, alert.entity.entity_id, end)
-            current = discounts_lookout._alert(row, control, qs, snapshot, datetime.now(timezone.utc))
-            for field in ('title', 'metrics', 'impact', 'evidence_refs', 'confidence'):
-                setattr(alert, field, getattr(current, field))
-            if row['result'] == 'PASA':
-                alert.episode_status = 'under_observation'
-                alert.title = f'{alert.entity.entity_id}: el control actualizado pasa; revisar el cierre'
-            for q in qs: store.queries[q.query_id] = q
-        elif alert.type == 'stockout_stock':
-            data_inv, inventory_model = stockout_lookout.load_inventory(snapshot.cutoff)
-            result = stockout_lookout.build(snapshot, data_inv, inventory_model, alert.episode) if data_inv is not None else None
-            if result is None:
-                raise HTTPException(409, ('without_evidence', 'El SKU ya no está bajo el mínimo ni tiene órdenes vencidas'))
-            current, qs = result
-            for field in ('title', 'metrics', 'impact', 'evidence_refs', 'confidence', 'severity'):
-                setattr(alert, field, getattr(current, field))
-            for q in qs: store.queries[q.query_id] = q
-        elif alert.type in ('erosion_margin', 'price_outside_list'):
-            result = margin_lookout.build(snapshot, alert.episode)
-            if result is None:
-                raise HTTPException(409, ('without_evidence', 'La causa ya no tiene evidencia al corte actual'))
-            current, qs = result
-            for field in ('title', 'metrics', 'impact', 'evidence_refs', 'confidence', 'severity', 'episode_status'):
-                setattr(alert, field, getattr(current, field))
-            for q in qs: store.queries[q.query_id] = q
+        _refresh_view(alert, source(store.simulated_date))
+    retry = alert.status == AlertStatus.error and alert.simulated_date == store.simulated_date
+    # Context adapters refresh scoped evidence. Disappeared triggers must reach the option catalog.
+    alert.simulated_date = store.simulated_date
+    if alert_id in store.review_schedule:
+        store.review_schedule[alert_id]['status'] = 'requested'
     store.change_status(alert_id, AlertStatus.in_analysis, "orchestrator")
-    schedule('analyze', alert_id, tasks)
+    schedule('analyze', alert_id, tasks, retry=retry)
     return alert
 
 
 @app.post("/alerts/{alert_id}/decision", response_model=Alert, responses=ERROR_RESPONSES)
-@with_data
-@atomic
-def decide(alert_id: str, decision: HumanDecision, tasks: BackgroundTasks) -> Alert:
-    alert = _alert_or_404(alert_id)
-    package = store.packages.get(alert_id)
-    if alert.status != AlertStatus.proposal or package is None:
-        raise HTTPException(409, ('invalid_transition', 'Solo se decide sobre una propuesta disponible'))
-    if alert.episode_status not in ('active', 'under_observation'):
-        raise HTTPException(409, ('closed_episode', 'El episodio está cerrado'))
-    if (alert.data_version or decision.package_version is not None) and decision.package_version != package.package_version:
-        raise HTTPException(409, ('obsolete_version', 'Revise la versión vigente de la propuesta'))
-    roles = {r for a in package.alternatives for r in a.allowed_roles} or {'management', 'receivables'}
-    if decision.role not in roles:
-        raise HTTPException(409, ('action_not_allowed', 'El rol no puede decidir este plan'))
-    if decision.action_id and package and decision.action_id not in {a.action_id for a in package.alternatives}:
-        raise HTTPException(409, ("action_not_allowed", f"La acción {decision.action_id} no está entre las alternativas"))
-    if decision.decision != 'reject':
-        alternative = next(a for a in package.alternatives if a.action_id == decision.action_id)
-        try:
-            validate_action(alternative, decision.parameters if decision.parameters is not None else alternative.parameters)
-            if alternative.allowed_roles and decision.role not in alternative.allowed_roles:
-                raise ActionNotAllowed('El rol no está habilitado para esta alternativa')
-            if decision.decision == 'approve' and decision.parameters is not None and decision.parameters != alternative.parameters:
-                raise ActionNotAllowed('Guarde los cambios como una nueva versión antes de aprobar')
-        except ActionNotAllowed as exc:
-            raise HTTPException(409, ('action_not_allowed', str(exc))) from exc
-    resume = orchestrator is not None and orchestrator.paused(alert_id)
-    alert = store.alerts[alert_id]
-    if alert.data_version and decision.decision != 'reject' and not resume:
-        raise HTTPException(409, ('without_pause', 'El análisis debe terminar antes de decidir'))
-    if resume:
-        try:
-            orchestrator.validate_decision(alert_id, decision)
-        except ActionNotAllowed as exc:
-            raise HTTPException(409, ("action_not_allowed", str(exc))) from exc
-    if decision.decision == 'edit':
-        alternative = next(a for a in package.alternatives if a.action_id == decision.action_id)
-        previous_items = alternative.parameters
-        alternative.parameters = decision.parameters
-        package.package_version += 1
-        store.record('edited_proposal', alert_id, {'package_version': package.package_version,
-            'action_id': decision.action_id, 'parameters': decision.parameters, 'user': decision.user,
-            'impact': 'not_quantified; nota/plazo no modifica condiciones comerciales'})
-        store.decisions.append({'alert_id': alert_id, 'simulated_date': str(store.simulated_date),
-                                  'recommended_action': package.recommendation.action_strategist_id,
-                                  'previous_params': previous_items, **decision.model_dump(mode='json')})
-        return alert
-    try:
-        alert = store.decide(alert_id, decision)
-    except InvalidTransition as exc:
-        raise HTTPException(409, ("invalid_transition", str(exc))) from exc
-    if resume:
-        schedule('resume', alert_id, tasks, decision)
-    return alert
+def decide(alert_id: str, decision: DecisionRequest, tasks: BackgroundTasks) -> Alert:
+    from core.agentic import decide as decide_agentic
+    return decide_agentic(store, orchestrator, alert_id, decision, tasks, schedule)
 
 
 @app.get("/event_log", response_model=Log)
@@ -731,37 +700,67 @@ def update_task(alert_id: str, step_id: str, input: TaskUpdate):
 
 @app.post('/alerts/{alert_id}/offer', response_model=AlertDetail)
 @with_data
-@atomic
 def prepare_offer(alert_id: str, request: OfferRequest):
-    from agents.offers import simulate
-    from contracts.package import ActionStep
-    alert=_alert_or_404(alert_id); package=store.packages.get(alert_id)
-    if alert.type!='churning_customer' or alert.status!='proposal' or not package or source is None:
-        raise HTTPException(409,('without_proposal','Se requiere una propuesta comercial con fuente disponible'))
-    if request.package_version!=package.package_version or package.cutoff_date!=store.simulated_date or alert.episode_status not in ('active','under_observation'):
-        raise HTTPException(409,('obsolete_context','Actualice el análisis y la versión antes de simular'))
-    alternative=next((a for a in package.alternatives if a.action_id==request.action_id),None)
-    if not alternative or not alternative.steps:
-        raise HTTPException(422,('invalid_plan','Seleccione un plan comercial con pasos'))
-    snapshot=source(store.simulated_date)
-    if snapshot.version!=package.data_version:
-        raise HTTPException(409,('obsolete_context','Los datos cambiaron; vuelva a analizar'))
+    from agents.offers import attach, simulate
+    from agents.context import digest, persist_context, revise, seal, stored_context
+    from agents.environment import _queries, _policies, revalidate
+    from agents.executor import ActionNotAllowed
+    with store.transaction():
+        alert=_alert_or_404(alert_id); package=store.packages.get(alert_id)
+        if alert.type!='churning_customer' or alert.status!='proposal' or not package or source is None:
+            raise HTTPException(409,('without_proposal','Se requiere una propuesta comercial con fuente disponible'))
+        if not package.analysis_id or package.requires_reanalysis:
+            raise HTTPException(409, ('reanalyze_offer', 'Reanalice la propuesta histórica antes de preparar una oferta'))
+        if request.package_version!=package.package_version or package.cutoff_date!=store.simulated_date or alert.episode_status not in ('active','under_observation'):
+            raise HTTPException(409,('obsolete_context','Actualice el análisis y la versión antes de simular'))
+        alternative=next((a for a in package.alternatives if a.action_id==request.action_id),None)
+        if not alternative or not alternative.steps:
+            raise HTTPException(422,('invalid_plan','Seleccione un plan comercial con pasos'))
+        option=next(o for o in package.options if o.action_id==request.action_id)
+        if orchestrator is None or request.role not in option.allowed_roles:
+            raise HTTPException(403, ('role_not_allowed', 'El rol no permite preparar esta oferta'))
+        captured=digest(package.model_dump(mode='json')); thread=store.threads.get(alert_id)
+        alert_view, package_view, option_view=(alert.model_copy(deep=True), package.model_copy(deep=True),
+                                               option.model_copy(deep=True))
+    # Re-reading scoped evidence and computing the offer can take seconds: never while holding the Store lock.
     try:
-        q, offer=simulate(snapshot,alert.entity.entity_id,request)
+        revalidate(orchestrator._dependencies,alert_view,package_view,option_view,request.role)
+    except ActionNotAllowed as exc:
+        raise HTTPException(409, ('obsolete_context',str(exc))) from exc
+    snapshot=source(package_view.cutoff_date)
+    try:
+        q, offer=simulate(snapshot,alert_view.entity.entity_id,request)
     except ValueError as exc:
         raise HTTPException(422,('offer_not_allowed',str(exc))) from exc
-    store.queries[q.query_id]=q
-    alternative.steps=[p for p in alternative.steps if p.type!='draft_offer']
-    alternative.steps.append(ActionStep(step_id=f'{alternative.action_id}-offer',type='draft_offer',
-        description='Revisar la oferta calculada antes de comunicarla; no garantiza recuperación.',
-        owner='Comercial',depends_of=[alternative.steps[-1].step_id]))
-    alternative.parameters={**alternative.parameters,'offer':offer}
-    alternative.expected_impact.query_ids=list(dict.fromkeys([*alternative.expected_impact.query_ids,q.query_id]))
-    alternative.consequences={'margin':'Margen de la oferta calculado en el anexo; beneficio de retención desconocido.',
-        'box':'Contado' if request.cash else 'Incrementa exposición de crédito si se formaliza.',
-        'customers':'Un incentivo puede subsidiar compras existentes; no se estima conversión.',
-        'operation':'Stock observado, sin reserva ni compromiso de entrega.'}
-    package.package_version+=1
-    store.record('simulated_offer',alert_id,{'package_version':package.package_version,
-        'request':request.model_dump(mode='json'),'query_id':q.query_id})
+    with store.transaction():
+        alert=store.alerts[alert_id]; package=store.packages.get(alert_id)
+        if (package is None or digest(package.model_dump(mode='json'))!=captured or store.threads.get(alert_id)!=thread
+                or alert.status!='proposal' or package.cutoff_date!=store.simulated_date):
+            raise HTTPException(409,('obsolete_version','La propuesta cambió mientras se calculaba la oferta'))
+        alternative=next(a for a in package.alternatives if a.action_id==request.action_id)
+        option=next(o for o in package.options if o.action_id==request.action_id)
+        store.queries[q.query_id]=q
+        attach(alternative,offer)
+        previous=stored_context(store,package.analysis_id,package.context_version)
+        queries=_queries(previous)
+        # Replace only this option's earlier calculated offer; keep dependencies of other options intact.
+        queries[q.query_id]=q
+        context=revise(previous,queries)
+        persist_context(store,package.analysis_id,context.model_dump(mode='json'))
+        package.context_version=context.context_version
+        prior_offer=option.parameters.get('offer',{}).get('query_id')
+        option.parameters=alternative.parameters
+        option.offer_request=request.model_dump(mode='json')
+        option.evidence_refs=[ref for ref in option.evidence_refs if ref!=prior_offer]+[q.query_id]
+        sealed=seal(option,queries,_policies(context),context.as_of)
+        package.options=[sealed if o.option_id==option.option_id else o for o in package.options]
+        package.package_version+=1
+        store.record('simulated_offer',alert_id,{'package_version':package.package_version,
+            'request':request.model_dump(mode='json'),'query_id':q.query_id})
     return alert_detail(alert_id)
+
+
+from core.agentic import knowledge_router
+app.include_router(knowledge_router(lambda: store))
+from core.agentic import analysis_router
+app.include_router(analysis_router(lambda: store))

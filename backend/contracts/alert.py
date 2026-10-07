@@ -57,6 +57,9 @@ class AlertStatus(StrEnum):
     resolved = "resolved"
     unresolved = "unresolved"
     error = "error"
+    awaiting_review = 'awaiting_review'
+    awaiting_input = 'awaiting_input'
+    decision_recorded = 'decision_recorded'
 
 
 class ImpactType(StrEnum):
@@ -77,7 +80,7 @@ E = AlertStatus
 TRANSITIONS: dict[AlertStatus, frozenset[AlertStatus]] = {
     E.new: frozenset({E.in_analysis}),
     E.in_analysis: frozenset({E.proposal, E.insufficient_evidence}),
-    E.proposal: frozenset({E.approved, E.rejected, E.in_analysis}),
+    E.proposal: frozenset({E.approved, E.rejected, E.in_analysis, E.awaiting_review, E.awaiting_input, E.decision_recorded}),
     E.approved: frozenset({E.executed, E.proposal}),
     E.executed: frozenset({E.resolved, E.unresolved}),
     E.insufficient_evidence: frozenset({E.in_analysis}),
@@ -85,6 +88,9 @@ TRANSITIONS: dict[AlertStatus, frozenset[AlertStatus]] = {
     E.resolved: frozenset(),
     E.unresolved: frozenset(),
     E.error: frozenset({E.in_analysis}),
+    E.awaiting_review: frozenset({E.in_analysis}),
+    E.awaiting_input: frozenset({E.in_analysis}),
+    E.decision_recorded: frozenset({E.in_analysis}),
 }
 
 

@@ -98,7 +98,7 @@ def test_arrears_human_path_and_recurrence(monkeypatch,snapshot):
     customer=TestClient(api.app)
     assert customer.post(f'/alerts/{ident}/analyze').status_code==202
     assert store.alerts[ident].status=='proposal' and not store.sandbox
-    assert customer.post(f'/alerts/{ident}/decision',json={'decision':'approve','action_id':'dispatches_block',
+    assert customer.post(f'/alerts/{ident}/decision',json={'decision':'approve','option_id':'dispatches_block',
         'package_version':1,'user':'cfo.demo','role':'management'}).status_code==200
     assert store.alerts[ident].status=='executed'
     execution=customer.get(f'/alerts/{ident}').json()['executions'][0]
@@ -116,7 +116,7 @@ def test_combined_plan_version_params_tasks_and_no_duplication(monkeypatch,snaps
     store,customer,ident=prepare_flow(monkeypatch,snapshot,[{'actions':['diagnosis_contact','commercial_proposal_review']}])
     package=store.packages[ident]; alternative=package.alternatives[0]
     assert len(package.alternatives)==1 and len(alternative.steps)==4
-    base={'decision':'approve','action_id':'plan_1','package_version':1,'user':'cfo.demo','role':'management'}
+    base={'decision':'approve','option_id':'plan_1','package_version':1,'user':'cfo.demo','role':'management'}
     assert customer.post(f'/alerts/{ident}/decision',json={**base,'parameters':{**alternative.parameters,'note':'Cambio no revisado'}}).status_code==409
     assert not store.sandbox
     assert customer.post(f'/alerts/{ident}/decision',json=base).status_code==200
@@ -148,7 +148,7 @@ def test_concrete_offer_independent_exception_and_reapproval(monkeypatch,snapsho
     package=r.json()['package']; assert package['package_version']==2
     offer=package['alternatives'][0]['parameters']['offer']
     assert offer['net_sale_cop']==840 and offer['margin_cop']==340
-    base={'decision':'approve','action_id':'diagnosis_contact','package_version':1,'user':'cfo.demo','role':'management'}
+    base={'decision':'approve','option_id':'diagnosis_contact','package_version':1,'user':'cfo.demo','role':'management'}
     assert customer.post(f'/alerts/{ident}/decision',json=base).status_code==409
     assert customer.post(f'/alerts/{ident}/decision',json={**base,'package_version':2}).status_code==200
     assert any(a['type']=='draft_offer' for a in next(iter(store.sandbox.values()))['artifacts'])
@@ -156,15 +156,15 @@ def test_concrete_offer_independent_exception_and_reapproval(monkeypatch,snapsho
 
 def test_modified_data_and_rejection_with_invalid_role(monkeypatch,snapshot):
     store,customer,ident=prepare_flow(monkeypatch,snapshot)
-    base={'action_id':'diagnosis_contact','package_version':1,'user':'demo','role':'management','decision':'approve'}
+    base={'option_id':'diagnosis_contact','package_version':1,'user':'demo','role':'management','decision':'approve'}
     new=copy(snapshot,customers=[{**snapshot.customers['C1'],'credit_limit':1}])
     api.orchestrator._evidence.source=lambda cutoff:new
     assert customer.post(f'/alerts/{ident}/decision',json=base).status_code==409
-    assert customer.post(f'/alerts/{ident}/decision',json={**base,'role':'purchases','decision':'reject','reason':'Rechazo no autorizado del plan.'}).status_code==409
+    assert customer.post(f'/alerts/{ident}/decision',json={**base,'role':'purchases','decision':'reject','reason':'Rechazo no autorizado del plan.'}).status_code==403
     assert not store.sandbox
 
 
-APPROVE={'action_id':'diagnosis_contact','package_version':1,'user':'demo','role':'management','decision':'approve'}
+APPROVE={'option_id':'diagnosis_contact','package_version':1,'user':'demo','role':'management','decision':'approve'}
 
 
 def _repurchase(s, day):

@@ -140,7 +140,7 @@ def test_api_does_not_send_notification_to_agents_and_manager_marks_it_reviewed(
     from core import app as api
     monkeypatch.setattr(api, "source", lambda cutoff: data.snapshot(cutoff))
     monkeypatch.setattr(api, "orchestrator", type("Orq", (), {"supports": lambda self, a: a.type != "sale_below_cost",
-                                                             "analyze": lambda self, ident: None})())
+                                                             "analyze": lambda self, ident, retry=False: None})())
     monkeypatch.setattr(api.stockout_lookout, "sweep", lambda store, snapshot: [])
     store.simulated_date = DAY
     customer = TestClient(api.app)

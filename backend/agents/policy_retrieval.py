@@ -12,7 +12,8 @@ def recover(alert, policies):
         return policies, None
     if mode != 'pgvector':
         raise AgentFailure('invalid_policies_config', 'POLITICAS_BUSQUEDA debe ser catalogo o pgvector')
-    module = {'growing_arrears': 'arrears', 'churning_customer': 'churn', 'discount_outside_policy': 'discounts',
+    module = {'growing_arrears': 'arrears', 'overdue_receivables': 'arrears', 'over_credit_limit': 'arrears',
+              'receivables_concentration': 'arrears', 'churning_customer': 'churn', 'discount_outside_policy': 'discounts',
               'erosion_margin': 'pricing', 'price_outside_list': 'pricing',
               'stockout_stock': 'inventory'}[alert.type]
     try:

@@ -36,3 +36,18 @@ def simulate(snapshot,cid,request):
         'margin_cop':sum(f['margin_cop'] for f in rows),'recovery_benefit_cop':None,
         'cash':request.cash,'authorizations':[a.model_dump() for a in request.authorizations],
         'query_id':q.query_id,'data_version':snapshot.version}
+
+
+def attach(alternative, offer):
+    """Attach a calculated commercial offer without changing its arithmetic or permissions."""
+    from contracts.package import ActionStep
+    alternative.steps=[p for p in alternative.steps if p.type!='draft_offer']
+    alternative.steps.append(ActionStep(step_id=f'{alternative.action_id}-offer',type='draft_offer',
+        description='Revisar la oferta calculada antes de comunicarla; no garantiza recuperación.',
+        owner='Comercial',depends_of=[alternative.steps[-1].step_id]))
+    alternative.parameters={**alternative.parameters,'offer':offer}
+    alternative.expected_impact.query_ids=list(dict.fromkeys([*alternative.expected_impact.query_ids,offer['query_id']]))
+    alternative.consequences={'margin':'Margen de la oferta calculado en el anexo; beneficio de retención desconocido.',
+        'box':'Contado' if offer['cash'] else 'Incrementa exposición de crédito si se formaliza.',
+        'customers':'Un incentivo puede subsidiar compras existentes; no se estima conversión.',
+        'operation':'Stock observado, sin reserva ni compromiso de entrega.'}

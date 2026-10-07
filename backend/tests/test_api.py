@@ -16,7 +16,7 @@ from lookout import DataUnavailable
 from lookout.detection import Detection, Merge
 
 customer = TestClient(app)
-USER = {"user": "manager", "role": "management"}
+USER = {"user": "manager", "role": "management", "package_version": 1}
 
 
 def test_example_data_meets_contracts_and_references():
@@ -51,12 +51,11 @@ def test_missing_alert_returns_uniform_error():
     assert r.json()["code"] == "not_found"
 
 
-def test_approve_changes_status_and_stays_in_intact_log(proposal_a0001):
-    r = customer.post("/alerts/A-0001/decision", json={"decision": "approve", "action_id": "cash_only_orders", **USER})
-    assert r.status_code == 200 and r.json()["status"] == "approved"
-    bit = customer.get("/event_log", params={"alert_id": "A-0001"}).json()
-    assert bit["integrates"] is True
-    assert {e["type"] for e in bit["events"]} == {"status_change", "human_decision"}
+def test_historical_proposal_requires_reanalysis(proposal_a0001):
+    r = customer.post("/alerts/A-0001/decision", json={"decision": "approve", "option_id": "cash_only_orders", **USER})
+    assert r.status_code == 409
+    assert not store.sandbox
+    assert customer.get("/event_log").json()["integrates"] is True
 
 
 def test_reject_without_reason_is_invalid(proposal_a0001):
@@ -70,12 +69,12 @@ def test_deciding_outside_proposal_is_conflict():
 
 
 def test_action_outside_alternatives_is_conflict(proposal_a0001):
-    r = customer.post("/alerts/A-0001/decision", json={"decision": "approve", "action_id": "block_all", **USER})
-    assert r.status_code == 409 and r.json()["code"] == "action_not_allowed"
+    r = customer.post("/alerts/A-0001/decision", json={"decision": "approve", "option_id": "block_all", **USER})
+    assert r.status_code == 409 and r.json()["code"] == "option_not_allowed"
 
 
 def test_log_detects_tampering(proposal_a0001):
-    customer.post("/alerts/A-0001/decision", json={"decision": "approve", "action_id": "cash_only_orders", **USER})
+    customer.post("/alerts/A-0001/decision", json={"decision": "approve", "option_id": "required__cash_only_orders__review_credit_limit", **USER})
     store.event_log[0].data["to"] = "rejected"
     assert customer.get("/event_log").json()["integrates"] is False
 
@@ -95,8 +94,15 @@ def test_life_cycle():
 
 def _with_fake_orchestrator(monkeypatch):
     def evidence(alert, scenario):
-        return [store.queries[q] for q in ("Q-0001", "Q-0002", "Q-0003")]
-    monkeypatch.setattr(application, "orchestrator", Orchestrator(FakeClaude(script_ok()), store, evidence))
+        return [store.queries[q].model_copy(update={"cutoff_date": alert.simulated_date}) for q in ("Q-0001", "Q-0002", "Q-0003")]
+    class ClockAwareFake(FakeClaude):
+        def structured(self, **kwargs):
+            if kwargs['schema'].__name__ == 'LlmAnalysis':
+                for claim in self.script['LlmAnalysis'][0]['claims']:
+                    for ref in claim.get('references', []):
+                        ref['cutoff_date'] = str(store.simulated_date)
+            return super().structured(**kwargs)
+    monkeypatch.setattr(application, "orchestrator", Orchestrator(ClockAwareFake(script_ok()), store, evidence))
 
 
 def test_analyze_without_credentials_returns_503(monkeypatch):
@@ -119,7 +125,7 @@ def test_analyze_and_approve_end_to_end(monkeypatch):
     assert customer.post("/alerts/A-0001/analyze").status_code == 202
     detail = customer.get("/alerts/A-0001").json()
     assert detail["alert"]["status"] == "proposal" and detail["package"]["recommendation"]["action_strategist_id"]
-    r = customer.post("/alerts/A-0001/decision", json={"decision": "approve", "action_id": "cash_only_orders", **USER})
+    r = customer.post("/alerts/A-0001/decision", json={"decision": "approve", "option_id": "required__cash_only_orders__review_credit_limit", **USER})
     assert r.status_code == 200
     assert customer.get("/alerts/A-0001").json()["alert"]["status"] == "executed"
 
@@ -137,7 +143,7 @@ def test_reanalyzing_proposal_generates_another_version(monkeypatch):
 def test_decision_during_analysis_is_conflict(monkeypatch):
     _with_fake_orchestrator(monkeypatch)
     store.change_status("A-0001", AlertStatus.in_analysis, "test")
-    r = customer.post("/alerts/A-0001/decision", json={"decision": "approve", "action_id": "cash_only_orders", **USER})
+    r = customer.post("/alerts/A-0001/decision", json={"decision": "approve", "option_id": "required__cash_only_orders__review_credit_limit", **USER})
     assert r.status_code == 409 and r.json()["code"] == "invalid_transition"
 
 
@@ -145,8 +151,8 @@ def test_edit_with_disallowed_params_is_conflict(monkeypatch):
     _with_fake_orchestrator(monkeypatch)
     customer.post("/alerts/A-0001/analyze")
     r = customer.post("/alerts/A-0001/decision", json={
-        "decision": "edit", "action_id": "cash_only_orders", "parameters": {"customer_id": "C9999"}, **USER})
-    assert r.status_code == 409 and r.json()["code"] == "action_not_allowed"
+        "decision": "edit", "option_id": "required__cash_only_orders__review_credit_limit", "parameters": {"customer_id": "C9999"}, **USER})
+    assert r.status_code == 422 and r.json()["code"] == "invalid_parameters"
     assert customer.get("/alerts/A-0001").json()["alert"]["status"] == "proposal"
 
 
@@ -235,7 +241,7 @@ def _executed_alert(monkeypatch) -> str:
     monkeypatch.setattr(application, "lookout", _fake_lookout([]))
     customer.post("/simulation/restart", params={"day": "2026-07-12"})
     (alert_id,) = customer.post("/simulation/advance").json()["created_alerts"]
-    customer.post(f"/alerts/{alert_id}/decision", json={"decision": "approve", "action_id": "cash_only_orders", **USER})
+    customer.post(f"/alerts/{alert_id}/decision", json={"decision": "approve", "option_id": "required__cash_only_orders__review_credit_limit", **USER})
     assert store.alerts[alert_id].status == AlertStatus.executed
     return alert_id
 
@@ -366,3 +372,19 @@ def test_reviewing_data_retries_failed_analyses(monkeypatch):
     store.change_status("A-0001", AlertStatus.error, "orchestrator")
     r = customer.post("/cutoff/update").json()
     assert r["created_alerts"] == [] and store.alerts["A-0001"].status == "proposal"
+
+
+def test_api_retry_after_provider_error_preserves_consumed_budget(monkeypatch):
+    from agents.errors import AgentFailure
+    monkeypatch.setenv('AGENT_MAX_LLM_CALLS','1')
+    _with_fake_orchestrator(monkeypatch)
+    fake=FakeClaude({'LlmAnalysis':[AgentFailure('model_unavailable','offline')]})
+    application.orchestrator._dependencies.claude=fake
+    assert customer.post('/alerts/A-0001/analyze').status_code==202
+    ident=store.threads['A-0001']
+    assert store.alerts['A-0001'].status=='error'
+    assert customer.post('/alerts/A-0001/analyze').status_code==202
+    assert store.threads['A-0001']==ident and len(fake.calls)==1
+    assert store.packages['A-0001'].stop_reason=='budget_exhausted'
+    detail=customer.get(f'/alerts/A-0001/analyses/{ident}').json()
+    assert detail['budget']['llm_calls']==1 and detail['contexts'] and detail['current']
