@@ -1,0 +1,182 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1680" height="1780" viewBox="0 0 1680 1780" role="img" aria-labelledby="title desc">
+<title id="title">09 · Asistente de consulta</title><desc id="desc">Clasificación rápida, herramientas de solo lectura, recuperación de políticas y respuesta verificada. Sin JEV.. Las herramientas se eligen según la pregunta; datos y políticas no se consultan necesariamente ambos. El ciclo de CHAT_MODEL puede repetirse dentro de seis iteraciones. Verificación con advertencia, no bloqueo estricto como en alertas.</desc>
+<rect width="1680" height="1780" fill="#f3f6fa"/>
+<rect x="0" y="0" width="1680" height="10" rx="0" fill="#7143af"/>
+<text x="72" y="52" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="17" font-weight="700" fill="#52657a">CENTINELA  /  ARQUITECTURA POR MÓDULO</text>
+<text x="72" y="107" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="44" font-weight="700" fill="#14283e">09 · Asistente de consulta</text>
+<text x="72" y="153" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="23" font-weight="400" fill="#52657a">Clasificación rápida, herramientas de solo lectura, recuperación de políticas y respuesta verificada. Sin JEV.</text>
+<rect x="72" y="194" width="12" height="12" rx="3" fill="#435472"/>
+<text x="93" y="202" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="17" font-weight="400" fill="#52657a">Activador</text>
+<rect x="266" y="194" width="12" height="12" rx="3" fill="#2868a9"/>
+<text x="287" y="201" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="17" font-weight="400" fill="#52657a">Datos</text>
+<rect x="460" y="194" width="12" height="12" rx="3" fill="#167568"/>
+<text x="481" y="202" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="17" font-weight="400" fill="#52657a">Python / SQL</text>
+<rect x="654" y="194" width="12" height="12" rx="3" fill="#a5660e"/>
+<text x="675" y="202" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="17" font-weight="400" fill="#52657a">ML local</text>
+<rect x="848" y="194" width="12" height="12" rx="3" fill="#7143af"/>
+<text x="869" y="201" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="17" font-weight="400" fill="#52657a">LLM</text>
+<rect x="1042" y="194" width="12" height="12" rx="3" fill="#bc4b65"/>
+<text x="1063" y="201" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="17" font-weight="400" fill="#52657a">JEV</text>
+<rect x="1236" y="194" width="12" height="12" rx="3" fill="#96613b"/>
+<text x="1257" y="201" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="17" font-weight="400" fill="#52657a">Humano</text>
+<rect x="1430" y="194" width="12" height="12" rx="3" fill="#3f6075"/>
+<text x="1451" y="202" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="17" font-weight="400" fill="#52657a">Salida</text>
+<polyline points="540,349.0 603,349.0" fill="none" stroke="#73879b" stroke-width="3"/>
+<polygon points="603,349.0 591.0,343.0 591.0,355.0" fill="#73879b"/>
+<polyline points="1074,349.0 1137,349.0" fill="none" stroke="#73879b" stroke-width="3"/>
+<polygon points="1137,349.0 1125.0,343.0 1125.0,355.0" fill="#73879b"/>
+<polyline points="1374.0,452 1374.0,489.0 1374.0,489.0 1374.0,523" fill="none" stroke="#73879b" stroke-width="3"/>
+<polygon points="1374.0,523 1380.0,511.0 1368.0,511.0" fill="#73879b"/>
+<polyline points="1140,629.0 1077,629.0" fill="none" stroke="#73879b" stroke-width="3"/>
+<polygon points="1077,629.0 1089.0,635.0 1089.0,623.0" fill="#73879b"/>
+<polyline points="606,629.0 543,629.0" fill="none" stroke="#73879b" stroke-width="3"/>
+<polygon points="543,629.0 555.0,635.0 555.0,623.0" fill="#73879b"/>
+<polyline points="306.0,732 306.0,769.0 306.0,769.0 306.0,803" fill="none" stroke="#73879b" stroke-width="3"/>
+<polygon points="306.0,803 312.0,791.0 300.0,791.0" fill="#73879b"/>
+<polyline points="540,909.0 603,909.0" fill="none" stroke="#73879b" stroke-width="3"/>
+<polygon points="603,909.0 591.0,903.0 591.0,915.0" fill="#73879b"/>
+<polyline points="1074,909.0 1137,909.0" fill="none" stroke="#73879b" stroke-width="3"/>
+<polygon points="1137,909.0 1125.0,903.0 1125.0,915.0" fill="#73879b"/>
+<polyline points="1374.0,1012 1374.0,1049.0 1374.0,1049.0 1374.0,1083" fill="none" stroke="#73879b" stroke-width="3"/>
+<polygon points="1374.0,1083 1380.0,1071.0 1368.0,1071.0" fill="#73879b"/>
+<polyline points="1140,1189.0 1077,1189.0" fill="none" stroke="#73879b" stroke-width="3"/>
+<polygon points="1077,1189.0 1089.0,1195.0 1089.0,1183.0" fill="#73879b"/>
+<polyline points="606,1189.0 543,1189.0" fill="none" stroke="#73879b" stroke-width="3"/>
+<polygon points="543,1189.0 555.0,1195.0 555.0,1183.0" fill="#73879b"/>
+<rect x="72" y="250" width="468" height="206" rx="16" fill="#e2e8f0"/>
+<rect x="72" y="246" width="468" height="206" rx="16" fill="#ffffff" stroke="#d6dfe9" stroke-width="1"/>
+<rect x="73" y="263" width="5" height="172" rx="2" fill="#435472"/>
+<text x="96" y="277" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="15" font-weight="700" fill="#435472">ACTIVADOR</text>
+<rect x="485" y="261" width="36" height="31" rx="8" fill="#eef1f7"/>
+<text x="493" y="278" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="17" font-weight="700" fill="#435472">01</text>
+<text x="96" y="314" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="26" font-weight="700" fill="#14283e">Pregunta del usuario</text>
+<text x="96" y="356" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">POST /chat: pregunta, historial y contexto</text>
+<text x="96" y="384" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">opcional de cliente o alerta.</text>
+<rect x="606" y="250" width="468" height="206" rx="16" fill="#e2e8f0"/>
+<rect x="606" y="246" width="468" height="206" rx="16" fill="#ffffff" stroke="#d6dfe9" stroke-width="1"/>
+<rect x="607" y="263" width="5" height="172" rx="2" fill="#167568"/>
+<text x="630" y="277" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="15" font-weight="700" fill="#167568">PYTHON / SQL</text>
+<rect x="1019" y="261" width="36" height="31" rx="8" fill="#e9f6f1"/>
+<text x="1027" y="278" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="17" font-weight="700" fill="#167568">02</text>
+<text x="630" y="314" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="26" font-weight="700" fill="#14283e">Resolver contexto</text>
+<text x="630" y="356" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">Corte actual, expediente y fuente. Sin IA</text>
+<text x="630" y="384" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">disponible: catálogo local de respaldo.</text>
+<rect x="1140" y="250" width="468" height="206" rx="16" fill="#e2e8f0"/>
+<rect x="1140" y="246" width="468" height="206" rx="16" fill="#ffffff" stroke="#d6dfe9" stroke-width="1"/>
+<rect x="1141" y="263" width="5" height="172" rx="2" fill="#7143af"/>
+<text x="1164" y="277" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="15" font-weight="700" fill="#7143af">LLM · CLAUDE</text>
+<rect x="1553" y="261" width="36" height="31" rx="8" fill="#f3edff"/>
+<text x="1561" y="278" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="17" font-weight="700" fill="#7143af">03</text>
+<text x="1164" y="314" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="26" font-weight="700" fill="#14283e">Clasificar alcance</text>
+<text x="1164" y="356" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">FAST_MODEL decide si la pregunta es de</text>
+<text x="1164" y="384" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">negocio. Fuera de alcance → respuesta</text>
+<text x="1164" y="412" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">acotada.</text>
+<rect x="1140" y="530" width="468" height="206" rx="16" fill="#e2e8f0"/>
+<rect x="1140" y="526" width="468" height="206" rx="16" fill="#ffffff" stroke="#d6dfe9" stroke-width="1"/>
+<rect x="1141" y="543" width="5" height="172" rx="2" fill="#7143af"/>
+<text x="1164" y="557" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="15" font-weight="700" fill="#7143af">LLM · CLAUDE</text>
+<rect x="1553" y="541" width="36" height="31" rx="8" fill="#f3edff"/>
+<text x="1561" y="558" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="17" font-weight="700" fill="#7143af">04</text>
+<text x="1164" y="594" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="26" font-weight="700" fill="#14283e">Planear herramientas</text>
+<text x="1164" y="636" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">CHAT_MODEL elige consultar datos,</text>
+<text x="1164" y="664" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">políticas, controles o alertas. Máximo seis</text>
+<text x="1164" y="692" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">iteraciones.</text>
+<rect x="606" y="530" width="468" height="206" rx="16" fill="#e2e8f0"/>
+<rect x="606" y="526" width="468" height="206" rx="16" fill="#ffffff" stroke="#d6dfe9" stroke-width="1"/>
+<rect x="607" y="543" width="5" height="172" rx="2" fill="#167568"/>
+<text x="630" y="557" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="15" font-weight="700" fill="#167568">PYTHON / SQL</text>
+<rect x="1019" y="541" width="36" height="31" rx="8" fill="#e9f6f1"/>
+<text x="1027" y="558" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="17" font-weight="700" fill="#167568">05</text>
+<text x="630" y="594" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="26" font-weight="700" fill="#14283e">Consultas de solo lectura</text>
+<text x="630" y="636" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">Catálogo fijo; sin SQL libre. Devuelve filas,</text>
+<text x="630" y="664" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">columnas, corte y totales reales.</text>
+<rect x="72" y="530" width="468" height="206" rx="16" fill="#e2e8f0"/>
+<rect x="72" y="526" width="468" height="206" rx="16" fill="#ffffff" stroke="#d6dfe9" stroke-width="1"/>
+<rect x="73" y="543" width="5" height="172" rx="2" fill="#a5660e"/>
+<text x="96" y="557" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="15" font-weight="700" fill="#a5660e">MACHINE LEARNING</text>
+<rect x="485" y="541" width="36" height="31" rx="8" fill="#fff5dc"/>
+<text x="493" y="558" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="17" font-weight="700" fill="#a5660e">06</text>
+<text x="96" y="594" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="26" font-weight="700" fill="#14283e">Recuperar políticas</text>
+<text x="96" y="636" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">Opcional: MiniLM multilingüe local +</text>
+<text x="96" y="664" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">pgvector. En catálogo: búsqueda textual</text>
+<text x="96" y="692" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">vigente.</text>
+<rect x="72" y="810" width="468" height="206" rx="16" fill="#e2e8f0"/>
+<rect x="72" y="806" width="468" height="206" rx="16" fill="#ffffff" stroke="#d6dfe9" stroke-width="1"/>
+<rect x="73" y="823" width="5" height="172" rx="2" fill="#2868a9"/>
+<text x="96" y="837" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="15" font-weight="700" fill="#2868a9">DATOS / CONTEXTO</text>
+<rect x="485" y="821" width="36" height="31" rx="8" fill="#ebf4ff"/>
+<text x="493" y="838" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="17" font-weight="700" fill="#2868a9">07</text>
+<text x="96" y="874" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="26" font-weight="700" fill="#14283e">Resultados acotados</text>
+<text x="96" y="916" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">Hasta 40 filas por consulta al LLM; total de</text>
+<text x="96" y="944" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">filas indicado. Fragmentos de política</text>
+<text x="96" y="972" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">citables.</text>
+<rect x="606" y="810" width="468" height="206" rx="16" fill="#e2e8f0"/>
+<rect x="606" y="806" width="468" height="206" rx="16" fill="#ffffff" stroke="#d6dfe9" stroke-width="1"/>
+<rect x="607" y="823" width="5" height="172" rx="2" fill="#7143af"/>
+<text x="630" y="837" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="15" font-weight="700" fill="#7143af">LLM · CLAUDE</text>
+<rect x="1019" y="821" width="36" height="31" rx="8" fill="#f3edff"/>
+<text x="1027" y="838" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="17" font-weight="700" fill="#7143af">08</text>
+<text x="630" y="874" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="26" font-weight="700" fill="#14283e">Redactar respuesta</text>
+<text x="630" y="916" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">CHAT_MODEL integra resultados e historial.</text>
+<text x="630" y="944" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">Caché ephemeral en llamadas con</text>
+<text x="630" y="972" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">herramientas.</text>
+<rect x="1140" y="810" width="468" height="206" rx="16" fill="#e2e8f0"/>
+<rect x="1140" y="806" width="468" height="206" rx="16" fill="#ffffff" stroke="#d6dfe9" stroke-width="1"/>
+<rect x="1141" y="823" width="5" height="172" rx="2" fill="#167568"/>
+<text x="1164" y="837" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="15" font-weight="700" fill="#167568">PYTHON / SQL</text>
+<rect x="1553" y="821" width="36" height="31" rx="8" fill="#e9f6f1"/>
+<text x="1561" y="838" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="17" font-weight="700" fill="#167568">09</text>
+<text x="1164" y="874" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="26" font-weight="700" fill="#14283e">Revisar cifras</text>
+<text x="1164" y="916" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">Una corrección si quedan iteraciones. Si</text>
+<text x="1164" y="944" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">persisten cifras sin respaldo, agrega nota</text>
+<text x="1164" y="972" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">visible.</text>
+<rect x="1140" y="1090" width="468" height="206" rx="16" fill="#e2e8f0"/>
+<rect x="1140" y="1086" width="468" height="206" rx="16" fill="#ffffff" stroke="#d6dfe9" stroke-width="1"/>
+<rect x="1141" y="1103" width="5" height="172" rx="2" fill="#3f6075"/>
+<text x="1164" y="1117" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="15" font-weight="700" fill="#3f6075">SALIDA / REGISTRO</text>
+<rect x="1553" y="1101" width="36" height="31" rx="8" fill="#edf4f8"/>
+<text x="1561" y="1118" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="17" font-weight="700" fill="#3f6075">10</text>
+<text x="1164" y="1153" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="26" font-weight="700" fill="#14283e">Respuesta con anexos</text>
+<text x="1164" y="1196" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">Texto, consultas, políticas y herramientas</text>
+<text x="1164" y="1224" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">usadas. Puede responder desde catálogo si</text>
+<text x="1164" y="1252" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">falla IA.</text>
+<rect x="606" y="1090" width="468" height="206" rx="16" fill="#e2e8f0"/>
+<rect x="606" y="1086" width="468" height="206" rx="16" fill="#ffffff" stroke="#d6dfe9" stroke-width="1"/>
+<rect x="607" y="1103" width="5" height="172" rx="2" fill="#3f6075"/>
+<text x="630" y="1117" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="15" font-weight="700" fill="#3f6075">SALIDA / REGISTRO</text>
+<rect x="1019" y="1101" width="36" height="31" rx="8" fill="#edf4f8"/>
+<text x="1027" y="1118" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="17" font-weight="700" fill="#3f6075">11</text>
+<text x="630" y="1154" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="26" font-weight="700" fill="#14283e">SSE y registro</text>
+<text x="630" y="1196" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">Progreso y respuesta por SSE; consulta</text>
+<text x="630" y="1224" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">auditada y consumo IA en Bitácora.</text>
+<rect x="72" y="1090" width="468" height="206" rx="16" fill="#e2e8f0"/>
+<rect x="72" y="1086" width="468" height="206" rx="16" fill="#ffffff" stroke="#d6dfe9" stroke-width="1"/>
+<rect x="73" y="1103" width="5" height="172" rx="2" fill="#167568"/>
+<text x="96" y="1117" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="15" font-weight="700" fill="#167568">PYTHON / SQL</text>
+<rect x="485" y="1101" width="36" height="31" rx="8" fill="#e9f6f1"/>
+<text x="493" y="1118" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="17" font-weight="700" fill="#167568">12</text>
+<text x="96" y="1154" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="26" font-weight="700" fill="#14283e">Límite de autoridad</text>
+<text x="96" y="1196" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">No decide expedientes, ejecuta tareas,</text>
+<text x="96" y="1224" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">cambia precios ni llama JEV. Solo lectura.</text>
+<rect x="72" y="1328" width="1536" height="94" rx="12" fill="#e8edf5"/>
+<text x="94" y="1362" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">Las herramientas se eligen según la pregunta; datos y políticas no se consultan necesariamente ambos. El ciclo de CHAT_MODEL puede repetirse dentro de seis</text>
+<text x="94" y="1391" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">iteraciones. Verificación con advertencia, no bloqueo estricto como en alertas.</text>
+<rect x="72" y="1462" width="468" height="214" rx="16" fill="#ffffff" stroke="#d6dfe9" stroke-width="1"/>
+<text x="96" y="1497" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="19" font-weight="700" fill="#14283e">COSTOS</text>
+<text x="96" y="1537" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">FAST_MODEL filtra el alcance. Consulta</text>
+<text x="96" y="1566" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">selectiva, filas limitadas y caché en</text>
+<text x="96" y="1595" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">herramientas acotan el costo de</text>
+<text x="96" y="1623" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">CHAT_MODEL.</text>
+<rect x="606" y="1462" width="468" height="214" rx="16" fill="#ffffff" stroke="#d6dfe9" stroke-width="1"/>
+<text x="630" y="1497" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="19" font-weight="700" fill="#14283e">CONTEXTO</text>
+<text x="630" y="1537" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">Pregunta e historial se complementan con</text>
+<text x="630" y="1566" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">consultas al corte y fragmentos vigentes.</text>
+<text x="630" y="1595" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">MiniLM busca texto, no genera la respuesta.</text>
+<rect x="1140" y="1462" width="468" height="214" rx="16" fill="#ffffff" stroke="#d6dfe9" stroke-width="1"/>
+<text x="1164" y="1501" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="19" font-weight="700" fill="#14283e">ANÁLISIS</text>
+<text x="1164" y="1537" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">Las cifras provienen de herramientas. El</text>
+<text x="1164" y="1566" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">usuario ve fuentes y cualquier cifra no</text>
+<text x="1164" y="1595" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">verificada que persista tras la corrección.</text>
+<text x="72" y="1735" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="17" font-weight="400" fill="#52657a">LECTURA: sigue las flechas y los números. Flecha punteada: dependencia o una corrección.</text>
+<text x="72" y="1760" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="15" font-weight="400" fill="#52657a">Código revisado: bac006a · 08 oct 2026 · Las explicaciones completas y fuentes están en Diagrams/README.md.</text>
+</svg>

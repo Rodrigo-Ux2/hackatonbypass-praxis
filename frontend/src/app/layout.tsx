@@ -36,7 +36,8 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   const counts = Object.fromEntries(MODULES.map((m) => [m.href, active.filter((a) => (m.types as readonly string[]).includes(a.type)).length]));
   const notices = [...active].sort((a, b) => b.created_at.localeCompare(a.created_at)).map((a) => ({ id: a.alert_id, title: a.title, type: a.type, severity: a.severity, version: `${a.created_at}:${a.status}:${a.report?.generated_at ?? a.title}` }));
   return (
-    <html lang="es-CO" className={`${text.variable} ${headline.variable} antialiased`}>
+    // Browser extensions add classes to <html> before hydration; only this element's attributes are exempt.
+    <html lang="es-CO" className={`${text.variable} ${headline.variable} antialiased`} suppressHydrationWarning>
       <body className="min-h-dvh lg:grid lg:grid-cols-[252px_minmax(0,1fr)]">
         <a
           href="#contenido"
@@ -75,7 +76,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
               </div>
             </div>
           </header>
-          <div id="content" className="pb-24">{children}</div>
+          <div id="contenido" className="pb-24">{children}</div>
         </div>
       </body>
     </html>

@@ -43,6 +43,8 @@ flowchart LR
 
 El detalle está en [arquitectura](docs/arquitectura/README.md).
 
+Los [diagramas por módulo](Diagrams/README.md) muestran activadores, reglas, modelos de machine learning, LLM y JEV, con imágenes PNG/SVG y explicaciones de eficiencia en costos, contexto y análisis.
+
 ## Requisitos
 
 | Necesitas | Para qué |

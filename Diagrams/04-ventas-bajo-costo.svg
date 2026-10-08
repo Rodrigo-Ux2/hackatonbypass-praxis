@@ -1,0 +1,177 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1680" height="1780" viewBox="0 0 1680 1780" role="img" aria-labelledby="title desc">
+<title id="title">04 · Ventas bajo costo</title><desc id="desc">Aviso inmediato con plantilla; redacción opcional con Claude y acuse del gerente. No pasa por JEV.. El aviso no espera a Claude. Los nodos 07–08 son opcionales; sin clave o ante fallo se conserva la plantilla del nodo 05. No hay ERP conectado ni consumidor automático de eventos de facturación.</desc>
+<rect width="1680" height="1780" fill="#f3f6fa"/>
+<rect x="0" y="0" width="1680" height="10" rx="0" fill="#3f6075"/>
+<text x="72" y="52" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="17" font-weight="700" fill="#52657a">CENTINELA  /  ARQUITECTURA POR MÓDULO</text>
+<text x="72" y="107" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="44" font-weight="700" fill="#14283e">04 · Ventas bajo costo</text>
+<text x="72" y="153" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="23" font-weight="400" fill="#52657a">Aviso inmediato con plantilla; redacción opcional con Claude y acuse del gerente. No pasa por JEV.</text>
+<rect x="72" y="194" width="12" height="12" rx="3" fill="#435472"/>
+<text x="93" y="202" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="17" font-weight="400" fill="#52657a">Activador</text>
+<rect x="266" y="194" width="12" height="12" rx="3" fill="#2868a9"/>
+<text x="287" y="201" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="17" font-weight="400" fill="#52657a">Datos</text>
+<rect x="460" y="194" width="12" height="12" rx="3" fill="#167568"/>
+<text x="481" y="202" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="17" font-weight="400" fill="#52657a">Python / SQL</text>
+<rect x="654" y="194" width="12" height="12" rx="3" fill="#a5660e"/>
+<text x="675" y="202" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="17" font-weight="400" fill="#52657a">ML local</text>
+<rect x="848" y="194" width="12" height="12" rx="3" fill="#7143af"/>
+<text x="869" y="201" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="17" font-weight="400" fill="#52657a">LLM</text>
+<rect x="1042" y="194" width="12" height="12" rx="3" fill="#bc4b65"/>
+<text x="1063" y="201" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="17" font-weight="400" fill="#52657a">JEV</text>
+<rect x="1236" y="194" width="12" height="12" rx="3" fill="#96613b"/>
+<text x="1257" y="201" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="17" font-weight="400" fill="#52657a">Humano</text>
+<rect x="1430" y="194" width="12" height="12" rx="3" fill="#3f6075"/>
+<text x="1451" y="202" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="17" font-weight="400" fill="#52657a">Salida</text>
+<polyline points="540,349.0 603,349.0" fill="none" stroke="#73879b" stroke-width="3"/>
+<polygon points="603,349.0 591.0,343.0 591.0,355.0" fill="#73879b"/>
+<polyline points="1074,349.0 1137,349.0" fill="none" stroke="#73879b" stroke-width="3"/>
+<polygon points="1137,349.0 1125.0,343.0 1125.0,355.0" fill="#73879b"/>
+<polyline points="1374.0,452 1374.0,489.0 1374.0,489.0 1374.0,523" fill="none" stroke="#73879b" stroke-width="3"/>
+<polygon points="1374.0,523 1380.0,511.0 1368.0,511.0" fill="#73879b"/>
+<polyline points="1140,629.0 1077,629.0" fill="none" stroke="#73879b" stroke-width="3"/>
+<polygon points="1077,629.0 1089.0,635.0 1089.0,623.0" fill="#73879b"/>
+<polyline points="606,629.0 543,629.0" fill="none" stroke="#73879b" stroke-width="3"/>
+<polygon points="543,629.0 555.0,635.0 555.0,623.0" fill="#73879b"/>
+<polyline points="306.0,732 306.0,769.0 306.0,769.0 306.0,803" fill="none" stroke="#73879b" stroke-width="3"/>
+<polygon points="306.0,803 312.0,791.0 300.0,791.0" fill="#73879b"/>
+<polyline points="540,909.0 603,909.0" fill="none" stroke="#73879b" stroke-width="3"/>
+<polygon points="603,909.0 591.0,903.0 591.0,915.0" fill="#73879b"/>
+<polyline points="1074,909.0 1137,909.0" fill="none" stroke="#73879b" stroke-width="3"/>
+<polygon points="1137,909.0 1125.0,903.0 1125.0,915.0" fill="#73879b"/>
+<polyline points="306.0,732 306.0,769.0 1374.0,769.0 1374.0,803" fill="none" stroke="#73879b" stroke-width="3" stroke-dasharray="8 7"/>
+<polygon points="1374.0,803 1380.0,791.0 1368.0,791.0" fill="#73879b"/>
+<polyline points="1374.0,1012 1374.0,1049.0 1374.0,1049.0 1374.0,1083" fill="none" stroke="#73879b" stroke-width="3"/>
+<polygon points="1374.0,1083 1380.0,1071.0 1368.0,1071.0" fill="#73879b"/>
+<polyline points="1140,1189.0 1077,1189.0" fill="none" stroke="#73879b" stroke-width="3"/>
+<polygon points="1077,1189.0 1089.0,1195.0 1089.0,1183.0" fill="#73879b"/>
+<polyline points="606,1189.0 543,1189.0" fill="none" stroke="#73879b" stroke-width="3"/>
+<polygon points="543,1189.0 555.0,1195.0 555.0,1183.0" fill="#73879b"/>
+<rect x="72" y="250" width="468" height="206" rx="16" fill="#e2e8f0"/>
+<rect x="72" y="246" width="468" height="206" rx="16" fill="#ffffff" stroke="#d6dfe9" stroke-width="1"/>
+<rect x="73" y="263" width="5" height="172" rx="2" fill="#435472"/>
+<text x="96" y="277" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="15" font-weight="700" fill="#435472">ACTIVADOR</text>
+<rect x="485" y="261" width="36" height="31" rx="8" fill="#eef1f7"/>
+<text x="493" y="278" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="17" font-weight="700" fill="#435472">01</text>
+<text x="96" y="314" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="26" font-weight="700" fill="#14283e">Venta / evaluar día</text>
+<text x="96" y="356" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">Tras confirmar venta en la fuente: POST</text>
+<text x="96" y="384" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">/sales/evaluate. También barrido al corte.</text>
+<rect x="606" y="250" width="468" height="206" rx="16" fill="#e2e8f0"/>
+<rect x="606" y="246" width="468" height="206" rx="16" fill="#ffffff" stroke="#d6dfe9" stroke-width="1"/>
+<rect x="607" y="263" width="5" height="172" rx="2" fill="#2868a9"/>
+<text x="630" y="277" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="15" font-weight="700" fill="#2868a9">DATOS / CONTEXTO</text>
+<rect x="1019" y="261" width="36" height="31" rx="8" fill="#ebf4ff"/>
+<text x="1027" y="278" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="17" font-weight="700" fill="#2868a9">02</text>
+<text x="630" y="314" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="26" font-weight="700" fill="#14283e">Líneas facturadas</text>
+<text x="630" y="356" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">Solo al corte; costo registrado en la venta.</text>
+<text x="630" y="384" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">Excluye canceladas, pendientes y cantidades</text>
+<text x="630" y="411" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">≤0.</text>
+<rect x="1140" y="250" width="468" height="206" rx="16" fill="#e2e8f0"/>
+<rect x="1140" y="246" width="468" height="206" rx="16" fill="#ffffff" stroke="#d6dfe9" stroke-width="1"/>
+<rect x="1141" y="263" width="5" height="172" rx="2" fill="#167568"/>
+<text x="1164" y="277" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="15" font-weight="700" fill="#167568">PYTHON / SQL</text>
+<rect x="1553" y="261" width="36" height="31" rx="8" fill="#e9f6f1"/>
+<text x="1561" y="278" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="17" font-weight="700" fill="#167568">03</text>
+<text x="1164" y="314" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="26" font-weight="700" fill="#14283e">Detectar pérdida</text>
+<text x="1164" y="356" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">Neto &lt; cantidad × costo. Suma pérdidas sin</text>
+<text x="1164" y="384" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">compensarlas con otras líneas rentables.</text>
+<rect x="1140" y="530" width="468" height="206" rx="16" fill="#e2e8f0"/>
+<rect x="1140" y="526" width="468" height="206" rx="16" fill="#ffffff" stroke="#d6dfe9" stroke-width="1"/>
+<rect x="1141" y="543" width="5" height="172" rx="2" fill="#167568"/>
+<text x="1164" y="557" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="15" font-weight="700" fill="#167568">PYTHON / SQL</text>
+<rect x="1553" y="541" width="36" height="31" rx="8" fill="#e9f6f1"/>
+<text x="1561" y="558" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="17" font-weight="700" fill="#167568">04</text>
+<text x="1164" y="594" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="26" font-weight="700" fill="#14283e">Agrupar episodio</text>
+<text x="1164" y="636" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">Por vendedor; actualizar total con ventas</text>
+<text x="1164" y="664" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">nuevas. Misma evidencia no duplica aviso.</text>
+<rect x="606" y="530" width="468" height="206" rx="16" fill="#e2e8f0"/>
+<rect x="606" y="526" width="468" height="206" rx="16" fill="#ffffff" stroke="#d6dfe9" stroke-width="1"/>
+<rect x="607" y="543" width="5" height="172" rx="2" fill="#3f6075"/>
+<text x="630" y="557" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="15" font-weight="700" fill="#3f6075">SALIDA / REGISTRO</text>
+<rect x="1019" y="541" width="36" height="31" rx="8" fill="#edf4f8"/>
+<text x="1027" y="558" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="17" font-weight="700" fill="#3f6075">05</text>
+<text x="630" y="594" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="26" font-weight="700" fill="#14283e">Aviso inmediato</text>
+<text x="630" y="636" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">Plantilla y consultas guardadas antes del</text>
+<text x="630" y="664" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">LLM. Bandeja + evento SSE de notificación.</text>
+<rect x="72" y="530" width="468" height="206" rx="16" fill="#e2e8f0"/>
+<rect x="72" y="526" width="468" height="206" rx="16" fill="#ffffff" stroke="#d6dfe9" stroke-width="1"/>
+<rect x="73" y="543" width="5" height="172" rx="2" fill="#167568"/>
+<text x="96" y="557" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="15" font-weight="700" fill="#167568">PYTHON / SQL</text>
+<rect x="485" y="541" width="36" height="31" rx="8" fill="#e9f6f1"/>
+<text x="493" y="558" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="17" font-weight="700" fill="#167568">06</text>
+<text x="96" y="594" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="26" font-weight="700" fill="#14283e">¿Hay clave de Claude?</text>
+<text x="96" y="636" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">Con clave: encolar redacción. Sin clave o</text>
+<text x="96" y="664" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">fallo: conservar resumen automático.</text>
+<rect x="72" y="810" width="468" height="206" rx="16" fill="#e2e8f0"/>
+<rect x="72" y="806" width="468" height="206" rx="16" fill="#ffffff" stroke="#d6dfe9" stroke-width="1"/>
+<rect x="73" y="823" width="5" height="172" rx="2" fill="#7143af"/>
+<text x="96" y="837" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="15" font-weight="700" fill="#7143af">LLM · CLAUDE</text>
+<rect x="485" y="821" width="36" height="31" rx="8" fill="#f3edff"/>
+<text x="493" y="838" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="17" font-weight="700" fill="#7143af">07</text>
+<text x="96" y="874" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="26" font-weight="700" fill="#14283e">Informe opcional</text>
+<text x="96" y="916" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">REPORT_MODEL redacta con pérdida, aporte</text>
+<text x="96" y="944" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">comercial y posible causa ya calculados.</text>
+<rect x="606" y="810" width="468" height="206" rx="16" fill="#e2e8f0"/>
+<rect x="606" y="806" width="468" height="206" rx="16" fill="#ffffff" stroke="#d6dfe9" stroke-width="1"/>
+<rect x="607" y="823" width="5" height="172" rx="2" fill="#167568"/>
+<text x="630" y="837" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="15" font-weight="700" fill="#167568">PYTHON / SQL</text>
+<rect x="1019" y="821" width="36" height="31" rx="8" fill="#e9f6f1"/>
+<text x="1027" y="838" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="17" font-weight="700" fill="#167568">08</text>
+<text x="630" y="874" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="26" font-weight="700" fill="#14283e">Verificar informe</text>
+<text x="630" y="916" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">Cifras e IDs del vendedor. Un reintento; si</text>
+<text x="630" y="944" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">falla, plantilla. No sobrescribir versión nueva.</text>
+<rect x="1140" y="810" width="468" height="206" rx="16" fill="#e2e8f0"/>
+<rect x="1140" y="806" width="468" height="206" rx="16" fill="#ffffff" stroke="#d6dfe9" stroke-width="1"/>
+<rect x="1141" y="823" width="5" height="172" rx="2" fill="#3f6075"/>
+<text x="1164" y="837" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="15" font-weight="700" fill="#3f6075">SALIDA / REGISTRO</text>
+<rect x="1553" y="821" width="36" height="31" rx="8" fill="#edf4f8"/>
+<text x="1561" y="838" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="17" font-weight="700" fill="#3f6075">09</text>
+<text x="1164" y="874" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="26" font-weight="700" fill="#14283e">Detalle del aviso</text>
+<text x="1164" y="916" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">Informe y evidencia. Sin predictor ML, sin JEV</text>
+<text x="1164" y="944" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">y sin catálogo de acciones aprobables.</text>
+<rect x="1140" y="1090" width="468" height="206" rx="16" fill="#e2e8f0"/>
+<rect x="1140" y="1086" width="468" height="206" rx="16" fill="#ffffff" stroke="#d6dfe9" stroke-width="1"/>
+<rect x="1141" y="1103" width="5" height="172" rx="2" fill="#96613b"/>
+<text x="1164" y="1120" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="15" font-weight="700" fill="#96613b">DECISIÓN HUMANA</text>
+<rect x="1553" y="1101" width="36" height="31" rx="8" fill="#fff1e6"/>
+<text x="1561" y="1118" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="17" font-weight="700" fill="#96613b">10</text>
+<text x="1164" y="1154" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="26" font-weight="700" fill="#14283e">Acuse del gerente</text>
+<text x="1164" y="1196" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">Lee, agrega nota y marca revisado. No es</text>
+<text x="1164" y="1224" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">aprobación de una ejecución.</text>
+<rect x="606" y="1090" width="468" height="206" rx="16" fill="#e2e8f0"/>
+<rect x="606" y="1086" width="468" height="206" rx="16" fill="#ffffff" stroke="#d6dfe9" stroke-width="1"/>
+<rect x="607" y="1103" width="5" height="172" rx="2" fill="#167568"/>
+<text x="630" y="1117" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="15" font-weight="700" fill="#167568">PYTHON / SQL</text>
+<rect x="1019" y="1101" width="36" height="31" rx="8" fill="#e9f6f1"/>
+<text x="1027" y="1118" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="17" font-weight="700" fill="#167568">11</text>
+<text x="630" y="1154" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="26" font-weight="700" fill="#14283e">Validar versión</text>
+<text x="630" y="1196" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">Si llegó una venta antes de revisar: conflicto</text>
+<text x="630" y="1224" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">409. Evita cerrar un informe desactualizado.</text>
+<rect x="72" y="1090" width="468" height="206" rx="16" fill="#e2e8f0"/>
+<rect x="72" y="1086" width="468" height="206" rx="16" fill="#ffffff" stroke="#d6dfe9" stroke-width="1"/>
+<rect x="73" y="1103" width="5" height="172" rx="2" fill="#3f6075"/>
+<text x="96" y="1117" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="15" font-weight="700" fill="#3f6075">SALIDA / REGISTRO</text>
+<rect x="485" y="1101" width="36" height="31" rx="8" fill="#edf4f8"/>
+<text x="493" y="1118" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="17" font-weight="700" fill="#3f6075">12</text>
+<text x="96" y="1154" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="26" font-weight="700" fill="#14283e">Cerrar y registrar</text>
+<text x="96" y="1196" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">Acuse en Bitácora. Nueva pérdida puede</text>
+<text x="96" y="1224" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">exigir otra revisión o abrir otro episodio.</text>
+<rect x="72" y="1328" width="1536" height="94" rx="12" fill="#e8edf5"/>
+<text x="94" y="1362" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">El aviso no espera a Claude. Los nodos 07–08 son opcionales; sin clave o ante fallo se conserva la plantilla del nodo 05. No hay ERP conectado ni consumidor</text>
+<text x="94" y="1391" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">automático de eventos de facturación.</text>
+<rect x="72" y="1462" width="468" height="214" rx="16" fill="#ffffff" stroke="#d6dfe9" stroke-width="1"/>
+<text x="96" y="1497" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="19" font-weight="700" fill="#14283e">COSTOS</text>
+<text x="96" y="1537" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">La plantilla avisa sin tokens. Claude solo</text>
+<text x="96" y="1566" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">mejora la redacción; la relectura de las</text>
+<text x="96" y="1595" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">mismas ventas no vuelve a cobrar análisis.</text>
+<rect x="606" y="1462" width="468" height="214" rx="16" fill="#ffffff" stroke="#d6dfe9" stroke-width="1"/>
+<text x="630" y="1497" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="19" font-weight="700" fill="#14283e">CONTEXTO</text>
+<text x="630" y="1537" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">El modelo ve hechos del vendedor y un</text>
+<text x="630" y="1566" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">borrador. No necesita otras filas comerciales</text>
+<text x="630" y="1595" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">ni todo el dataset para explicar la pérdida.</text>
+<rect x="1140" y="1462" width="468" height="214" rx="16" fill="#ffffff" stroke="#d6dfe9" stroke-width="1"/>
+<text x="1164" y="1501" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="19" font-weight="700" fill="#14283e">ANÁLISIS</text>
+<text x="1164" y="1537" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">Pérdida realizada y causas posibles se</text>
+<text x="1164" y="1566" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">distinguen. Un error narrativo no retrasa el</text>
+<text x="1164" y="1595" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">aviso ni cambia las cifras de origen.</text>
+<text x="72" y="1735" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="17" font-weight="400" fill="#52657a">LECTURA: sigue las flechas y los números. Flecha punteada: dependencia o una corrección.</text>
+<text x="72" y="1760" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="15" font-weight="400" fill="#52657a">Código revisado: bac006a · 08 oct 2026 · Las explicaciones completas y fuentes están en Diagrams/README.md.</text>
+</svg>

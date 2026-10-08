@@ -1,0 +1,180 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1680" height="1780" viewBox="0 0 1680 1780" role="img" aria-labelledby="title desc">
+<title id="title">07 · Simulador de pricing</title><desc id="desc">Dos entradas: entrenamiento explícito fuera de la petición y simulación a demanda con artefacto CatBoost.. A y B son entradas independientes; la flecha punteada lleva el artefacto de A a la carga de B. La simulación no invoca LLM/JEV ni entrena. JEV solo interviene si un expediente de Margen usa el resultado.</desc>
+<rect width="1680" height="1780" fill="#f3f6fa"/>
+<rect x="0" y="0" width="1680" height="10" rx="0" fill="#a5660e"/>
+<text x="72" y="52" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="17" font-weight="700" fill="#52657a">CENTINELA  /  ARQUITECTURA POR MÓDULO</text>
+<text x="72" y="107" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="44" font-weight="700" fill="#14283e">07 · Simulador de pricing</text>
+<text x="72" y="153" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="23" font-weight="400" fill="#52657a">Dos entradas: entrenamiento explícito fuera de la petición y simulación a demanda con artefacto CatBoost.</text>
+<rect x="72" y="194" width="12" height="12" rx="3" fill="#435472"/>
+<text x="93" y="202" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="17" font-weight="400" fill="#52657a">Activador</text>
+<rect x="266" y="194" width="12" height="12" rx="3" fill="#2868a9"/>
+<text x="287" y="201" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="17" font-weight="400" fill="#52657a">Datos</text>
+<rect x="460" y="194" width="12" height="12" rx="3" fill="#167568"/>
+<text x="481" y="202" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="17" font-weight="400" fill="#52657a">Python / SQL</text>
+<rect x="654" y="194" width="12" height="12" rx="3" fill="#a5660e"/>
+<text x="675" y="202" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="17" font-weight="400" fill="#52657a">ML local</text>
+<rect x="848" y="194" width="12" height="12" rx="3" fill="#7143af"/>
+<text x="869" y="201" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="17" font-weight="400" fill="#52657a">LLM</text>
+<rect x="1042" y="194" width="12" height="12" rx="3" fill="#bc4b65"/>
+<text x="1063" y="201" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="17" font-weight="400" fill="#52657a">JEV</text>
+<rect x="1236" y="194" width="12" height="12" rx="3" fill="#96613b"/>
+<text x="1257" y="201" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="17" font-weight="400" fill="#52657a">Humano</text>
+<rect x="1430" y="194" width="12" height="12" rx="3" fill="#3f6075"/>
+<text x="1451" y="202" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="17" font-weight="400" fill="#52657a">Salida</text>
+<polyline points="540,349.0 603,349.0" fill="none" stroke="#73879b" stroke-width="3"/>
+<polygon points="603,349.0 591.0,343.0 591.0,355.0" fill="#73879b"/>
+<polyline points="1074,349.0 1137,349.0" fill="none" stroke="#73879b" stroke-width="3"/>
+<polygon points="1137,349.0 1125.0,343.0 1125.0,355.0" fill="#73879b"/>
+<polyline points="1374.0,452 1374.0,489.0 1374.0,489.0 1374.0,523" fill="none" stroke="#73879b" stroke-width="3"/>
+<polygon points="1374.0,523 1380.0,511.0 1368.0,511.0" fill="#73879b"/>
+<polyline points="1140,629.0 1077,629.0" fill="none" stroke="#73879b" stroke-width="3"/>
+<polygon points="1077,629.0 1089.0,635.0 1089.0,623.0" fill="#73879b"/>
+<polyline points="306.0,732 306.0,769.0 306.0,769.0 306.0,803" fill="none" stroke="#73879b" stroke-width="3"/>
+<polygon points="306.0,803 312.0,791.0 300.0,791.0" fill="#73879b"/>
+<polyline points="840.0,732 840.0,769.0 306.0,769.0 306.0,803" fill="none" stroke="#73879b" stroke-width="3" stroke-dasharray="8 7"/>
+<polygon points="306.0,803 312.0,791.0 300.0,791.0" fill="#73879b"/>
+<polyline points="540,909.0 603,909.0" fill="none" stroke="#73879b" stroke-width="3"/>
+<polygon points="603,909.0 591.0,903.0 591.0,915.0" fill="#73879b"/>
+<polyline points="1074,909.0 1137,909.0" fill="none" stroke="#73879b" stroke-width="3"/>
+<polygon points="1137,909.0 1125.0,903.0 1125.0,915.0" fill="#73879b"/>
+<polyline points="1374.0,1012 1374.0,1049.0 1374.0,1049.0 1374.0,1083" fill="none" stroke="#73879b" stroke-width="3"/>
+<polygon points="1374.0,1083 1380.0,1071.0 1368.0,1071.0" fill="#73879b"/>
+<polyline points="1140,1189.0 1077,1189.0" fill="none" stroke="#73879b" stroke-width="3"/>
+<polygon points="1077,1189.0 1089.0,1195.0 1089.0,1183.0" fill="#73879b"/>
+<polyline points="606,1189.0 543,1189.0" fill="none" stroke="#73879b" stroke-width="3"/>
+<polygon points="543,1189.0 555.0,1195.0 555.0,1183.0" fill="#73879b"/>
+<rect x="72" y="250" width="468" height="206" rx="16" fill="#e2e8f0"/>
+<rect x="72" y="246" width="468" height="206" rx="16" fill="#ffffff" stroke="#d6dfe9" stroke-width="1"/>
+<rect x="73" y="263" width="5" height="172" rx="2" fill="#435472"/>
+<text x="96" y="277" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="15" font-weight="700" fill="#435472">ACTIVADOR</text>
+<rect x="485" y="261" width="36" height="31" rx="8" fill="#eef1f7"/>
+<text x="493" y="278" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="17" font-weight="700" fill="#435472">01</text>
+<text x="96" y="313" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="26" font-weight="700" fill="#14283e">A · Entrenar por CLI</text>
+<text x="96" y="356" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">python -m tools.pricing train. Corte explícito;</text>
+<text x="96" y="384" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">operación separada de la API.</text>
+<rect x="606" y="250" width="468" height="206" rx="16" fill="#e2e8f0"/>
+<rect x="606" y="246" width="468" height="206" rx="16" fill="#ffffff" stroke="#d6dfe9" stroke-width="1"/>
+<rect x="607" y="263" width="5" height="172" rx="2" fill="#2868a9"/>
+<text x="630" y="277" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="15" font-weight="700" fill="#2868a9">DATOS / CONTEXTO</text>
+<rect x="1019" y="261" width="36" height="31" rx="8" fill="#ebf4ff"/>
+<text x="1027" y="278" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="17" font-weight="700" fill="#2868a9">02</text>
+<text x="630" y="314" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="26" font-weight="700" fill="#14283e">Panel diario al corte</text>
+<text x="630" y="356" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">SKU × bodega × día. Ventas, lista, costos y</text>
+<text x="630" y="384" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">contexto previo; censura días sin stock.</text>
+<rect x="1140" y="250" width="468" height="206" rx="16" fill="#e2e8f0"/>
+<rect x="1140" y="246" width="468" height="206" rx="16" fill="#ffffff" stroke="#d6dfe9" stroke-width="1"/>
+<rect x="1141" y="263" width="5" height="172" rx="2" fill="#a5660e"/>
+<text x="1164" y="277" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="15" font-weight="700" fill="#a5660e">MACHINE LEARNING</text>
+<rect x="1553" y="261" width="36" height="31" rx="8" fill="#fff5dc"/>
+<text x="1561" y="278" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="17" font-weight="700" fill="#a5660e">03</text>
+<text x="1164" y="314" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="26" font-weight="700" fill="#14283e">CatBoost global</text>
+<text x="1164" y="356" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">Un modelo para los SKU; pérdida Poisson y</text>
+<text x="1164" y="384" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">demanda monótona decreciente en precio.</text>
+<rect x="1140" y="530" width="468" height="206" rx="16" fill="#e2e8f0"/>
+<rect x="1140" y="526" width="468" height="206" rx="16" fill="#ffffff" stroke="#d6dfe9" stroke-width="1"/>
+<rect x="1141" y="543" width="5" height="172" rx="2" fill="#167568"/>
+<text x="1164" y="557" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="15" font-weight="700" fill="#167568">PYTHON / SQL</text>
+<rect x="1553" y="541" width="36" height="31" rx="8" fill="#e9f6f1"/>
+<text x="1561" y="558" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="17" font-weight="700" fill="#167568">04</text>
+<text x="1164" y="594" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="26" font-weight="700" fill="#14283e">Validación temporal</text>
+<text x="1164" y="636" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">Predicción de 28 días con contexto</text>
+<text x="1164" y="664" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">congelado; contraste con promedio previo</text>
+<text x="1164" y="692" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">de 28 días.</text>
+<rect x="606" y="530" width="468" height="206" rx="16" fill="#e2e8f0"/>
+<rect x="606" y="526" width="468" height="206" rx="16" fill="#ffffff" stroke="#d6dfe9" stroke-width="1"/>
+<rect x="607" y="543" width="5" height="172" rx="2" fill="#3f6075"/>
+<text x="630" y="557" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="15" font-weight="700" fill="#3f6075">SALIDA / REGISTRO</text>
+<rect x="1019" y="541" width="36" height="31" rx="8" fill="#edf4f8"/>
+<text x="1027" y="558" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="17" font-weight="700" fill="#3f6075">05</text>
+<text x="630" y="594" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="26" font-weight="700" fill="#14283e">Guardar artefactos</text>
+<text x="630" y="636" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">Modelo .cbm, metadatos, huellas y soporte</text>
+<text x="630" y="664" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">de precios. Entrenamiento no usa LLM ni</text>
+<text x="630" y="691" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">JEV.</text>
+<rect x="72" y="530" width="468" height="206" rx="16" fill="#e2e8f0"/>
+<rect x="72" y="526" width="468" height="206" rx="16" fill="#ffffff" stroke="#d6dfe9" stroke-width="1"/>
+<rect x="73" y="543" width="5" height="172" rx="2" fill="#435472"/>
+<text x="96" y="557" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="15" font-weight="700" fill="#435472">ACTIVADOR</text>
+<rect x="485" y="541" width="36" height="31" rx="8" fill="#eef1f7"/>
+<text x="493" y="558" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="17" font-weight="700" fill="#435472">06</text>
+<text x="96" y="594" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="26" font-weight="700" fill="#14283e">B · Solicitar simulación</text>
+<text x="96" y="636" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">POST /pricing/simulate o CLI simulate: SKU,</text>
+<text x="96" y="664" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">costo nuevo, corte y supuestos explícitos.</text>
+<rect x="72" y="810" width="468" height="206" rx="16" fill="#e2e8f0"/>
+<rect x="72" y="806" width="468" height="206" rx="16" fill="#ffffff" stroke="#d6dfe9" stroke-width="1"/>
+<rect x="73" y="823" width="5" height="172" rx="2" fill="#167568"/>
+<text x="96" y="837" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="15" font-weight="700" fill="#167568">PYTHON / SQL</text>
+<rect x="485" y="821" width="36" height="31" rx="8" fill="#e9f6f1"/>
+<text x="493" y="838" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="17" font-weight="700" fill="#167568">07</text>
+<text x="96" y="874" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="26" font-weight="700" fill="#14283e">Validar y cargar modelo</text>
+<text x="96" y="916" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">En API: corte igual al reloj; último artefacto</text>
+<text x="96" y="944" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">entrenado hasta el corte. Sin modelo: 503.</text>
+<rect x="606" y="810" width="468" height="206" rx="16" fill="#e2e8f0"/>
+<rect x="606" y="806" width="468" height="206" rx="16" fill="#ffffff" stroke="#d6dfe9" stroke-width="1"/>
+<rect x="607" y="823" width="5" height="172" rx="2" fill="#a5660e"/>
+<text x="630" y="837" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="15" font-weight="700" fill="#a5660e">MACHINE LEARNING</text>
+<rect x="1019" y="821" width="36" height="31" rx="8" fill="#fff5dc"/>
+<text x="1027" y="838" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="17" font-weight="700" fill="#a5660e">08</text>
+<text x="630" y="874" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="26" font-weight="700" fill="#14283e">Estimar curva de demanda</text>
+<text x="630" y="916" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">CatBoost en rango observado; fuera de</text>
+<text x="630" y="944" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">rango, elasticidad declarada. Expone</text>
+<text x="630" y="972" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">extrapolación.</text>
+<rect x="1140" y="810" width="468" height="206" rx="16" fill="#e2e8f0"/>
+<rect x="1140" y="806" width="468" height="206" rx="16" fill="#ffffff" stroke="#d6dfe9" stroke-width="1"/>
+<rect x="1141" y="823" width="5" height="172" rx="2" fill="#167568"/>
+<text x="1164" y="837" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="15" font-weight="700" fill="#167568">PYTHON / SQL</text>
+<rect x="1553" y="821" width="36" height="31" rx="8" fill="#e9f6f1"/>
+<text x="1561" y="838" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="17" font-weight="700" fill="#167568">09</text>
+<text x="1164" y="874" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="26" font-weight="700" fill="#14283e">Optimizar por grilla</text>
+<text x="1164" y="916" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">Ganancia = (precio − costo) × demanda.</text>
+<text x="1164" y="944" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">Filtra por piso de margen y aumento</text>
+<text x="1164" y="972" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">máximo.</text>
+<rect x="1140" y="1090" width="468" height="206" rx="16" fill="#e2e8f0"/>
+<rect x="1140" y="1086" width="468" height="206" rx="16" fill="#ffffff" stroke="#d6dfe9" stroke-width="1"/>
+<rect x="1141" y="1103" width="5" height="172" rx="2" fill="#167568"/>
+<text x="1164" y="1117" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="15" font-weight="700" fill="#167568">PYTHON / SQL</text>
+<rect x="1553" y="1101" width="36" height="31" rx="8" fill="#e9f6f1"/>
+<text x="1561" y="1118" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="17" font-weight="700" fill="#167568">10</text>
+<text x="1164" y="1154" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="26" font-weight="700" fill="#14283e">Viabilidad y confianza</text>
+<text x="1164" y="1196" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">Compara con ganancia histórica</text>
+<text x="1164" y="1224" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">normalizada. Confianza heurística y</text>
+<text x="1164" y="1252" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">advertencias.</text>
+<rect x="606" y="1090" width="468" height="206" rx="16" fill="#e2e8f0"/>
+<rect x="606" y="1086" width="468" height="206" rx="16" fill="#ffffff" stroke="#d6dfe9" stroke-width="1"/>
+<rect x="607" y="1103" width="5" height="172" rx="2" fill="#3f6075"/>
+<text x="630" y="1117" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="15" font-weight="700" fill="#3f6075">SALIDA / REGISTRO</text>
+<rect x="1019" y="1101" width="36" height="31" rx="8" fill="#edf4f8"/>
+<text x="1027" y="1118" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="17" font-weight="700" fill="#3f6075">11</text>
+<text x="630" y="1154" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="26" font-weight="700" fill="#14283e">Resultado reproducible</text>
+<text x="630" y="1196" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">VIABLE / INVIABLE, precio y sensibilidad. API</text>
+<text x="630" y="1224" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">registra consulta y evento; CLI entrega JSON.</text>
+<rect x="72" y="1090" width="468" height="206" rx="16" fill="#e2e8f0"/>
+<rect x="72" y="1086" width="468" height="206" rx="16" fill="#ffffff" stroke="#d6dfe9" stroke-width="1"/>
+<rect x="73" y="1103" width="5" height="172" rx="2" fill="#3f6075"/>
+<text x="96" y="1117" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="15" font-weight="700" fill="#3f6075">SALIDA / REGISTRO</text>
+<rect x="485" y="1101" width="36" height="31" rx="8" fill="#edf4f8"/>
+<text x="493" y="1118" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="17" font-weight="700" fill="#3f6075">12</text>
+<text x="96" y="1154" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="26" font-weight="700" fill="#14283e">Pantalla / anexo Margen</text>
+<text x="96" y="1196" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">Servicio sin aprobación ni cambio de precios.</text>
+<text x="96" y="1224" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">Margen puede usarlo como anexo opcional.</text>
+<rect x="72" y="1328" width="1536" height="94" rx="12" fill="#e8edf5"/>
+<text x="94" y="1362" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">A y B son entradas independientes; la flecha punteada lleva el artefacto de A a la carga de B. La simulación no invoca LLM/JEV ni entrena. JEV solo interviene si</text>
+<text x="94" y="1391" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">un expediente de Margen usa el resultado.</text>
+<rect x="72" y="1462" width="468" height="214" rx="16" fill="#ffffff" stroke="#d6dfe9" stroke-width="1"/>
+<text x="96" y="1497" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="19" font-weight="700" fill="#14283e">COSTOS</text>
+<text x="96" y="1537" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">Un CatBoost global comparte historia entre</text>
+<text x="96" y="1566" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">SKU. Se entrena fuera de la API y se reutiliza</text>
+<text x="96" y="1595" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">para muchas grillas de precios.</text>
+<rect x="606" y="1462" width="468" height="214" rx="16" fill="#ffffff" stroke="#d6dfe9" stroke-width="1"/>
+<text x="630" y="1497" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="19" font-weight="700" fill="#14283e">CONTEXTO</text>
+<text x="630" y="1537" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">Features anteriores al día predicho y modelo</text>
+<text x="630" y="1566" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">compatible con el corte. Los días sin stock no</text>
+<text x="630" y="1595" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">se confunden con demanda cero.</text>
+<rect x="1140" y="1462" width="468" height="214" rx="16" fill="#ffffff" stroke="#d6dfe9" stroke-width="1"/>
+<text x="1164" y="1501" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="19" font-weight="700" fill="#14283e">ANÁLISIS</text>
+<text x="1164" y="1537" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">Valida nivel de demanda y expone</text>
+<text x="1164" y="1566" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">extrapolación. El piso de política y la</text>
+<text x="1164" y="1595" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">viabilidad económica son resultados</text>
+<text x="1164" y="1624" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#52657a">diferentes.</text>
+<text x="72" y="1735" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="17" font-weight="400" fill="#52657a">LECTURA: sigue las flechas y los números. Flecha punteada: dependencia o una corrección.</text>
+<text x="72" y="1760" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="15" font-weight="400" fill="#52657a">Código revisado: bac006a · 08 oct 2026 · Las explicaciones completas y fuentes están en Diagrams/README.md.</text>
+</svg>

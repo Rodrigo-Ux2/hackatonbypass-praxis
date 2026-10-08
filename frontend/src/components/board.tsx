@@ -34,18 +34,20 @@ function Card({ title, question, link, children, footer }: {
   );
 }
 
-export function LoadingCard({ title }: { title: string }) {
-  return (
-    <section className="surface p-5" aria-busy="true" aria-label={`${title}: cargando`}>
-      <p className="font-display text-[17px] font-semibold tracking-tight">{title}</p>
-      <div className="mt-5 space-y-3">{[80, 62, 45, 30].map((w) => <div key={w} className="h-3.5 rounded-r bg-line-soft motion-safe:animate-pulse" style={{ width: `${w}%` }} />)}</div>
-    </section>
-  );
-}
-
 function Unavailable({ title, error }: { title: string; error: unknown }) {
   const message = error instanceof ApiFailure ? error.message : "No se pudo conectar con la API de Centinela.";
   return <Card title={title} question="Sin datos en este momento"><p className="text-[13px] text-rejection">{message}</p></Card>;
+}
+
+/** Money at stake per module, largest first; each exposure counts once. */
+function moneyByArea(alerts: Alert[]) {
+  const byArea = new Map<string, number>();
+  for (const e of exposures(alerts).values()) {
+    const area = moduleOf(e.type)?.href;
+    if (area) byArea.set(area, (byArea.get(area) ?? 0) + e.amount);
+  }
+  return MODULES.filter((m) => (byArea.get(m.href) ?? 0) > 0).map((m) => ({ module: m, amount: byArea.get(m.href)! }))
+    .sort((a, b) => b.amount - a.amount);
 }
 
 /** The figure that opens the board: money at stake across all open alerts, each exposure once. */
@@ -54,6 +56,7 @@ export function MoneyAtStake({ alerts }: { alerts: Alert[] }) {
   const inInbox = [...exposures(alerts.filter((a) => a.inbox === "inbox")).values()].reduce((s, e) => s + e.amount, 0);
   const losses = alerts.filter(pending).filter((a) => a.impact.impact_type === "realized_loss")
     .reduce((s, a) => s + (a.impact.amount_cop ?? 0), 0);
+  const areas = moneyByArea(alerts);
   return (
     <section className="surface flex flex-col justify-between p-6" aria-labelledby="dinero-en-juego">
       <div>
@@ -72,6 +75,17 @@ export function MoneyAtStake({ alerts }: { alerts: Alert[] }) {
           </div>
           <p className="mt-2 text-[12px] text-ink-3">El resto son avisos de seguimiento (Digest) que no piden una decisión hoy.</p>
         </div>
+        {areas.length > 0 && <div className="mt-6">
+          <p className="text-[12px] font-medium text-ink-2">Dónde está, por área</p>
+          {/* Every amount is written next to its bar: the bars only help compare at a glance. */}
+          <ul className="mt-2 space-y-1">{areas.map(({ module: m, amount }) => <li key={m.href}>
+            <Link href={m.href} className="grid grid-cols-[minmax(0,8.5rem)_minmax(0,1fr)_auto] items-center gap-3 rounded-md py-1 text-[12px] no-underline hover:bg-desk/70">
+              <span className="truncate text-ink-2">{m.name}</span>
+              <span aria-hidden className="h-2 rounded-full bg-navy-soft"><span className="block h-full rounded-full bg-chart" style={{ width: `${Math.max(2, (100 * amount) / areas[0].amount)}%` }} /></span>
+              <span className="figure text-right font-semibold text-ink" title={currencyFormat(amount)}>{shortCurrencyFormat(amount)}</span>
+            </Link>
+          </li>)}</ul>
+        </div>}
       </div>
       <dl className="mt-5 grid grid-cols-2 gap-4 border-t border-line-soft pt-4">
         <div><dt className="text-[12px] text-ink-3">Pide tu decisión</dt><dd className="mt-1 font-display text-[20px] font-semibold">{currencyFormat(inInbox)}</dd></div>
@@ -130,7 +144,7 @@ export function Attention({ alerts }: { alerts: Alert[] }) {
         <div className="flex flex-1 flex-col items-center justify-center px-5 py-10 text-center">
           <span className="grid size-11 place-items-center rounded-full bg-accent-soft text-accent"><Icon name="check" /></span>
           <p className="mt-3 text-[14px] font-semibold">Nada espera tu decisión</p>
-          <p className="mt-1 text-[13px] text-ink-3">{inAnalysis ? `Los agentes analizan ${count(inAnalysis, "caso")}.` : "Las próximas propuestas appearán aquí."}</p>
+          <p className="mt-1 text-[13px] text-ink-3">{inAnalysis ? `Los agentes analizan ${count(inAnalysis, "caso")}.` : "Las próximas propuestas aparecerán aquí."}</p>
         </div>
       )}
       {list_price.length > 6 && <p className="border-t border-line-soft px-5 py-2.5 text-[12px] text-ink-3">Y {numberFormat(list_price.length - 6)} más en la Bandeja.</p>}
@@ -140,15 +154,8 @@ export function Attention({ alerts }: { alerts: Alert[] }) {
 
 /** Where is the money? One bar per area with its money at stake; the invoiced loss goes separately. */
 export function MoneyByArea({ alerts }: { alerts: Alert[] }) {
-  const byArea = new Map<string, number>();
-  for (const e of exposures(alerts).values()) {
-    const area = moduleOf(e.type)?.href;
-    if (area) byArea.set(area, (byArea.get(area) ?? 0) + e.amount);
-  }
-  const bars: Bar[] = MODULES.filter((m) => (byArea.get(m.href) ?? 0) > 0)
-    .map((m) => ({ key: m.href, label: m.name, value: byArea.get(m.href)!, text: shortCurrencyFormat(byArea.get(m.href)!),
-      detail: currencyFormat(byArea.get(m.href)!), link: m.href }))
-    .sort((a, b) => b.value - a.value);
+  const bars: Bar[] = moneyByArea(alerts).map(({ module: m, amount }) => ({ key: m.href, label: m.name, value: amount,
+    text: shortCurrencyFormat(amount), detail: currencyFormat(amount), link: m.href }));
   return (
     <Card title="Dinero en juego por área" question="¿Dónde está el dinero en riesgo o recuperable?">
       {bars.length ? <Bars title="Área" unit="Dinero en juego" bars={bars} />
